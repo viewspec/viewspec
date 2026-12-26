@@ -32,11 +32,24 @@ pnpm run check
 - GitHub 조직 `viewspec`과 npm 조직 `viewspec`이 프로젝트 소유입니다. 설치 안내가 두 곳의 코드를 실행하게 하기 때문입니다.
 - 저장소가 공개되어 있습니다. npm provenance에 필요합니다.
 - `viewspec/viewspec.nvim` 저장소가 있고 커밋이 하나 이상 있습니다.
-- 이 저장소에 secret 두 개가 있습니다. `NPM_TOKEN`은 `@viewspec`에 배포할 수 있고 **Bypass 2FA**를 켠 granular npm 토큰이고, `NEOVIM_DEPLOY_KEY`는 `viewspec.nvim`에 쓰기 권한이 있는 deploy key의 비밀 키입니다.
+- 이 저장소에 secret `NEOVIM_DEPLOY_KEY`가 있습니다. `viewspec.nvim`에 쓰기 권한이 있는 deploy key의 비밀 키입니다.
 - `editors/zed/extension.toml`의 `rev` 두 곳이 이 저장소의 커밋을 가리킵니다. 새 기록으로 시작한 저장소라면 첫 커밋을 가리키게 바꾸는 두 번째 커밋이 필요합니다.
 - [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage)와 [Open VSX](https://open-vsx.org)에 게시자 `viewspec`이 있습니다.
 
-npm은 배포 방식을 토큰에서 [trusted publishing](https://docs.npmjs.com/trusted-publishers)으로 옮기고 있고, 이 설정은 패키지마다 합니다. 첫 릴리스 뒤에 전환하고 토큰을 지웁니다. 그전까지는 릴리스마다 현재 규칙을 확인합니다.
+## npm 권한
+
+**Publish** 워크플로에는 npm 토큰이 없습니다. npm이 [trusted publishing](https://docs.npmjs.com/trusted-publishers)으로 워크플로 자체를 신뢰합니다. 패키지마다 한 번 설정합니다. `npm login`으로 로그인하고 npm 11.15.0 이상을 사용합니다.
+
+```bash
+for name in cli core language-server renderer-svg syntax-textmate; do
+  npm trust github "@viewspec/$name" --file publish.yml --repo viewspec/viewspec --allow-publish --yes
+  sleep 2
+done
+```
+
+릴리스하는 날에 설정합니다. 2일 안에 배포에 성공하지 않으면 npm이 설정을 만료시킵니다. `npm trust list @viewspec/cli`로 확인합니다.
+
+새 패키지는 npm에 먼저 있어야 워크플로를 신뢰하게 할 수 있으므로, 첫 버전은 직접 배포합니다.
 
 ## 릴리스
 

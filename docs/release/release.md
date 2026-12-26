@@ -34,11 +34,24 @@ pnpm run check
 - The project owns the GitHub organization `viewspec` and the npm organization `viewspec`. Install instructions run code from both.
 - The repository is public. npm provenance needs that.
 - The repository `viewspec/viewspec.nvim` exists and has at least one commit.
-- The secrets of this repository are set: `NPM_TOKEN`, a granular npm token that can publish to `@viewspec` and has **Bypass 2FA** checked, and `NEOVIM_DEPLOY_KEY`, the private half of a deploy key with write access to `viewspec.nvim`.
+- The secret `NEOVIM_DEPLOY_KEY` of this repository is set. It is the private half of a deploy key with write access to `viewspec.nvim`.
 - Both `rev` values in `editors/zed/extension.toml` name a commit of this repository. A repository that starts with a new history needs a second commit that sets them to the first one.
 - The publisher `viewspec` exists on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage) and on [Open VSX](https://open-vsx.org).
 
-npm is moving publishing from tokens to [trusted publishing](https://docs.npmjs.com/trusted-publishers), which is set up in the settings of each package. Switch to it after the first release and delete the token. Check the current rules before each release until then.
+## npm access
+
+The **Publish** workflow has no npm token. npm trusts the workflow itself, through [trusted publishing](https://docs.npmjs.com/trusted-publishers). Each package needs this once. Log in with `npm login`, and use npm 11.15.0 or later:
+
+```bash
+for name in cli core language-server renderer-svg syntax-textmate; do
+  npm trust github "@viewspec/$name" --file publish.yml --repo viewspec/viewspec --allow-publish --yes
+  sleep 2
+done
+```
+
+Do this on the day of a release. npm drops the setting when no publish succeeds within 2 days. `npm trust list @viewspec/cli` shows it.
+
+A new package must exist on npm before it can trust the workflow, so publish its first version by hand.
 
 ## Release
 
