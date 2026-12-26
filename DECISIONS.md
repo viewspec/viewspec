@@ -928,7 +928,7 @@ A `.vsp` could declare an action that nothing runs, or a resource or a state val
 
 `check` warns about an unused `action`, `resource`, or `state` value. These are warnings because an unused name is not wrong grammar. They are computed from the `.vsp` alone. `shared` values are excluded because another screen may use them.
 
-A form annotation or `run` uses an action. A value or a resource is used when its name appears as a whole word in `show`, `update` (its note included), `persist`, `invalidate`, a `do` line, an `input` or `output` entry, or the type of a `state` or `shared` value.
+A form annotation or `run` uses an action. A value or a resource is used when its name appears as a whole word in `show`, `update` (its note included), `persist`, `invalidate`, a `do` line, or an `input` or `output` entry. A resource is also used as the type of a `state` or `shared` value. Unused names are reported only when the document has no error, because a broken line may be the one that uses a name.
 
 ### Alternatives
 

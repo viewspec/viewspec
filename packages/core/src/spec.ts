@@ -77,8 +77,8 @@ export function parseViewSpec(source: string): ParseResult {
   validateStatements(result, result.nodes, "document");
   validateReferences(result);
   validateMatchReferences(result);
-  warnUnusedNames(result);
   rejectAbsoluteLayout(result);
+  warnUnusedNames(result);
   return result;
 }
 
@@ -691,12 +691,18 @@ function validateReferences(result: ParseResult): void {
   }
 }
 
-/** Warns about an `action`, `resource`, or `state` value that no line of the document uses. */
+/**
+ * Warns about an `action`, `resource`, or `state` value that no line of the document uses.
+ * A document with an error gets none, since a broken line may be the one that uses a name.
+ */
 function warnUnusedNames(result: ParseResult): void {
+  if (result.diagnostics.some((diagnostic) => diagnostic.severity !== "warning")) {
+    return;
+  }
   const usedActions = new Set<string | undefined>();
   const usedNames = new Set<string>();
-  const useWords = (text: string): void => {
-    for (const word of text.match(/[A-Za-z0-9]+/g) ?? []) {
+  const useWords = (text: string, pattern = /[A-Za-z0-9]+/g): void => {
+    for (const word of text.match(pattern) ?? []) {
       usedNames.add(word);
     }
   };
@@ -714,30 +720,20 @@ function warnUnusedNames(result: ParseResult): void {
     } else if (parent?.keyword === "input" || parent?.keyword === "output") {
       useWords(node.text);
     } else if (parent?.keyword === "state" || parent?.keyword === "shared") {
-      useWords(node.text.slice(node.text.indexOf(":") + 1));
+      useWords(node.text.slice(node.text.indexOf(":") + 1), /\b[A-Z][A-Za-z0-9]*/g);
     }
   });
 
   for (const node of result.nodes) {
     const token = node.tokens[0];
-    if (
-      node.keyword === "action" &&
-      token !== undefined &&
-      camelCasePattern.test(node.args) &&
-      !usedActions.has(token.text)
-    ) {
+    if (node.keyword === "action" && token !== undefined && !usedActions.has(token.text)) {
       reportWarning(
         result,
         token,
         "vsp.action.unused",
         `Nothing runs the action "${token.text}". Submit it with a form, run it with run ${token.text}, or remove it.`,
       );
-    } else if (
-      node.keyword === "resource" &&
-      token !== undefined &&
-      pascalCasePattern.test(node.args) &&
-      !usedNames.has(token.text)
-    ) {
+    } else if (node.keyword === "resource" && token !== undefined && !usedNames.has(token.text)) {
       reportWarning(
         result,
         token,
@@ -747,7 +743,7 @@ function warnUnusedNames(result: ParseResult): void {
     } else if (node.keyword === "state") {
       for (const child of node.children) {
         const name = readPropertyName(child);
-        if (name !== undefined && camelCasePattern.test(name) && !usedNames.has(name)) {
+        if (name !== undefined && !usedNames.has(name)) {
           reportWarning(
             result,
             { line: child.line, column: child.column, length: name.length },

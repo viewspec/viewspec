@@ -185,7 +185,7 @@ The interactions need no particular device:
 
 `check` warns about buttons and links that no line mentions and that do not submit a form of the document.
 
-`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `update` (its note included), `persist`, `invalidate`, or a `do` line, by an `input` or `output` entry of an action, or as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. Warnings do not make `check` fail.
+`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
 
 ## Steps
 

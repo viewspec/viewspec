@@ -473,16 +473,44 @@ describe("unused names", () => {
   });
 
   it.each([
-    ["state value", "state\n  total price: number", "vsp.state.property"],
+    ["a state value named like its own type", "state\n  date: date", [["date", 6]]],
     [
-      "resource",
+      "state values named like type words",
+      "state\n  text: text\n  due: date",
+      [
+        ["text", 6],
+        ["due", 7],
+      ],
+    ],
+  ] as const)("warns about %s", (_name, body, names) => {
+    expect(unusedOf(body)).toEqual(
+      names.map(([name, line]) => ({
+        code: "vsp.state.unused",
+        severity: "warning",
+        line,
+        column: 3,
+        length: name.length,
+      })),
+    );
+  });
+
+  it.each([
+    [
+      "a misspelled step",
+      'state\n  goal: number\n\nwhen "A" is pressed\n  updte goal',
+      "vsp.step.unknown",
+    ],
+    ["a show without in", 'state\n  goal: number\n\nshow goal "350"', "vsp.show.syntax"],
+    ["an action annotation without @", "form F save\n\naction save", "vsp.form.syntax"],
+    ["an invalid state value name", "state\n  total price: number", "vsp.state.property"],
+    [
+      "an invalid resource name",
       'resource My_Data\n\nwhen "A" is pressed\n  invalidate My_Data',
       "vsp.resource.name",
     ],
-    ["action", "action Save", "vsp.action.name"],
-  ])("reports only the error of an invalid %s name", (_name, body, code) => {
-    const codes = diagnose(body).map((diagnostic) => diagnostic.code);
-    expect(codes).toContain(code);
+    ["an invalid action name", "action Save", "vsp.action.name"],
+  ])("warns about nothing in a document with %s", (_name, body, code) => {
+    expect(diagnose(body).map((diagnostic) => diagnostic.code)).toContain(code);
     expect(unusedOf(body)).toEqual([]);
   });
 });
