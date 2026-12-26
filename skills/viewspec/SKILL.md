@@ -1,0 +1,116 @@
+---
+name: viewspec
+description: Writes, changes, and builds from ViewSpec documents, which describe a screen in plain text (.vl for what the user sees, .vsp for what it does) without naming a platform. Use when the user asks to describe, design, specify, or wireframe a screen in ViewSpec, mentions a .vl or .vsp file, or asks to build a screen from one.
+---
+
+# ViewSpec
+
+A screen is two files with the same name: `login.vl` holds what the user sees, `login.vsp` holds what the screen does. They state intent. They never name a platform, a framework, a component library, a color, or a pixel size.
+
+Pick the job, then read only what it needs:
+
+- **Write or change** the files: read [references/viewlayout.md](references/viewlayout.md) and [references/viewspec.md](references/viewspec.md) once. They are the complete languages; a word that is not in them is an error. Then follow "Write".
+- **Build** a screen from the files: follow "Build".
+
+## Write
+
+1. List what the user asked for, one line each. Every line must end up in one of the two files. If the files exist already, change only what was asked.
+2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are visible.
+3. Write the `.vsp`: `uses`, then only the parts the screen needs.
+4. Run the check and fix what it reports, warnings too:
+
+   ```bash
+   viewspec format login.vl login.vsp --write
+   viewspec check login.vl login.vsp
+   ```
+
+   No output means no mistakes. If the command is missing, use `npx --yes @viewspec/cli` in its place.
+5. Go through the list from step 1 again. `check` finds grammar mistakes, not a forgotten request.
+6. Tell the user what you assumed and what the languages could not express. `viewspec preview login.vl` shows them the wireframe.
+
+### An example
+
+```vl
+screen "Loans"
+
+View
+  Stack column gap=md
+    Text "2 books on loan" size=xl
+    Scroll vertical height=full
+      List "Books" label=hidden
+        Stack row between
+          Text "Dune" lines=1
+          Badge "3 days left"
+          Button "Renew"
+      Text "No books on loan."
+    Link "Find a book"
+```
+
+```vsp
+screen "Loans"
+
+uses "./loans.vl"
+
+state
+  count: number
+
+resource Loans
+
+show each item in Loans like the samples in "Books"
+show count in "2 books on loan"
+show "No books on loan." when Loans is empty
+
+when "Renew" is pressed
+  run renewLoan
+
+when "Find a book" is pressed
+  transition "Search"
+
+action renewLoan
+  input
+    loanId
+  success
+    invalidate Loans
+  exception
+    reserved
+      message "Someone is waiting for this book."
+```
+
+### Words for what is hard to explain
+
+| The user says | Write |
+| --- | --- |
+| stays while the rest scrolls | put it beside the `Scroll`; inside the `Scroll`, use `pin` |
+| a button inside a field | a `Button` inside the `Input` or `TextArea`, with `pin` |
+| grows with the text, up to six lines | `lines=1-6` |
+| cut off when too long | `lines=1` on the `Text` |
+| only an icon | `Button "Close" label=hidden` with an `Icon` inside |
+| one page or card at a time | `Scroll horizontal snap`; `peek` shows the edge of the next one |
+| stays at the newest message | `Scroll vertical follow=end` |
+| dialog, sheet, menu, tooltip, toast | `Overlay` under `View`, with `placement=center`, `bottom`, `anchor`, or `corner` |
+| drag to reorder, hold, right click | `is dragged`, `is long-pressed`, `is secondary-pressed or long-pressed` |
+| load more at the end | `is scrolled to the end` |
+
+### Choices that go wrong
+
+- **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
+- **`show` or `when`.** `show` says when a text is visible; `when` says what the user did. "When the list is empty" is a `show`.
+- **`action` is for work that can fail, a form, or steps used twice.** Opening a menu is a step under `when`.
+- **`invalidate` only loads again.** Archiving, deleting, or sending something is an `action`; `invalidate` follows in its `success`.
+- **`@action` already submits the form.** The button of a form needs no `when`, unless something else happens on that press.
+- **`regex` means "contains".** For digits only, write `regex "^[0-9]+$"`.
+- **What must wait for success goes under `success`,** not after `run`.
+- **A failure is an `exception`, which holds only a `message`.** When more must happen, say it as a step after the `run`: `load the books again if the book was reserved`.
+- **A rule without a keyword is a description.** "Only while sending" or "after five seconds" becomes one short sentence as a step under the `when` or `success` it belongs to. Do not invent a keyword.
+- **Something that starts without the user, such as a timer, has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files.
+- **Labels connect the files.** A `field` label, a `when`, a `show`, and an `open` repeat the text of the `.vl` exactly.
+
+## Build
+
+1. Take the platform, framework, and component library from the user or from the project. If neither says, ask. Never choose them silently.
+2. Run `viewspec check` on both files. Report what does not match instead of guessing.
+3. Read the `.vl`, then the `.vsp`. Look a word up in the references when its meaning is not certain.
+4. Use the project's own components. Keep the structure, the texts, and every `when`, `show`, `validation`, and `exception`. Add no behavior that is not in the files.
+5. `resource`, `persist`, and `transition` state intent. Map them to what the project already uses for data, storage, and navigation; a password or token belongs in storage made for secrets.
+6. Leave the `.vl` and `.vsp` as they are. When they are wrong or incomplete, say so and ask.
+7. Report your assumptions, and check each `when` and `exception` in the running screen or a test.

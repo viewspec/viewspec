@@ -149,24 +149,36 @@ Install ViewSpec for me.
    - Zed: clone https://github.com/viewspec/viewspec, follow https://raw.githubusercontent.com/viewspec/viewspec/main/editors/zed/README.md
      and tell me the step that I have to do in Zed
    - another editor: follow https://raw.githubusercontent.com/viewspec/viewspec/main/docs/editor-support.md
-3. In a new temporary folder, run: viewspec init login --template form
+3. Install the ViewSpec skill for this agent, so that you can write the files: npx skills add viewspec/viewspec
+4. In a new temporary folder, run: viewspec init login --template form
    Then run: viewspec check login.vl login.vsp
    It prints nothing when the files are correct.
-4. Tell me what you installed, what you changed, and the result of the check.
+5. Tell me what you installed, what you changed, and the result of the check.
 
 Ask me before you change a settings file or install anything else.
 ```
 
-### Build it with an AI agent
+### Let an AI agent write and build it
 
-Give your coding agent both files, the guide, and your platform:
+The [ViewSpec skill](skills/viewspec/SKILL.md) teaches a coding agent both languages. It works with Claude Code, Codex, Cursor, and other agents that read skills:
 
-```text
-Read https://raw.githubusercontent.com/viewspec/viewspec/main/docs/agents/agent-guide.md
-and then build screens/login.vl and screens/login.vsp with SwiftUI.
+```bash
+npx skills add viewspec/viewspec
 ```
 
-The same two files work for a web page, a mobile app, a desktop app, or a terminal. Only the last word of the request changes.
+Describe the screen in your own words, and review the wireframe:
+
+```text
+Write screens/checkout in ViewSpec: the order on the left scrolls, the total and the Pay button always stay visible, …
+```
+
+Then name your platform:
+
+```text
+Build screens/checkout.vl and screens/checkout.vsp with SwiftUI.
+```
+
+The same two files work for a web page, a mobile app, a desktop app, or a terminal. Only the last word of the request changes. For an agent without skills, add "Read https://raw.githubusercontent.com/viewspec/viewspec/main/docs/agents/agent-guide.md first."
 
 ## Editors
 

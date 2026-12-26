@@ -2,6 +2,10 @@
 
 This project uses CalVer: `YYYY.M.PATCH`.
 
+## Unreleased
+
+- Add a skill that teaches AI agents to write, change, and build from both formats.
+
 ## 2026.12.0
 
 - Prepare open source governance, contribution, AI contribution, security, and release documents.

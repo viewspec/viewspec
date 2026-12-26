@@ -1,0 +1,317 @@
+# ViewSpec specification
+
+## Purpose
+
+ViewSpec (`.vsp`) documents a view's inputs, client state, resources, actions, outcomes, and interaction rules independently of any platform or UI framework.
+
+It complements ViewLayout and must not duplicate visual placement.
+
+## Basic document
+
+```vsp
+screen "Login"
+
+uses "./login.vl"
+```
+
+## Naming rules
+
+Use PascalCase for module/class/object-level concepts:
+
+- form names,
+- shared state names,
+- resource names.
+
+Use camelCase for member/method-level concepts:
+
+- field names,
+- state properties,
+- actions,
+- action inputs,
+- action outputs,
+- exception names.
+
+## Forms and fields
+
+```vsp
+form LoginForm @login
+  field email
+    label "Email"
+    type text
+```
+
+`@login` links the form to the action named `login`.
+
+A field identifier uses camelCase. The quoted label connects the field to the matching control in the paired `.vl` file: `Input`, `TextArea`, `Select`, `Radio`, `Checkbox`, `Switch`, `Slider`, or `Calendar`.
+
+## Field types
+
+Initial field types:
+
+- `text`
+- `password`
+- `number`
+- `select`
+- `date`
+- `datetime`
+- `checkbox`
+- `radio`
+- `textarea`
+- `file`
+
+These describe the kind of value, not a platform widget class. A `Switch` holds a `checkbox` value and a `Slider` holds a `number`.
+
+## Validation
+
+Validation uses nested rules and naming inspired by Zod while remaining platform independent.
+
+```vsp
+validation
+  required
+  email
+  min 8
+  max 100
+  regex "[A-Z]"
+  match password
+```
+
+Initial rules:
+
+- `required`
+- `email`
+- `min`
+- `max`
+- `length`
+- `regex`
+- `url`
+- `match`
+
+Use `match`, not `sameAs`.
+
+Programming languages read some patterns differently. `regex` therefore accepts sets such as `[0-9]`, but not `\d`, `\p{L}`, or `(?=`.
+
+## State
+
+`state` lists the values this screen uses. `shared` gives a name to values that more than one screen uses.
+
+```vsp
+state
+  isSubmitting: boolean
+  coupon: optional text
+  selectedPayments: list of Payments
+
+shared ProductFilterState
+  keyword: text
+```
+
+A type is `text`, `number`, `boolean`, `date`, or a resource of the document. Write `optional` before it when the value can be missing, and `list of` when there can be several.
+
+The implementation decides which state-management mechanism to use.
+
+## Resources
+
+A resource represents external or read-oriented data required by a view.
+
+```vsp
+resource Products
+```
+
+Resource declarations remain intentionally minimal in v0.1. HTTP methods, URLs, transport details, cache libraries, and DTO declarations are outside the current scope.
+
+An action may invalidate a resource:
+
+```vsp
+action createProduct
+  success
+    invalidate Products
+```
+
+## What is shown
+
+A `show` line connects a value to the paired `.vl` file, which contains only sample text.
+
+```vsp
+show goal in "350"
+show "No results." when Payments is empty
+show "Latest messages" when "Messages" is not at the end
+show each item in Payments like the samples in "Payments"
+```
+
+- The first form says that the text is the current value. In a longer text only the part that stands for the value changes: `show step in "Step 1 of 3"` becomes "Step 2 of 3".
+- The second form says when a text is visible. The condition is `is empty`, `is not empty`, `is true`, or `is false`.
+- The third form shows a text by how far a region is scrolled. It names an element of that region and ends in `is at the end`, `is not at the end`, `is at the start`, or `is not at the start`.
+- The fourth form names a `Table` or a `List`. Its rows or items are samples; the real screen has one for each item.
+
+## Interactions
+
+A `when` line names one or more elements by their text and lists below it what happens.
+
+```vsp
+when "Edit profile" is pressed
+  open "Edit profile"
+
+when "Previous" or "Next" is pressed
+  update page
+```
+
+When several elements share a text, the line applies to each of them. Name the element to pick one kind: `when Section "Settings" is pressed` leaves a `Link "Settings"` alone. An `Overlay` cannot be named, because the user interacts with what is inside it. Separate labels as in `"A" or "B"`, or `"A", "B", or "C"`.
+
+The interactions need no particular device:
+
+| Interaction | Meaning |
+| --- | --- |
+| `is pressed` | The user activates it by touch, pointer, or key. |
+| `changes` | The user changes the value it holds. |
+| `is long-pressed` | The user presses it and holds. |
+| `is secondary-pressed or long-pressed` | The user asks for more options, such as with a right click or by holding. |
+| `is pointed at or pressed` | The pointer rests on it, or the user presses it where there is no pointer. |
+| `is pointed at or focused` | The pointer or the keyboard focus rests on it. What this opens closes again when it leaves. |
+| `is dragged` | The user moves it, by dragging or with keys. |
+| `is scrolled down` | The user scrolls toward the end of the region it is in. |
+| `is scrolled up` | The user scrolls toward the start of the region it is in. |
+| `is scrolled to the end` | Its last item is reached by scrolling. |
+| `is scrolled to the start` | Its first item is reached by scrolling. |
+| `comes into view` | Scrolling makes it visible. |
+
+`check` warns about buttons and links that no line mentions and that do not submit a form of the document.
+
+## Steps
+
+A step is one line under `when` or under the `success` of an action. It starts with `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, or `run`.
+
+A line that starts with another word is a description for the reader:
+
+```vsp
+when "Copy payment ID" is pressed
+  copy the ID of the payment whose menu is open
+  close "Actions"
+```
+
+`check` warns when the first word of a description looks like a misspelled step, such as `opne "Menu"`, and when the layout does not have a text that the description quotes.
+
+`update` takes an optional note: `update goal "10 more"`. The language has no formulas.
+
+## Actions
+
+An action gives steps a name. Write one for submitting a form, for work that can fail, or for steps that several `when` lines `run`. Other interactions need no action.
+
+```vsp
+action login
+  input
+    email
+    password
+
+  output
+    accessToken
+    refreshToken
+    userId
+
+  success
+    persist accessToken
+    persist refreshToken
+    transition "Home"
+
+  exception
+    unauthorized
+      message "Invalid email or password"
+```
+
+### Input
+
+Lists data consumed by the action.
+
+### Output
+
+Lists data produced by the action.
+
+### Success
+
+Describes successful consequences.
+
+It contains the steps that `when` can contain, except `run`.
+
+`open`, `close`, and `toggle` name an `Overlay` or `Section` of the paired `.vl` file. `open` can also name a `Tab`; opening one hides the others, so a `Tab` is never closed by itself.
+
+### Exception
+
+Describes named failure outcomes.
+
+```vsp
+exception
+  network
+    message "Please check your connection"
+```
+
+An exception name uses camelCase. A user-visible message uses double quotes.
+
+## Persistence
+
+`persist` expresses intent only.
+
+```vsp
+persist accessToken
+```
+
+The target implementation determines whether the value belongs in cookies, local storage, secure storage, an operating-system keychain, a file, or another mechanism.
+
+## Transitions
+
+Use `transition` for movement to another view.
+
+```vsp
+transition "Home"
+```
+
+The term intentionally avoids web-specific routing or mobile-specific navigation terminology.
+
+## Keywords
+
+A keyword outside this list, or inside another parent, is an error. So is a name declared twice, or a second line of a keyword that describes one thing, such as `label` or `type`. Under `when` and `success`, a line that starts with any other word is a description; only `run` under `success` is an error.
+
+| Keyword | Inside | Followed by | Meaning |
+| --- | --- | --- | --- |
+| `screen` | top level | double-quoted text | Names the screen this document describes. |
+| `uses` | top level | double-quoted text | Points to the paired layout document, by its path from this file. |
+| `form` | top level | `FormName @actionName` | Groups fields and names the action that submits them. |
+| `state` | top level | - | Values used by this screen only. |
+| `shared` | top level | PascalCase name | Values shared with other screens. |
+| `resource` | top level | PascalCase name | External data the screen reads. |
+| `show` | top level | `name in "Text"` | Connects a value to a text of the layout document, says when a text is visible, or repeats the samples of a Table or List. |
+| `when` | top level | `"Label" is pressed` | Lists what happens when the user interacts with the elements that have these labels. Name the element, as in `when Link`, when different elements share a label. |
+| `action` | top level | camelCase name | Steps with a name: for submitting a form, for work that can fail, or for reuse. |
+| `field` | `form` | camelCase name | One value the form collects. |
+| `label` | `field` | double-quoted text | The text of the matching control in the layout document. |
+| `type` | `field` | `text`, `password`, `number`, `select`, `date`, `datetime`, `checkbox`, `radio`, `textarea`, `file` | The kind of value the field holds. |
+| `validation` | `field` | - | Rules the value must meet before the form is submitted. |
+| `required` | `validation` | - | The value cannot be empty. |
+| `email` | `validation` | - | The value must be an email address. |
+| `url` | `validation` | - | The value must be a URL. |
+| `min` | `validation` | number | Smallest number, or fewest characters for text. |
+| `max` | `validation` | number | Largest number, or most characters for text. |
+| `length` | `validation` | whole number | Exact number of characters. |
+| `regex` | `validation` | double-quoted text | A pattern the value must contain. |
+| `match` | `validation` | camelCase name | The value must equal another field of the form. |
+| `input` | `action` | - | Values the action needs. |
+| `output` | `action` | - | Values the action produces. |
+| `success` | `action` | - | What happens when the action works. |
+| `exception` | `action` | - | Named ways the action can fail. |
+| `update` | `when`, `success` | `name "note"` | Changes a value; the note says how when it is not obvious. |
+| `run` | `when` | camelCase name | Runs an action of this document. |
+| `persist` | `when`, `success` | camelCase name | Keeps a value after the screen is closed. |
+| `invalidate` | `when`, `success` | PascalCase name | Marks a resource as out of date. |
+| `transition` | `when`, `success` | double-quoted text | Moves to another screen. |
+| `open` | `when`, `success` | double-quoted text | Shows an Overlay, Section, or Tab of the layout document. |
+| `close` | `when`, `success` | double-quoted text | Hides an Overlay or Section of the layout document. |
+| `toggle` | `when`, `success` | double-quoted text | Shows an Overlay or Section when hidden, and hides it when shown. |
+| `message` | an exception name | double-quoted text | The text shown to the user when this failure happens. |
+
+## Excluded concepts
+
+ViewSpec v0.1 intentionally excludes:
+
+- model declarations,
+- HTTP endpoint definitions,
+- DTO schemas,
+- framework-specific hooks, providers, contexts, controllers, or view models,
+- visual layout,
+- rendering code.
