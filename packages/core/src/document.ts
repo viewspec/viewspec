@@ -52,7 +52,8 @@ export interface ParseResult {
 
 const tokenPattern = /(?:[^\s"]|"(?:[^"\\]|\\.)*(?:"|\\?$))+/g;
 const quotedPattern = /^"((?:[^"\\]|\\.)*)"$/;
-const completeWordPattern = /^(?:[^"]|"(?:[^"\\]|\\.)*")*$/;
+/** Matches a word whose double-quoted strings are all closed. */
+export const completeWordPattern = /^(?:[^"]|"(?:[^"\\]|\\.)*")*$/;
 /** A text that is not empty, or an attribute with any text. */
 const textArgumentPattern = /^(?:"(?!"$)|[\w-]+=")(?:[^"\\]|\\.)*"$/;
 

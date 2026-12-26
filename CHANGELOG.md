@@ -11,6 +11,7 @@ This project uses CalVer: `YYYY.M.PATCH`.
 - Make a step that starts with an unknown word an error. Fix a misspelled step word, or start a description with `do`; `viewspec check` suggests the fix.
 - Make a `do` line that quotes a text missing from the layout an error instead of a warning. Spell the text as in the `.vl`, or remove the quotes.
 - Make a `.vsp` `screen` name that differs from the one in its `.vl` an error. Use the `.vl` name; the editor's quick fix does it.
+- Make `viewspec format` collapse several spaces inside a line to one. Quoted text stays, and a line with an unclosed quote is left as it is.
 
 ## 2026.12.1
 
