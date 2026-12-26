@@ -884,4 +884,4 @@ A `do` line that quotes a text missing from the layout is also an error.
 ### Consequences
 
 - Documents written for 2026.12.0 with free-word steps now fail `check`. The fix of the error says how to repair them.
-- Highlighting is unchanged: an unknown line still looks like a comment.
+- Both highlighting grammars color `do` as a step. An unknown line still looks like a comment.
