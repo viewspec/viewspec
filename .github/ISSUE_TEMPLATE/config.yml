@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability or conduct report
+    url: https://github.com/viewspec/viewspec/security/advisories/new
+    about: Report it privately. Only the maintainers can read it.
+  - name: Documentation
+    url: https://github.com/viewspec/viewspec#documentation
+    about: Every word of the two languages, and guides for people and AI agents.

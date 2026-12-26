@@ -210,7 +210,11 @@ pnpm install
 pnpm run check
 ```
 
-Read the [contributing guide](docs/community/contributing.md) and the [AI contribution policy](docs/community/ai-contribution-policy.md) first. To report a vulnerability, follow the [security policy](docs/community/security.md).
+Start with the [contributing guide](docs/community/contributing.md) and the [AI contribution policy](docs/community/ai-contribution-policy.md). Everyone follows the [code of conduct](.github/CODE_OF_CONDUCT.md).
+
+- A question or a bug: [support](docs/community/support.md)
+- A vulnerability: [security policy](docs/community/security.md)
+- Who decides: [governance](docs/community/governance.md)
 
 Much of the first version was written with Claude Code.
 

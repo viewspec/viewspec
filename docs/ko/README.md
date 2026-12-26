@@ -210,7 +210,11 @@ pnpm install
 pnpm run check
 ```
 
-먼저 [기여 가이드](community/contributing.md)와 [AI 기여 정책](community/ai-contribution-policy.md)을 읽어 주세요. 취약점은 [보안 정책](community/security.md)에 따라 알려 주세요.
+먼저 [기여 가이드](community/contributing.md)와 [AI 기여 정책](community/ai-contribution-policy.md)을 읽어 주세요. 참여하는 모든 사람은 [행동 강령](community/code-of-conduct.md)을 지킵니다.
+
+- 질문과 버그: [지원](community/support.md)
+- 취약점: [보안 정책](community/security.md)
+- 결정하는 방법: [거버넌스](community/governance.md)
 
 첫 버전의 상당 부분은 Claude Code로 작성했습니다.
 
