@@ -550,6 +550,9 @@ export const controlElements: ReadonlySet<string> = new Set([
   "Calendar",
 ]);
 
+/** Controls whose `.vsp` field can say its `type`; other controls already say their kind. */
+export const typedElements: readonly string[] = ["Input"];
+
 /** The elements that each showing or hiding outcome can name. */
 export const revealElements: ReadonlyMap<string, readonly string[]> = new Map([
   ["open", ["Overlay", "Section", "Tab"]],

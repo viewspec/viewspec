@@ -58,7 +58,7 @@ Field types:
 - `datetime`
 - `file`
 
-`type` is optional. Without it, the field is text entry, or the element in the `.vl` decides the kind, as for a `Select` or a `Checkbox`. The values describe the kind of value, not a platform widget class.
+`type` is optional. Without it, the field is text entry, or the element in the `.vl` decides the kind, as for a `Select` or a `Checkbox`. The values describe the kind of value, not a platform widget class. Write `type` only on a field whose control in the `.vl` is an `Input`; on another control it is an error.
 
 ## Validation
 

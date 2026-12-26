@@ -180,6 +180,16 @@ describe("applying a fix resolves the problem", () => {
     }
   });
 
+  it("removes the whole line of a type on a field that is not an Input", () => {
+    const checkbox = parseViewLayout(layout('  Checkbox "Agree"'));
+    const before = 'form F @save\n  field a\n    label "Agree"';
+    for (const newline of ["\n", "\r\n"]) {
+      const source = spec(`${before}\n    type password`).replaceAll("\n", newline);
+      const fix = validatePair(parseViewSpec(source), checkbox).find((item) => item.fix)?.fix;
+      expect(fix && applyFix(source, fix)).toBe(spec(before).replaceAll("\n", newline));
+    }
+  });
+
   it("keeps an account name in a label it closes", () => {
     const body = 'form F @save\n  field a\n    label "Email @work';
     const fix = parseViewSpec(spec(body)).diagnostics.find((item) => item.fix)?.fix;

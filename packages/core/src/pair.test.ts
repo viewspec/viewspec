@@ -191,4 +191,54 @@ action save
       { code: "vsp.show.unmatchedText", column: 18, fix: { text: '"Details"' } },
     ]);
   });
+
+  function diagnoseType(elements: string, type: string, label = "Agree") {
+    const controls = parseViewLayout(`screen "T"\n\nView\n${elements}\n`);
+    const spec = parseViewSpec(
+      `screen "T"\n\nuses "./t.vl"\n\nform F @save\n  field a\n    label "${label}"\n    type ${type}\n\naction save\n`,
+    );
+    return validatePair(spec, controls);
+  }
+
+  it.each(["TextArea", "Select", "Radio", "Checkbox", "Switch", "Slider", "Calendar"])(
+    "does not let a field of a %s say its type",
+    (element) => {
+      const diagnostics = diagnoseType(`  ${element} "Agree"`, "password");
+      expect(diagnostics).toMatchObject([
+        {
+          code: "vsp.field.typeElement",
+          line: 8,
+          column: 10,
+          length: 8,
+          message: expect.stringContaining(element),
+          fix: { title: "Remove this line", text: "", removesLine: true },
+        },
+      ]);
+      expect(diagnostics[0]?.message).toMatch(/remove this line/i);
+      expect(diagnostics[0]?.severity).toBeUndefined();
+    },
+  );
+
+  it.each(["password", "number", "date", "datetime", "file"])(
+    "does not let a field of a Checkbox say type %s",
+    (type) => {
+      expect(diagnoseType('  Checkbox "Agree"', type)).toMatchObject([
+        { code: "vsp.field.typeElement" },
+      ]);
+    },
+  );
+
+  it("lets a field say its type when an Input has its label, next to another control", () => {
+    expect(diagnoseType('  Checkbox "Agree"\n  Input "Agree"', "password")).toEqual([]);
+  });
+
+  it("does not add an error to an earlier type value", () => {
+    expect(diagnoseType('  Checkbox "Agree"', "checkbox")).toEqual([]);
+  });
+
+  it("reports only the label when a typed field matches no control", () => {
+    expect(diagnoseType('  Checkbox "Agree"', "password", "Missing")).toMatchObject([
+      { code: "vsp.field.unmatchedLabel" },
+    ]);
+  });
 });

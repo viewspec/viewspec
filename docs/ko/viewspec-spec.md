@@ -53,7 +53,7 @@ field type:
 - `datetime`
 - `file`
 
-`type`은 생략할 수 있습니다. 없으면 field는 텍스트 입력이거나, `Select`나 `Checkbox`처럼 `.vl`의 element가 종류를 정합니다. type은 값의 종류이지 위젯 이름이 아닙니다.
+`type`은 생략할 수 있습니다. 없으면 field는 텍스트 입력이거나, `Select`나 `Checkbox`처럼 `.vl`의 element가 종류를 정합니다. type은 값의 종류이지 위젯 이름이 아닙니다. `type`은 `.vl`에서 control이 `Input`인 field에만 씁니다. 다른 control에 쓰면 오류입니다.
 
 ## Validation
 

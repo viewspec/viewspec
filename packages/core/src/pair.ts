@@ -7,14 +7,17 @@ import {
   walkNodes,
   type Diagnostic,
   type ParseResult,
+  type SyntaxNode,
   type Token,
 } from "./document.js";
 import {
   controlElements,
+  findKeywords,
   interactiveElements,
   repeatedElements,
   revealElements,
   textElements,
+  typedElements,
 } from "./language.js";
 import { findSubmits } from "./layout.js";
 import { closest } from "./similarity.js";
@@ -57,6 +60,9 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     if (node.keyword === "label" && parent?.keyword === "field" && readText(node) !== undefined) {
       check(first, controlElements, "vsp.field.unmatchedLabel", "input control");
     }
+    if (node.keyword === "type" && parent?.keyword === "field") {
+      checkType(node, parent);
+    }
     if (node.keyword === "when" && parent === undefined) {
       const { element, labels } = readWhen(node);
       for (const label of labels) {
@@ -94,6 +100,33 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
   });
   warnAboutUnused(result, spec, layout);
   return result.diagnostics;
+
+  function checkType(node: SyntaxNode, field: SyntaxNode): void {
+    const argument = findKeywords("field").find(({ name }) => name === "type")?.argument;
+    const label = field.children.find((child) => child.keyword === "label");
+    const text = label && readText(label);
+    const [value] = node.tokens;
+    if (
+      layout === undefined ||
+      value === undefined ||
+      text === undefined ||
+      argument?.type !== "choice" ||
+      !argument.values.includes(node.args)
+    ) {
+      return;
+    }
+    const found = [...controlElements].filter((name) => listTexts(layout, [name]).includes(text));
+    if (found.length === 0 || found.some((name) => typedElements.includes(name))) {
+      return;
+    }
+    report(
+      result,
+      value,
+      "vsp.field.typeElement",
+      `Remove this line: "${text}" is a ${found.join(" and a ")} in ${spec.uses ?? "the layout"}, and only a field of an ${typedElements.join(" or ")} takes a type.`,
+      { ...value, title: "Remove this line", text: "", removesLine: true },
+    );
+  }
 
   function check(
     token: Token | undefined,
