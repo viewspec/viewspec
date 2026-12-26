@@ -50,10 +50,10 @@ action login
 | Colored apart | Why |
 | --- | --- |
 | Sentence words (`when`, `show`, `state`, `is pressed`) | They are the frame of the document |
-| Steps (`open`, `update`) | A misspelled step turns into the color of a description |
+| Steps (`open`, `update`, `do`) | A misspelled step turns into the color of a description |
 | Double-quoted text | It is what the screen shows, in the same color as in `.vl` |
 | Values and types | They are names the document declares |
-| Descriptions | They look like comments |
+| Descriptions, such as the words after `do` | They look like comments |
 
 ## Strings
 

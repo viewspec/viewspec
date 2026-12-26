@@ -413,6 +413,7 @@ describe("completion in a spec", () => {
     const step = `${start}when "Help" is pressed\n  `;
     expect(await complete(`${step}open "|"`)).toEqual(["Help", "Terms"]);
     expect(await complete(`${step}move to "|"`)).toContain("Write to us");
+    expect(await complete(`${step}do move to "|"`)).toContain("Write to us");
   });
 
   it("replaces the whole word or string and keeps the rest of the line", async () => {
@@ -461,10 +462,18 @@ describe("completion in a spec", () => {
       "open",
       "close",
       "toggle",
+      "do",
     ]);
     const values = `${spec}\nstate\n  goal: number\n\nwhen "Help" is pressed\n  `;
     expect(await complete(`${values}update |`)).toEqual(["goal"]);
     expect(await complete(`${values}run |`)).toEqual(["login"]);
+  });
+
+  it("writes a do step followed by a place for its words", async () => {
+    const items = await client.complete("login.vsp", `${start}when "Help" is pressed\n  |`);
+    expect(items.find(({ label }) => label === "do")?.textEdit).toMatchObject({
+      newText: "do $1",
+    });
   });
 
   it("leads through a show line and a type", async () => {
@@ -668,6 +677,18 @@ describe("code actions", () => {
     expect(edit && applyEdit(text, edit)).toBe(text.replace("Buton", "Button"));
   });
 
+  it.each([
+    ['opne "Terms"', 'open "Terms"', "Change to open"],
+    ["copy the code", "do copy the code", "Start the line with do"],
+  ])("fixes the unknown step %s", async (line, expected, title) => {
+    const text = `${spec}\nwhen "Help" is pressed\n  ${line}\n`;
+    const [fix, ...others] = await client.fixes("login.vsp", text, ["quickfix"]);
+    expect(others).toEqual([]);
+    expect(fix).toMatchObject({ title, kind: "quickfix", isPreferred: true });
+    const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(text.replace(line, expected));
+  });
+
   it("marks a problem that leaves the document valid as a warning", async () => {
     await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
     expect(await client.diagnose("warn.vsp")).toMatchObject([
@@ -742,6 +763,11 @@ describe("hover", () => {
       ? undefined
       : (result.contents as { value: string }).value;
   };
+
+  it("explains do", async () => {
+    const step = `${spec}\nwhen "Help" is pressed\n  d|o copy the code\n`;
+    expect(await hoverText("login.vsp", step)).toContain("do copy the code");
+  });
 
   it("explains elements, attributes, and keywords", async () => {
     const line = (marked: string): Promise<string | undefined> =>

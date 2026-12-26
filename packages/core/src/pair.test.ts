@@ -71,20 +71,20 @@ action save
   });
 
   it("reports every label whose element does not exist", () => {
-    expect(diagnose('when "Edit" or "Delete" is pressed\n  remove it\n')).toMatchObject([
+    expect(diagnose('when "Edit" or "Delete" is pressed\n  do remove it\n')).toMatchObject([
       { code: "vsp.when.unmatchedLabel", line: 5, column: 16 },
     ]);
   });
 
   it("matches only the named element when a line names one", () => {
-    expect(diagnose('when Section "Details" is pressed\n  show it\n')).toEqual([]);
-    expect(diagnose('when Link "Details" is pressed\n  show it\n')).toMatchObject([
+    expect(diagnose('when Section "Details" is pressed\n  do show it\n')).toEqual([]);
+    expect(diagnose('when Link "Details" is pressed\n  do show it\n')).toMatchObject([
       { code: "vsp.when.unmatchedLabel", line: 5, column: 11 },
     ]);
   });
 
   it("does not repeat an error for an element that cannot be named", () => {
-    expect(diagnose('when Card "Edit" is pressed\n  show it\n')).toEqual([]);
+    expect(diagnose('when Card "Edit" is pressed\n  do show it\n')).toEqual([]);
   });
 
   it.each(["close", "toggle"])("does not let %s name a tab", (keyword) => {
@@ -102,7 +102,7 @@ action save
   });
 
   it("warns about buttons and links that no line mentions", () => {
-    expect(diagnoseAll('when "Public profile" changes\n  save it\n')).toMatchObject([
+    expect(diagnoseAll('when "Public profile" changes\n  do save it\n')).toMatchObject([
       {
         code: "vsp.button.unused",
         severity: "warning",
@@ -138,10 +138,36 @@ action save
     ]);
   });
 
-  it("warns about a quoted name in a description that the layout does not have", () => {
-    expect(diagnoseAll('when "Edit" is pressed\n  move to "Nmae"\n')).toMatchObject([
-      { code: "vsp.step.unmatchedText", severity: "warning", line: 6, fix: { text: '"Name"' } },
-    ]);
+  it.each([
+    ["when", 'when "Rows" is pressed\n  do mark the row in "Row"\n', 6, 22],
+    ["success", 'action mark\n  success\n    do mark the row in "Row"\n', 7, 24],
+    [
+      "when, after a text that exists,",
+      'when "Rows" is pressed\n  do move "Rows" to "Row"\n',
+      6,
+      21,
+    ],
+  ])(
+    "reports an error for a quoted name in a do line under %s that the layout does not have",
+    (_, body, line, column) => {
+      const rows = parseViewLayout('screen "T"\n\nView\n  Text "Rows"\n');
+      const spec = parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\n${body}`);
+      const diagnostics = validatePair(spec, rows);
+      expect(diagnostics).toMatchObject([
+        { code: "vsp.step.unmatchedText", line, column, fix: { text: '"Rows"' } },
+      ]);
+      expect(diagnostics[0]?.severity).toBeUndefined();
+    },
+  );
+
+  it("lets a do line quote the title of an Overlay", () => {
+    const dialog = parseViewLayout('screen "T"\n\nView\n  Overlay "Confirm"\n');
+    const spec = parseViewSpec(
+      'screen "T"\n\nuses "./t.vl"\n\nwhen "Confirm" changes\n  do reread "Confirm"\n',
+    );
+    expect(
+      validatePair(spec, dialog).filter(({ code }) => code === "vsp.step.unmatchedText"),
+    ).toEqual([]);
   });
 
   it("matches show lines with texts, and repeated items with a Table or a List", () => {

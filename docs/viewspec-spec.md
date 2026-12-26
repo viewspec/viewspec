@@ -179,17 +179,17 @@ The interactions need no particular device:
 
 ## Steps
 
-A step is one line under `when` or under the `success` of an action. It starts with `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, or `run`.
+A step is one line under `when` or under the `success` of an action. It starts with `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, `run`, or `do`.
 
-A line that starts with another word is a description for the reader:
+When no other step fits, start with `do` and say what happens in free words. It is a description for the reader:
 
 ```vsp
 when "Copy payment ID" is pressed
-  copy the ID of the payment whose menu is open
+  do copy the ID of the payment whose menu is open
   close "Actions"
 ```
 
-`check` warns when the first word of a description looks like a misspelled step, such as `opne "Menu"`, and when the layout does not have a text that the description quotes.
+A line that starts with any other word is an error. When the word looks like a misspelled step, such as `opne "Menu"`, fix the spelling. Otherwise, start the line with `do`. `check` suggests the fix. A text that a `do` line quotes must be in the layout; a missing one is also an error.
 
 `update` takes an optional note: `update goal "10 more"`. The language has no formulas.
 
@@ -268,7 +268,7 @@ The term intentionally avoids web-specific routing or mobile-specific navigation
 
 ## Keywords
 
-A keyword outside this list, or inside another parent, is an error. So is a name declared twice, or a second line of a keyword that describes one thing, such as `label` or `type`. Under `when` and `success`, a line that starts with any other word is a description; only `run` under `success` is an error.
+A keyword outside this list, or inside another parent, is an error. So is a name declared twice, or a second line of a keyword that describes one thing, such as `label` or `type`. Under `when` and `success`, this includes a line that starts with a word that is not a step, and `run` under `success`.
 
 | Keyword | Inside | Followed by | Meaning |
 | --- | --- | --- | --- |
@@ -305,6 +305,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `open` | `when`, `success` | double-quoted text | Shows an Overlay, Section, or Tab of the layout document. |
 | `close` | `when`, `success` | double-quoted text | Hides an Overlay or Section of the layout document. |
 | `toggle` | `when`, `success` | double-quoted text | Shows an Overlay or Section when hidden, and hides it when shown. |
+| `do` | `when`, `success` | free words | Says in free words what happens, when no other step fits. |
 | `message` | an exception name | double-quoted text | The text shown to the user when this failure happens. |
 
 ## Excluded concepts

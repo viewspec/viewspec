@@ -41,6 +41,7 @@ const words = {
     pascalName: "PascalCase name",
     required: "required",
     text: "double-quoted text",
+    words: "free words",
   },
   ko: {
     any: "모든 요소",
@@ -54,6 +55,7 @@ const words = {
     pascalName: "PascalCase 이름",
     required: "필수",
     text: "큰따옴표 텍스트",
+    words: "자유로운 문장",
   },
 };
 

@@ -36,7 +36,7 @@ when "Open menu" is pressed
   open "Actions"
 
 when "Copy payment ID" is pressed
-  copy the ID of the payment whose menu is open
+  do copy the ID of the payment whose menu is open
   close "Actions"
 
 when "Previous" is pressed

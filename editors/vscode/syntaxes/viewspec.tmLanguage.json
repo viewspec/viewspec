@@ -117,6 +117,32 @@
       ]
     },
     {
+      "begin": "^\\s*(do)(?=\\s|$)",
+      "end": "$",
+      "beginCaptures": {
+        "1": {
+          "name": "support.function.step.viewspec"
+        }
+      },
+      "patterns": [
+        {
+          "name": "string.quoted.double.viewspec",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.viewspec",
+              "match": "\\\\\""
+            }
+          ]
+        },
+        {
+          "name": "comment.line.description.viewspec",
+          "match": "[^\\s\"](?:[^\"]*[^\\s\"])?"
+        }
+      ]
+    },
+    {
       "name": "support.function.validation.viewspec",
       "match": "^\\s*(required|email|url)(?=\\s*$)"
     },

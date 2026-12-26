@@ -745,7 +745,7 @@ The VS Code bundle is made with rolldown, which is already in the workspace thro
 
 ## ADR-032: Write interactions as sentences
 
-Status: Accepted
+Status: Accepted; steps with unknown words replaced by ADR-036
 
 ### Context
 
@@ -859,3 +859,29 @@ The agent guide explains how to read the files. An agent that had to write them 
 ### Consequences
 
 - The specifications exist twice. A test fails when they differ.
+
+## ADR-036: Reject steps that start with an unknown word
+
+Status: Accepted
+
+### Context
+
+On 2026.12.0 only the step words were checked. A typo such as `opne "Menu"` was at most a warning, and `zebra crossing` passed silently.
+
+This replaces two choices of ADR-032: "A step that starts with an unknown word is a description" and "Rejecting unknown steps: rejected".
+
+### Decision
+
+A line under `when` or `success` that does not start with a step word is an error. A description starts with `do`, which accepts any words, so nothing that could be said before is lost.
+
+A `do` line that quotes a text missing from the layout is also an error.
+
+### Alternatives
+
+- Keeping the warning for words that resemble a step: rejected because other unknown words still pass, and warnings do not fail `check`.
+- Also accepting the old notation: rejected because it would keep the silent mistakes, and the release is recent.
+
+### Consequences
+
+- Documents written for 2026.12.1 or earlier with free-word steps now fail `check`. The fix of the error says how to repair them.
+- Both highlighting grammars color `do` as a step. An unknown line still looks like a comment.

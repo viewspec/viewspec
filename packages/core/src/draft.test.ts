@@ -60,7 +60,7 @@ form SignInForm @signIn
     type checkbox
 
 when "Cancel" is pressed
-  describe what happens
+  do describe what happens
 
 when "Create account" is pressed
   transition "Create account"

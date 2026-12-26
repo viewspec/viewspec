@@ -9,7 +9,7 @@ when "Wrap lines" is pressed
   update wrapsLines
 
 when "Download" is pressed
-  download the code as a file
+  do download the code as a file
 
 when "Copy" is pressed
-  copy the code
+  do copy the code

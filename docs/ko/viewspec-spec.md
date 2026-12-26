@@ -152,17 +152,17 @@ when "Previous" or "Next" is pressed
 
 ## 단계
 
-단계는 `when`이나 액션의 `success` 아래에 적는 한 줄입니다. `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, `run`으로 시작합니다.
+단계는 `when`이나 액션의 `success` 아래에 적는 한 줄입니다. `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, `run`, `do`로 시작합니다.
 
-다른 단어로 시작하는 줄은 읽는 사람을 위한 설명입니다.
+맞는 단계가 없으면 `do`로 시작해 일어나는 일을 자유롭게 적습니다. 이 줄은 읽는 사람을 위한 설명입니다.
 
 ```vsp
 when "Copy payment ID" is pressed
-  copy the ID of the payment whose menu is open
+  do copy the ID of the payment whose menu is open
   close "Actions"
 ```
 
-`opne "Menu"`처럼 설명의 첫 단어가 단계 이름을 잘못 쓴 것처럼 보이거나, 설명에서 따옴표로 적은 텍스트가 레이아웃에 없으면 `check`가 경고합니다.
+다른 단어로 시작하는 줄은 오류입니다. `opne "Menu"`처럼 단계 이름을 잘못 쓴 것이면 철자를 고치고, 그렇지 않으면 줄 앞에 `do`를 붙입니다. `check`는 고치는 방법을 제안합니다. `do` 줄에서 따옴표로 적은 텍스트는 레이아웃에 있어야 하며, 없으면 역시 오류입니다.
 
 `update`에는 `update goal "10 more"`처럼 메모를 붙일 수 있습니다. 계산식은 없습니다.
 
@@ -183,7 +183,7 @@ action login
 
 ## 키워드
 
-목록에 없는 키워드나 다른 부모 안의 키워드는 오류입니다. 같은 이름을 두 번 선언하거나, `label`, `type`처럼 한 번만 쓰는 키워드를 반복해도 오류입니다. `when`과 `success` 아래에서 다른 단어로 시작하는 줄은 설명입니다. 단, `success` 아래의 `run`은 오류입니다.
+목록에 없는 키워드나 다른 부모 안의 키워드는 오류입니다. 같은 이름을 두 번 선언하거나, `label`, `type`처럼 한 번만 쓰는 키워드를 반복해도 오류입니다. `when`과 `success` 아래에서 단계 이름이 아닌 단어로 시작하는 줄과 `success` 아래의 `run`도 오류입니다.
 
 | 키워드 | 위치 | 뒤에 오는 값 | 의미 |
 | --- | --- | --- | --- |
@@ -220,6 +220,7 @@ action login
 | `open` | `when`, `success` | 큰따옴표 텍스트 | 레이아웃의 Overlay, Section, Tab을 보여준다. |
 | `close` | `when`, `success` | 큰따옴표 텍스트 | 레이아웃의 Overlay나 Section을 숨긴다. |
 | `toggle` | `when`, `success` | 큰따옴표 텍스트 | Overlay나 Section이 숨겨져 있으면 보여주고, 보이면 숨긴다. |
+| `do` | `when`, `success` | 자유로운 문장 | 맞는 단계가 없을 때 일어나는 일을 자유롭게 적는다. |
 | `message` | 예외 이름 | 큰따옴표 텍스트 | 이 실패가 일어났을 때 사용자에게 보여줄 텍스트. |
 
 ## 제외된 개념

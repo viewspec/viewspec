@@ -15,7 +15,7 @@
 | Label | The double-quoted text that connects a spec document to an element |
 | Interaction | What the user does with an element, such as `is pressed` |
 | Step | One line that says what happens, such as `open "Menu"` |
-| Description | A step in free words, for the reader. Tools do not interpret it |
+| Description | A step in free words, written after `do`, for the reader. Tools do not interpret it |
 | Action | Steps with a name, for a form, for work that can fail, or for reuse |
 | Sample | Text, row, or item in a layout document that stands for a real value |
 | Wireframe | A picture generated from a layout document. Never edited |

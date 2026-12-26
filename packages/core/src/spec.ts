@@ -7,7 +7,6 @@ import {
   reportDuplicates,
   reportMissingText,
   reportUnterminated,
-  reportWarning,
   requireTopLevelText,
   suggest,
   unquote,
@@ -241,7 +240,7 @@ function validateStatement(result: ParseResult, node: SyntaxNode, parent: string
     return;
   }
   if (keyword === undefined && (parent === "when" || parent === "success")) {
-    validateDescription(result, node, candidates);
+    validateUnknownStep(result, node, candidates);
     return;
   }
   if (keyword === undefined) {
@@ -287,8 +286,8 @@ function reportEarlier(result: ParseResult, node: SyntaxNode): boolean {
   return true;
 }
 
-/** Accepts any words, but warns when the first one was probably meant to be a step name. */
-function validateDescription(
+/** Reports a line under `when` or `success` that does not start with a step of that place. */
+function validateUnknownStep(
   result: ParseResult,
   node: SyntaxNode,
   steps: readonly KeywordDefinition[],
@@ -301,21 +300,40 @@ function validateDescription(
       `"${node.keyword}" can only be written under when.`,
     );
   } else if (!reportUnterminated(result, node)) {
-    const fix = suggest(
+    const glued = steps.find(({ name }) => node.keyword.startsWith(`${name}"`))?.name;
+    if (glued !== undefined) {
+      report(result, keywordRange(node), "vsp.step.unknown", `Add a space after "${glued}".`, {
+        line: node.line,
+        column: node.column + glued.length,
+        length: 0,
+        title: "Add a space",
+        text: " ",
+      });
+      rejectChildren(result, node);
+      return;
+    }
+    const similar = suggest(
       keywordRange(node),
       node.keyword,
       steps.map(({ name }) => name),
     );
-    const step = steps.find(({ name }) => name === fix?.text);
-    if (fix !== undefined && step !== undefined && acceptsArgument(step.argument, node)) {
-      reportWarning(
-        result,
-        keywordRange(node),
-        "vsp.step.similar",
-        `This line is read as a description. Did you mean "${fix.text}"?`,
-        fix,
-      );
-    }
+    const step = steps.find(({ name }) => name === similar?.text);
+    const fix = step !== undefined && acceptsArgument(step.argument, node) ? similar : undefined;
+    report(
+      result,
+      keywordRange(node),
+      "vsp.step.unknown",
+      fix === undefined
+        ? "This line is not a step. To describe what happens in free words, start it with do."
+        : `"${node.keyword}" is not a step. Did you mean "${fix.text}"?`,
+      fix ?? {
+        line: node.line,
+        column: node.column,
+        length: 0,
+        title: "Start the line with do",
+        text: "do ",
+      },
+    );
   }
   rejectChildren(result, node);
 }
@@ -512,6 +530,8 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
       );
     case "show":
       return readShow(node) !== undefined;
+    case "words":
+      return first !== undefined;
     case "update":
       return (
         camelCasePattern.test(first?.text ?? "") &&
@@ -550,6 +570,8 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
       return "form requires a PascalCase name and the action that submits it.";
     case "show":
       return 'show connects a value and a text: show goal in "350", show "None" when Items is empty (or is not empty, is true, is false), show "Newest" when "Messages" is not at the end, or show each item in Items like the samples in "Items".';
+    case "words":
+      return `${name} requires words that say what happens.`;
     case "update":
       return "update requires the name of a value, and optionally a double-quoted note.";
     case "when": {

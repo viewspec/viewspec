@@ -73,7 +73,7 @@ export function draftViewSpec(layout: ParseResult, uses: string): string {
     handled.add(label);
     interactions.push(
       `when ${quote(label)} is pressed\n  ${
-        node.keyword === "Link" ? `transition ${quote(label)}` : "describe what happens"
+        node.keyword === "Link" ? `transition ${quote(label)}` : "do describe what happens"
       }`,
     );
   }

@@ -140,6 +140,53 @@ when "A", "B", or "C" changes
       (identifier))))
 
 ================================================================================
+Steps in free words
+================================================================================
+
+when "A" is pressed
+  do copy the code
+  do say "Saved"
+  done copying
+  do what you can do
+
+action a
+  success
+    do copy the code
+
+--------------------------------------------------------------------------------
+
+(document
+  (when
+    (string)
+    (event)
+    (description
+      (step_name)
+      (identifier)
+      (identifier)
+      (identifier))
+    (description
+      (step_name)
+      (identifier)
+      (string))
+    (description
+      (identifier)
+      (identifier))
+    (description
+      (step_name)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (action
+    (identifier)
+    (success
+      (description
+        (step_name)
+        (identifier)
+        (identifier)
+        (identifier)))))
+
+================================================================================
 Action with keywords as names
 ================================================================================
 

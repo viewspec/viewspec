@@ -165,6 +165,20 @@ describe("viewspec check on a paired spec", () => {
     expect(runCli("check", "login.vsp").stderr).toContain("login.vsp:3:6 vsp.uses.missing");
   });
 
+  it("fails when a do line quotes a text that the layout does not have", () => {
+    writeFileSync(
+      join(directory, "login.vl"),
+      'screen "Login"\n\nView\n  Text "Rows"\n  Button "Help"\n',
+    );
+    writeFileSync(
+      join(directory, "login.vsp"),
+      'screen "Login"\n\nuses "./login.vl"\n\nwhen "Help" is pressed\n  do mark the row in "Row"\n',
+    );
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("login.vsp:6:22 vsp.step.unmatchedText");
+  });
+
   it("prints warnings but succeeds", () => {
     writeFileSync(join(directory, "login.vl"), 'screen "Login"\n\nView\n  Button "Help"\n');
     writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');

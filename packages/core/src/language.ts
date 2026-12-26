@@ -42,6 +42,7 @@ export type KeywordArgument =
   | { type: "show" }
   | { type: "when" }
   | { type: "update" }
+  | { type: "words" }
   | { type: "choice"; values: readonly string[] };
 
 export interface KeywordDefinition {
@@ -868,6 +869,14 @@ export const keywords: readonly KeywordDefinition[] = [
     argument: text,
   },
   {
+    name: "do",
+    parents: stepParents,
+    repeats: "freely",
+    summary: "Says in free words what happens, when no other step fits.",
+    example: "do copy the code",
+    argument: { type: "words" },
+  },
+  {
     name: "message",
     parents: ["exceptionCase"],
     summary: "The text shown to the user when this failure happens.",
@@ -876,7 +885,7 @@ export const keywords: readonly KeywordDefinition[] = [
   },
 ];
 
-/** Words that start a step; a step with any other first word is a description. */
+/** Words that start a step; any other first word is an error. */
 export const stepNames: readonly string[] = keywords.flatMap(({ name, parents }) =>
   parents.includes("when") ? [name] : [],
 );

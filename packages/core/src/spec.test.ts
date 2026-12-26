@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseViewSpec, type Diagnostic } from "./index.js";
+import { keywords, parseViewSpec, stepNames, type Diagnostic } from "./index.js";
 
 function diagnose(body: string): Diagnostic[] {
   return parseViewSpec(`screen "Test"\n\nuses "./test.vl"\n\n${body}\n`).diagnostics;
@@ -7,19 +7,33 @@ function diagnose(body: string): Diagnostic[] {
 
 const codesOf = (body: string) => diagnose(body).map((diagnostic) => diagnostic.code);
 
+/** Lists the swaps of two letters and the dropped letters, but no step word. */
+function misspell(word: string): string[] {
+  const at = [...word].map((_, index) => index);
+  const swaps = at
+    .slice(1)
+    .map((i) => word.slice(0, i - 1) + word.charAt(i) + word.charAt(i - 1) + word.slice(i + 1));
+  const drops = at.map((i) => word.slice(0, i) + word.slice(i + 1));
+  return [...new Set([...swaps, ...drops])].filter(
+    (variant) => variant !== "" && !stepNames.includes(variant),
+  );
+}
+
 describe("ViewSpec vocabulary", () => {
   it.each([
     'when "Open" is pressed\n  open "Menu"',
     'when "Name" is pointed at or focused\n  toggle "Card"',
     'when Section "Settings" is pressed\n  toggle "Settings"',
-    'when "Previous" or "Next" is pressed\n  copy the address of that page',
+    'when "Previous" or "Next" is pressed\n  do copy the address of that page',
     'when "A, or B", "C", or "D" changes\n  close "Menu"',
     'state\n  goal: number\n\nshow goal in "350"\n\nwhen "Add" is pressed\n  update goal "10 more"',
     'resource Items\n\nshow "None" when Items is empty\n\nshow each item in Items like the samples in "Items"',
     "shared Cart\n  items: list of text\n  code: optional text\n  paid: boolean\n  due: optional list of date",
     'show "Newest" when "Messages" is not at the end\n\nshow "Top" when "Messages" is at the start',
-    'when "Messages" is scrolled to the end\n  load more\n\nwhen Section "A" or "B" comes into view\n  mark it',
-    'when "Save" is pressed\n  run save\n\naction save\n  success\n    persist token\n    로그인 화면으로 돌아간다',
+    'when "Messages" is scrolled to the end\n  do load more\n\nwhen Section "A" or "B" comes into view\n  do mark it',
+    'when "Save" is pressed\n  run save\n\naction save\n  success\n    persist token\n    do 로그인 화면으로 돌아간다',
+    'when "A" is pressed\n  do copy the code\n  do mark the row in "Rows"',
+    'when "Save" is pressed\n  run save\n\naction save\n  success\n    do copy the code\n    do say "Done"',
   ])("accepts %s", (body) => {
     expect(diagnose(body)).toEqual([]);
   });
@@ -43,9 +57,10 @@ describe("ViewSpec vocabulary", () => {
       'when "A" is pressed\n  open "B"\n    close "C"',
       "vsp.child.unexpected",
     ],
+    ["do without words", 'when "A" is pressed\n  do', "vsp.argument.value"],
     [
-      "a line below a description",
-      'when "A" is pressed\n  copy it\n    close "C"',
+      "a line below a do step",
+      'when "A" is pressed\n  do copy it\n    close "C"',
       "vsp.child.unexpected",
     ],
     ["show of an undeclared value", 'show goal in "350"', "vsp.show.name"],
@@ -102,13 +117,6 @@ describe("ViewSpec vocabulary", () => {
     expect(diagnose(body).find((diagnostic) => diagnostic.fix)?.fix).toMatchObject(fix);
   });
 
-  it.each(["validate the code", "choose the first file", "reopen the tab", "updates the list"])(
-    "accepts the description: %s",
-    (line) => {
-      expect(diagnose(`when "A" is pressed\n  ${line}`)).toEqual([]);
-    },
-  );
-
   it.each(["A", '"A" and "B"', '"A","B"', '"A" or "B" or "C"'])(
     "offers no useless fix for the labels %s",
     (labels) => {
@@ -128,11 +136,47 @@ describe("ViewSpec vocabulary", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 
-  it("warns about a description that looks like a misspelled step", () => {
-    expect(diagnose('when "A" is pressed\n  opne "B"\n  remove that item')).toMatchObject([
-      { code: "vsp.step.similar", severity: "warning", line: 6, fix: { text: "open" } },
+  it.each([
+    ['opne "More"', 4, 'Did you mean "open"?'],
+    ["zebra crossing", 5, "start it with do"],
+    ['oen "More"', 3, 'Did you mean "open"?'],
+  ])("reports the unknown first word of %s as an error", (line, length, advice) => {
+    const diagnostics = diagnose(`when "Help" is pressed\n  ${line}`);
+    expect(diagnostics).toMatchObject([
+      {
+        code: "vsp.step.unknown",
+        line: 6,
+        column: 3,
+        length,
+        message: expect.stringContaining(advice),
+      },
+    ]);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+  });
+
+  it("reports a line below an unknown step as well", () => {
+    expect(codesOf('when "A" is pressed\n  copy it\n    close "C"')).toEqual([
+      "vsp.step.unknown",
+      "vsp.child.unexpected",
     ]);
   });
+
+  it("reports only the missing quote of an unknown step that is not closed", () => {
+    expect(codesOf('when "A" is pressed\n  opne "Menu')).toEqual(["string.unterminated"]);
+  });
+
+  it.each(keywords.map(({ name }) => name))(
+    "reports an unknown step for every swap and dropped letter of %s under when and success",
+    (name) => {
+      const accepted = misspell(name).flatMap((variant) =>
+        [
+          `when "Help" is pressed\n  ${variant} "More"`,
+          `action a\n  success\n    ${variant} "More"`,
+        ].filter((body) => !codesOf(body).includes("vsp.step.unknown")),
+      );
+      expect(accepted).toEqual([]);
+    },
+  );
 });
 
 describe("earlier notation", () => {
@@ -200,8 +244,8 @@ describe("repeated lines", () => {
   open "C"
 
 when "A" is long-pressed
-  copy it
-  copy it`),
+  do copy it
+  do copy it`),
     ).toEqual([]);
   });
 
