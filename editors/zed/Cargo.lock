@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "zed_viewspec"
-version = "2026.12.1"
+version = "2026.12.2"
 dependencies = [
  "zed_extension_api",
 ]

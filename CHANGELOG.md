@@ -2,7 +2,7 @@
 
 This project uses CalVer: `YYYY.M.PATCH`.
 
-## Unreleased
+## 2026.12.2
 
 - Make `viewspec check` warn about an `action`, `resource`, or `state` value that nothing in the `.vsp` uses. Warnings do not fail `check`.
 - Make `type text`, `select`, `checkbox`, `radio`, and `textarea` in ViewSpec an error, and no longer require `type`. Remove the line; the editor's quick fix does it. Check that the `.vl` control says the same kind.
