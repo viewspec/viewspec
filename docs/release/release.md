@@ -67,7 +67,7 @@ Packages with `"private": true` are not published.
 
 ## Editor extensions
 
-**VS Code.** The workflow does it. It builds the `.vsix` once, keeps it as the run's artifact `vsix`, and publishes that file to both stores. The two store jobs do not depend on each other, and the npm packages, the release, and the Neovim copy do not depend on them. A failed job can be run again, because a published version is skipped.
+**VS Code.** The workflow does it. It builds the `.vsix` once, keeps it as the run's artifact `vsix`, and publishes that file to both stores. The two store jobs do not depend on each other, and the npm packages, the release, and the Neovim copy do not depend on them. A failed job can be run again, because a published version is skipped. If Open VSX says the version is already published but not active, the upload succeeded; wait until Open VSX activates it.
 
 To publish by hand, download the artifact, or create the file in `editors/vscode`:
 
