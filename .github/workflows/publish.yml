@@ -26,6 +26,26 @@ jobs:
       - run: pnpm run check
       - run: pnpm -r publish --access public --provenance --no-git-checks
 
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the tag and the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version package.json)"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released."
+            exit 0
+          fi
+          awk -v version="$version" '/^## / { found = ($2 == version); next } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep --quiet . "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no entries for $version."; exit 1; }
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"
+
   neovim:
     needs: publish
     runs-on: ubuntu-latest

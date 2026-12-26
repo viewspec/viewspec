@@ -59,7 +59,7 @@ A new package must exist on npm before it can trust the workflow, so publish its
 2. Move the entries of [CHANGELOG.md](../../CHANGELOG.md) under the new version.
 3. Run `pnpm run check` and `pnpm -r publish --dry-run --access public --no-git-checks`, and merge to `main`.
 4. If a grammar changed, set both `rev` values in `editors/zed/extension.toml` to a commit on `main` that contains the change. Zed downloads the Tree-sitter grammars from that commit.
-5. Start the **Publish** workflow on `main`. It publishes the npm packages and then copies the Neovim extension to `viewspec.nvim`. It can be started again after a failure, because it skips what is already published.
+5. Start the **Publish** workflow on `main`. It publishes the npm packages, creates the tag and the GitHub release with the entries of `CHANGELOG.md`, and copies the Neovim extension to `viewspec.nvim`. It can be started again after a failure, because it skips what is already published.
 
 Packages with `"private": true` are not published.
 

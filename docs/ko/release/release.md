@@ -57,7 +57,7 @@ done
 2. [CHANGELOG.md](../../../CHANGELOG.md)의 항목을 새 버전 아래로 옮깁니다.
 3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
 4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.
-5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포한 뒤 Neovim 확장을 `viewspec.nvim`에 복사합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
+5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포하고, `CHANGELOG.md`의 항목으로 태그와 GitHub 릴리스를 만들고, Neovim 확장을 `viewspec.nvim`에 복사합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
 
 `"private": true`인 패키지는 배포하지 않습니다.
 
