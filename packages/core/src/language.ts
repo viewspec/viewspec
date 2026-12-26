@@ -56,8 +56,23 @@ export interface KeywordDefinition {
   repeats?: "withOtherName" | "freely";
 }
 
+/** Values that `type` takes. */
+export const fieldTypes: readonly string[] = ["password", "number", "date", "datetime", "file"];
+
 const scale = ["none", "sm", "md", "lg"] as const;
 const widths = ["sm", "md", "lg", "full", "anchor"] as const;
+
+/**
+ * Values that `type` took before, which the element in the layout document now says,
+ * each with the elements that say it.
+ */
+export const earlierFieldTypes: ReadonlyMap<string, readonly string[]> = new Map([
+  ["text", []],
+  ["select", ["Select"]],
+  ["checkbox", ["Checkbox", "Switch"]],
+  ["radio", ["Radio"]],
+  ["textarea", ["TextArea"]],
+]);
 
 export const attributes: readonly AttributeDefinition[] = [
   {
@@ -541,6 +556,9 @@ export const controlElements: ReadonlySet<string> = new Set([
   "Calendar",
 ]);
 
+/** Controls whose `.vsp` field can say its `type`; other controls already say their kind. */
+export const typedElements: readonly string[] = ["Input"];
+
 /** The elements that each showing or hiding outcome can name. */
 export const revealElements: ReadonlyMap<string, readonly string[]> = new Map([
   ["open", ["Overlay", "Section", "Tab"]],
@@ -624,7 +642,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["document"],
     repeats: "withOtherName",
     summary: "Groups fields and names the action that submits them.",
-    example: 'form LoginForm @login\n  field email\n    label "Email"\n    type text',
+    example: 'form LoginForm @login\n  field email\n    label "Email"',
     argument: { type: "form" },
   },
   {
@@ -682,7 +700,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["form"],
     repeats: "withOtherName",
     summary: "One value the form collects.",
-    example: 'field email\n  label "Email"\n  type text',
+    example: 'field email\n  label "Email"',
     argument: camelName,
   },
   {
@@ -695,23 +713,9 @@ export const keywords: readonly KeywordDefinition[] = [
   {
     name: "type",
     parents: ["field"],
-    summary: "The kind of value the field holds.",
-    example: "type text",
-    argument: {
-      type: "choice",
-      values: [
-        "text",
-        "password",
-        "number",
-        "select",
-        "date",
-        "datetime",
-        "checkbox",
-        "radio",
-        "textarea",
-        "file",
-      ],
-    },
+    summary: "A kind of value that the element in the layout document does not say.",
+    example: "type password",
+    argument: { type: "choice", values: fieldTypes },
   },
   {
     name: "validation",

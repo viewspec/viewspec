@@ -34,6 +34,8 @@ describe("ViewSpec vocabulary", () => {
     'when "Save" is pressed\n  run save\n\naction save\n  success\n    persist token\n    do 로그인 화면으로 돌아간다',
     'when "A" is pressed\n  do copy the code\n  do mark the row in "Rows"',
     'when "Save" is pressed\n  run save\n\naction save\n  success\n    do copy the code\n    do say "Done"',
+    'form F @a\n  field b\n    label "B"\n\naction a',
+    'form F @a\n  field b\n    label "B"\n    type password\n  field c\n    label "C"\n    type number\n  field d\n    label "D"\n    type date\n  field e\n    label "E"\n    type datetime\n  field f\n    label "F"\n    type file\n\naction a',
   ])("accepts %s", (body) => {
     expect(diagnose(body)).toEqual([]);
   });
@@ -74,12 +76,12 @@ describe("ViewSpec vocabulary", () => {
     ["a list of an undeclared resource", "state\n  a: list of Items", "vsp.state.type"],
     [
       "a pattern that languages read differently",
-      'form F @a\n  field b\n    label "B"\n    type text\n    validation\n      regex "\\d+"\n\naction a',
+      'form F @a\n  field b\n    label "B"\n    validation\n      regex "\\d+"\n\naction a',
       "vsp.regex.portable",
     ],
     [
       "a missing number",
-      'form F @a\n  field b\n    label "B"\n    type text\n    validation\n      min\n\naction a',
+      'form F @a\n  field b\n    label "B"\n    validation\n      min\n\naction a',
       "vsp.argument.value",
     ],
     ["an extra argument", "action open\n  success now", "vsp.argument.value"],
@@ -111,6 +113,11 @@ describe("ViewSpec vocabulary", () => {
       { column: 14, length: 4, text: '"Home"' },
     ],
     ["type", "resource Songs\n\nstate\n  a: optional song", { column: 15, text: "Songs" }],
+    [
+      "field type",
+      'form F @a\n  field b\n    label "B"\n    type pasword\n\naction a',
+      { column: 10, length: 7, text: "password" },
+    ],
     ["space in a type", "state\n  a:text", { column: 3, text: "a: text" }],
     ["value", 'state\n  goal: number\n\nshow gaol in "3"', { column: 6, length: 4, text: "goal" }],
   ])("suggests a replacement for a wrong %s", (_name, body, fix) => {
@@ -193,6 +200,47 @@ describe("earlier notation", () => {
     expect(first).toMatchObject({ code: "vsp.syntax.earlier" });
     expect(first?.fix?.text).toBe(text);
   });
+
+  it.each([
+    ["text", []],
+    ["select", ["Select"]],
+    ["checkbox", ["Checkbox", "Switch"]],
+    ["radio", ["Radio"]],
+    ["textarea", ["TextArea"]],
+  ])("says to remove the line of the field type %s and names its element", (type, elements) => {
+    const diagnostics = diagnose(
+      `form F @a\n  field b\n    label "B"\n    type ${type}\n\naction a`,
+    );
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        code: "vsp.field.type",
+        line: 8,
+        column: 10,
+        length: type.length,
+        message: expect.stringMatching(/remove.*password/is),
+        fix: expect.objectContaining({
+          title: "Remove this line",
+          line: 8,
+          text: "",
+          removesLine: true,
+        }),
+      }),
+    ]);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+    expect(
+      diagnostics[0]?.message.match(/\b(Select|Checkbox|Switch|Radio|TextArea)\b/g) ?? [],
+    ).toEqual(elements);
+  });
+
+  it("does not say to remove a line that is not a type with a wrong value", () => {
+    const [first, ...others] = diagnose(
+      'form F @a\n  field b\n    label "B"\n    validation\n      min text\n\naction a',
+    );
+    expect(others).toEqual([]);
+    expect(first?.code).toBe("vsp.argument.value");
+    expect(first?.message).not.toMatch(/remove/i);
+    expect(first?.fix).toBeUndefined();
+  });
 });
 
 describe("uses", () => {
@@ -228,10 +276,7 @@ describe("repeated lines", () => {
     ["states", "state\n  x: text\n\nstate\n  y: text"],
     ["actions", "action a\n\naction a"],
     ["forms with other actions", "form F @a\n\nform F @b\n\naction a\n\naction b"],
-    [
-      "fields",
-      'form F @a\n  field b\n    label "B"\n    type text\n  field b\n    label "C"\n    type text\n\naction a',
-    ],
+    ["fields", 'form F @a\n  field b\n    label "B"\n  field b\n    label "C"\n\naction a'],
     ["messages", 'action a\n  exception\n    network\n      message "A"\n      message "B"'],
   ])("rejects two %s", (_name, body) => {
     expect(codes(body)).toEqual(["vsp.keyword.duplicate"]);
@@ -269,7 +314,7 @@ when "A" is long-pressed
 
 it.each(["length -1", "length 2.5"])("rejects %s", (rule) => {
   const { diagnostics } = parseViewSpec(
-    `screen "S"\n\nuses "./s.vl"\n\nform F @a\n  field b\n    label "B"\n    type text\n    validation\n      ${rule}\n\naction a\n`,
+    `screen "S"\n\nuses "./s.vl"\n\nform F @a\n  field b\n    label "B"\n    validation\n      ${rule}\n\naction a\n`,
   );
   expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["vsp.argument.value"]);
 });

@@ -14,10 +14,8 @@ shared ProductFilterState
 form ProductFilterForm @applyProductFilters
   field searchProducts
     label "Search products"
-    type text
   field category
     label "Category"
-    type select
 
 when "View Details" is pressed
   transition "Product Detail"

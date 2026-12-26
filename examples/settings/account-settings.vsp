@@ -11,24 +11,20 @@ shared AccountSettingsState
 form AccountSettingsForm @saveAccountSettings
   field displayName
     label "Display name"
-    type text
     validation
       required
       max 80
   field email
     label "Email"
-    type text
     validation
       required
       email
   field timezone
     label "Timezone"
-    type select
     validation
       required
   field weeklySummaryEmail
     label "Weekly summary email"
-    type checkbox
 
 when "Delete account" is pressed
   do ask for confirmation, then delete the account

@@ -5,10 +5,8 @@ uses "./payout-threshold.vl"
 form PayoutThresholdForm @saveThreshold
   field preferredCurrency
     label "Preferred Currency"
-    type select
   field notes
     label "Notes"
-    type textarea
 
 action saveThreshold
   input

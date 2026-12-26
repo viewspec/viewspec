@@ -2,16 +2,6 @@ import { quote, type ParseResult, type SyntaxNode } from "./document.js";
 import { controlElements } from "./language.js";
 import { findSubmit, labelOf, readAttribute, walkOutsideForms } from "./layout.js";
 
-const fieldTypes: Readonly<Record<string, string>> = {
-  TextArea: "textarea",
-  Select: "select",
-  Radio: "radio",
-  Checkbox: "checkbox",
-  Switch: "checkbox",
-  Slider: "number",
-  Calendar: "date",
-};
-
 const passwordPattern = /password|비밀번호/i;
 const emailPattern = /e-?mail|이메일/i;
 
@@ -90,14 +80,15 @@ function readFields(form: SyntaxNode): Array<{ name: string; source: string }> {
     }
     labels.add(label);
     const name = nameField(label);
-    const type = fieldTypes[node.keyword] ?? (passwordPattern.test(label) ? "password" : "text");
-    const isEmail = type === "text" && emailPattern.test(label) && !hasSlots(node);
+    const isInput = node.keyword === "Input";
+    const isPassword = isInput && passwordPattern.test(label);
+    const isEmail = isInput && !isPassword && emailPattern.test(label) && !hasSlots(node);
     fields.push({
       name,
       source: [
         `  field ${name}`,
         `    label ${quote(label)}`,
-        `    type ${type}`,
+        ...(isPassword ? ["    type password"] : []),
         ...(isEmail ? ["    validation", "      email"] : []),
       ].join("\n"),
     });

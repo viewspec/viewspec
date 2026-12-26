@@ -27,10 +27,8 @@ describe("pairing a spec with its layout", () => {
       diagnose(`form ProfileForm @save
   field name
     label "Name"
-    type text
   field isPublic
     label "Public profile"
-    type checkbox
 
 state
   joined: text
@@ -49,22 +47,22 @@ action save
   });
 
   it("points to a field label without a control and suggests the closest one", () => {
-    expect(
-      diagnose('form F @save\n  field name\n    label "Nmae"\n    type text\n\naction save\n'),
-    ).toMatchObject([
-      {
-        code: "vsp.field.unmatchedLabel",
-        line: 7,
-        column: 11,
-        length: 6,
-        fix: { column: 11, length: 6, text: '"Name"' },
-      },
-    ]);
+    expect(diagnose('form F @save\n  field name\n    label "Nmae"\n\naction save\n')).toMatchObject(
+      [
+        {
+          code: "vsp.field.unmatchedLabel",
+          line: 7,
+          column: 11,
+          length: 6,
+          fix: { column: 11, length: 6, text: '"Name"' },
+        },
+      ],
+    );
   });
 
   it("does not accept plain text as the control of a field", () => {
     expect(
-      diagnose('form F @save\n  field a\n    label "Profile"\n    type text\n\naction save\n').map(
+      diagnose('form F @save\n  field a\n    label "Profile"\n\naction save\n').map(
         (diagnostic) => diagnostic.code,
       ),
     ).toEqual(["vsp.field.unmatchedLabel"]);
@@ -118,7 +116,7 @@ action save
       'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Cancel"\n    Button "Save"\n',
     );
     const spec = parseViewSpec(
-      'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n    type text\n\naction save\n',
+      'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n\naction save\n',
     );
     const [warning, ...rest] = validatePair(spec, form);
     expect(rest).toEqual([]);
@@ -131,7 +129,7 @@ action save
       'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Send" label=hidden\n  Form\n    Input "Code"\n    Button "Apply"\n',
     );
     const spec = parseViewSpec(
-      'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n    type text\n\naction login\n',
+      'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n\naction login\n',
     );
     expect(validatePair(spec, forms).map(({ message }) => message)).toEqual([
       'Nothing says what these buttons and links do: "Apply".',
@@ -192,5 +190,116 @@ action save
     expect(diagnose('show "Edit" when "Detials" is at the end\n')).toMatchObject([
       { code: "vsp.show.unmatchedText", column: 18, fix: { text: '"Details"' } },
     ]);
+  });
+
+  function diagnoseType(elements: string, type: string, label = "Agree") {
+    const controls = parseViewLayout(`screen "T"\n\nView\n${elements}\n`);
+    const spec = parseViewSpec(
+      `screen "T"\n\nuses "./t.vl"\n\nform F @save\n  field a\n    label "${label}"\n    type ${type}\n\naction save\n`,
+    );
+    return validatePair(spec, controls);
+  }
+
+  it.each(["TextArea", "Select", "Radio", "Checkbox", "Switch", "Slider", "Calendar"])(
+    "does not let a field of a %s say its type",
+    (element) => {
+      const diagnostics = diagnoseType(`  ${element} "Agree"`, "password");
+      expect(diagnostics).toMatchObject([
+        {
+          code: "vsp.field.typeElement",
+          line: 8,
+          column: 10,
+          length: 8,
+          message: expect.stringContaining(`${element} in ./t.vl`),
+          fix: { title: "Remove this line", text: "", removesLine: true },
+        },
+      ]);
+      expect(diagnostics[0]?.message).toMatch(/remove this line/i);
+      expect(diagnostics[0]?.severity).toBeUndefined();
+    },
+  );
+
+  it.each(["number", "date", "datetime", "file"])(
+    "does not let a field of a Checkbox say type %s",
+    (type) => {
+      expect(diagnoseType('  Checkbox "Agree"', type)).toMatchObject([
+        { code: "vsp.field.typeElement" },
+      ]);
+    },
+  );
+
+  it("lets a field say its type when an Input has its label, next to another control", () => {
+    expect(diagnoseType('  Checkbox "Agree"\n  Input "Agree"', "password")).toEqual([]);
+  });
+
+  it("names every control that has the label of a typed field", () => {
+    const [diagnostic] = diagnoseType('  Checkbox "Agree"\n  Switch "Agree"', "password");
+    expect(diagnostic?.message).toContain("Checkbox");
+    expect(diagnostic?.message).toContain("Switch");
+  });
+
+  it.each([
+    [
+      "a type line outside a field",
+      'type password\n\nform F @save\n  field a\n    label "Public profile"',
+    ],
+    [
+      "a misspelled line in a field",
+      'form F @save\n  field a\n    label "Public profile"\n    typ password',
+    ],
+  ])("adds no error of its own to %s", (_name, body) => {
+    expect(diagnose(`${body}\n\naction save\n`)).toEqual([]);
+  });
+
+  it("does not add an error to an earlier type value", () => {
+    expect(diagnoseType('  Checkbox "Agree"', "checkbox")).toEqual([]);
+  });
+
+  it("does not report the type of a field whose label is empty", () => {
+    expect(diagnoseType('  Checkbox ""', "password", "")).toEqual([]);
+  });
+
+  it("reports only the label when a typed field matches no control", () => {
+    expect(diagnoseType('  Checkbox "Agree"', "password", "Missing")).toMatchObject([
+      { code: "vsp.field.unmatchedLabel" },
+    ]);
+  });
+
+  function diagnoseScreens(layoutScreen: string, specScreen: string) {
+    return validatePair(
+      parseViewSpec(`${specScreen}\n\nuses "./t.vl"\n`),
+      parseViewLayout(`${layoutScreen}\n\nView\n  Text "Hello"\n`),
+    );
+  }
+
+  it("reports a screen name that differs from the layout and suggests its name", () => {
+    const diagnostics = diagnoseScreens('screen "Login"', 'screen "Sign in"');
+    expect(diagnostics).toMatchObject([
+      {
+        code: "vsp.screen.mismatch",
+        line: 1,
+        column: 8,
+        length: 9,
+        message: expect.stringContaining('"Login" in ./t.vl'),
+        fix: { title: 'Change to "Login"', line: 1, column: 8, length: 9, text: '"Login"' },
+      },
+    ]);
+    expect(diagnostics[0]?.message).toMatch(/screen/i);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+  });
+
+  it.each([
+    ["the layout has no screen line", "", 'screen "Sign in"'],
+    ["the layout name is not quoted", "screen Login", 'screen "Sign in"'],
+    ["the layout name is empty", 'screen ""', 'screen "Sign in"'],
+    ["the spec has no screen line", 'screen "Login"', ""],
+    ["the spec name is not quoted", 'screen "Login"', "screen SignIn"],
+  ])("does not compare screen names when %s", (_, layoutScreen, specScreen) => {
+    expect(diagnoseScreens(layoutScreen, specScreen)).toEqual([]);
+  });
+
+  it("reports only uses when the layout of a differently named spec is missing", () => {
+    const spec = parseViewSpec('screen "Sign in"\n\nuses "./missing.vl"\n');
+    expect(validatePair(spec, undefined).map(({ code }) => code)).toEqual(["vsp.uses.missing"]);
   });
 });

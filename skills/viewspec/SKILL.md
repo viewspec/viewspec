@@ -7,6 +7,15 @@ description: Writes, changes, and builds from ViewSpec documents, which describe
 
 A screen is two files with the same name: `login.vl` holds what the user sees, `login.vsp` holds what the screen does. They state intent. They never name a platform, a framework, a component library, a color, or a pixel size.
 
+| | `.vl` | `.vsp` |
+| --- | --- | --- |
+| Question it answers | What is visible, and where | What changes, and why |
+| What it holds | Elements, texts, order, placement, spacing, and how the space moves (`pin`, `follow`, `snap`, `peek`, `lines`) | Values, rules, data, what the user does, outcomes, failures |
+
+To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
+
+The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+
 Pick the job, then read only what it needs:
 
 - **Write or change** the files: read [references/viewlayout.md](references/viewlayout.md) and [references/viewspec.md](references/viewspec.md) once. They are the complete languages; a word that is not in them is an error. Then follow "Write".
@@ -104,6 +113,7 @@ action renewLoan
 - **Every step in free words starts with `do`.** A line under `when` or `success` that starts with any other word than a step is an error. A text that a `do` line quotes must be on the screen, spelled as in the `.vl`; `check` reports a missing one as an error.
 - **A rule without a keyword is a `do` step.** "Only while sending" or "after five seconds" becomes `do` and one short sentence under the `when` or `success` it belongs to. Do not invent a keyword.
 - **Something that starts without the user, such as a timer, has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files.
+- **Most fields have no `type`.** Write it only for `password`, `number`, `date`, `datetime`, or `file`, and only when the control is an `Input`.
 - **Labels connect the files.** A `field` label, a `when`, a `show`, and an `open` repeat the text of the `.vl` exactly.
 
 ## Build

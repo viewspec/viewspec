@@ -7,13 +7,10 @@ resource Milestones
 form MilestoneForm @createGoal
   field goalName
     label "Goal Name"
-    type text
   field targetAmount
     label "Target Amount"
-    type text
   field targetDate
     label "Target Date"
-    type text
 
 action createGoal
   input

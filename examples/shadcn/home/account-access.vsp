@@ -5,7 +5,6 @@ uses "./account-access.vl"
 form CredentialsForm @updateSecurity
   field emailAddress
     label "Email Address"
-    type text
     validation
       email
   field currentPassword

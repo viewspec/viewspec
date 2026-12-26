@@ -213,6 +213,12 @@ export function startLanguageServer(): void {
         const isTouched =
           (line > start.line || to.character >= start.character) &&
           (line < end.line || from.character <= end.character);
+        const fixRange = problem.fix.removesLine
+          ? {
+              start: { line: problem.fix.line - 1, character: 0 },
+              end: { line: problem.fix.line, character: 0 },
+            }
+          : toRange(problem.fix);
         return [
           {
             title: problem.fix.title,
@@ -220,7 +226,7 @@ export function startLanguageServer(): void {
             isPreferred: isTouched,
             diagnostics: [toDiagnostic(problem)],
             edit: {
-              changes: { [uri]: [{ range: toRange(problem.fix), newText: problem.fix.text }] },
+              changes: { [uri]: [{ range: fixRange, newText: problem.fix.text }] },
             },
           },
         ];

@@ -192,8 +192,8 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     neovim.type("5Gofie<C-x><C-o>");
     await neovim.menu();
     neovim.type("<C-n><C-y>");
-    await neovim.waitFor(() => neovim.text().includes("    type "));
-    expect(neovim.text()).toContain('form F @a\n  field name\n    label ""\n    type \n');
+    await neovim.waitFor(() => neovim.text().includes("label "));
+    expect(neovim.text()).toContain('form F @a\n  field name\n    label ""\n\naction a');
   });
 
   it("marks a mistake and fixes it", async () => {

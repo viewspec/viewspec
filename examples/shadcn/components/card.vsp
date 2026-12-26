@@ -5,7 +5,6 @@ uses "./card.vl"
 form LoginForm @login
   field email
     label "Email"
-    type text
     validation
       required
       email

@@ -11,13 +11,11 @@ state
 form CreateProductForm @createProduct
   field productName
     label "Product name"
-    type text
     validation
       required
       max 120
   field sku
     label "SKU"
-    type text
     validation
       required
   field price
@@ -28,7 +26,6 @@ form CreateProductForm @createProduct
       min 0
   field description
     label "Description"
-    type textarea
     validation
       max 1000
   field inventoryQuantity
