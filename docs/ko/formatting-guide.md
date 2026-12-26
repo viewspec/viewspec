@@ -72,6 +72,7 @@ Formatter는 다음을 할 수 있습니다.
 - indentation normalize
 - trailing whitespace 제거
 - blank line normalize
+- 단어 사이의 여러 공백을 하나로 줄이기(따옴표 안은 그대로 두고, 닫히지 않은 따옴표가 있는 줄은 고치지 않음)
 - double quote 보존
 - 이어지는 `show` 줄 붙여 두기
 

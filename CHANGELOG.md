@@ -4,12 +4,14 @@ This project uses CalVer: `YYYY.M.PATCH`.
 
 ## Unreleased
 
+- Make `viewspec check` warn about an `action`, `resource`, or `state` value that nothing in the `.vsp` uses. Warnings do not fail `check`.
 - Make `type text`, `select`, `checkbox`, `radio`, and `textarea` in ViewSpec an error, and no longer require `type`. Remove the line; the editor's quick fix does it. Check that the `.vl` control says the same kind.
 - Make `type` on a ViewSpec field an error when its control in the `.vl` is not an `Input`. Remove the line; the editor's quick fix does it.
 - Add `do` to ViewSpec, which starts a step written in free words.
 - Make a step that starts with an unknown word an error. Fix a misspelled step word, or start a description with `do`; `viewspec check` suggests the fix.
 - Make a `do` line that quotes a text missing from the layout an error instead of a warning. Spell the text as in the `.vl`, or remove the quotes.
 - Make a `.vsp` `screen` name that differs from the one in its `.vl` an error. Use the `.vl` name; the editor's quick fix does it.
+- Make `viewspec format` collapse several spaces inside a line to one. Quoted text stays, and a line with an unclosed quote is left as it is.
 
 ## 2026.12.1
 

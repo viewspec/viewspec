@@ -1,5 +1,3 @@
 screen "Attachment"
 
 uses "./attachment.vl"
-
-resource Attachments

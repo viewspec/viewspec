@@ -4,10 +4,6 @@ uses "./create-product.vl"
 
 resource Products
 
-state
-  isSaving: boolean
-  errorMessage: optional text
-
 form CreateProductForm @createProduct
   field productName
     label "Product name"

@@ -110,6 +110,7 @@ The formatter may:
 - normalize indentation,
 - remove trailing whitespace,
 - normalize blank lines,
+- collapse several spaces between words into one (quoted text stays; a line with an unclosed quote is left as it is),
 - preserve double quotes,
 - keep consecutive `show` lines together.
 

@@ -2,10 +2,6 @@ screen "Sign Up"
 
 uses "./signup.vl"
 
-state
-  isSubmitting: boolean
-  errorMessage: optional text
-
 form SignUpForm @signUp
   field name
     label "Name"

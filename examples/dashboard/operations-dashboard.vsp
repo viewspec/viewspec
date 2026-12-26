@@ -10,7 +10,6 @@ resource Alerts
 
 state
   selectedAlertId: optional text
-  isAcknowledging: boolean
 
 show each item in RecentActivity like the samples in "Recent activity"
 

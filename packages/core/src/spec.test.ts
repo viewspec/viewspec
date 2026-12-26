@@ -5,7 +5,12 @@ function diagnose(body: string): Diagnostic[] {
   return parseViewSpec(`screen "Test"\n\nuses "./test.vl"\n\n${body}\n`).diagnostics;
 }
 
-const codesOf = (body: string) => diagnose(body).map((diagnostic) => diagnostic.code);
+const isNotUnused = ({ code }: Diagnostic) => !code.endsWith(".unused");
+
+const codesOf = (body: string) =>
+  diagnose(body)
+    .filter(isNotUnused)
+    .map((diagnostic) => diagnostic.code);
 
 /** Lists the swaps of two letters and the dropped letters, but no step word. */
 function misspell(word: string): string[] {
@@ -195,7 +200,7 @@ describe("earlier notation", () => {
     ["string[]", "state\n  a: string[]", "list of text"],
     ["?", "state\n  a?: number", "a: optional number"],
   ])("says what replaces %s", (_name, body, text) => {
-    const [first, ...rest] = diagnose(body);
+    const [first, ...rest] = diagnose(body).filter(isNotUnused);
     expect(rest).toEqual([]);
     expect(first).toMatchObject({ code: "vsp.syntax.earlier" });
     expect(first?.fix?.text).toBe(text);
@@ -263,7 +268,9 @@ describe("uses", () => {
 describe("repeated lines", () => {
   const header = 'screen "S"\n\nuses "./s.vl"\n\n';
   const codes = (body: string) =>
-    parseViewSpec(`${header}${body}\n`).diagnostics.map((diagnostic) => diagnostic.code);
+    parseViewSpec(`${header}${body}\n`)
+      .diagnostics.filter(isNotUnused)
+      .map((diagnostic) => diagnostic.code);
 
   it.each([
     ["state property", "state\n  x: text\n  x: number"],
@@ -317,4 +324,193 @@ it.each(["length -1", "length 2.5"])("rejects %s", (rule) => {
     `screen "S"\n\nuses "./s.vl"\n\nform F @a\n  field b\n    label "B"\n    validation\n      ${rule}\n\naction a\n`,
   );
   expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["vsp.argument.value"]);
+});
+
+describe("unused names", () => {
+  const unusedOf = (body: string) =>
+    diagnose(body)
+      .filter((diagnostic) => diagnostic.code.endsWith(".unused"))
+      .map(({ code, severity, line, column, length }) => ({
+        code,
+        severity,
+        line,
+        column,
+        length,
+      }));
+
+  it.each([
+    ["an action", "action save", "vsp.action.unused", "save", 5, 8],
+    ["a resource", "resource Products", "vsp.resource.unused", "Products", 5, 10],
+    [
+      "a state value",
+      'state\n  used: number\n  goal: number\n\nshow used in "1"',
+      "vsp.state.unused",
+      "goal",
+      7,
+      3,
+    ],
+  ])("warns about %s that nothing uses", (_name, body, code, name, line, column) => {
+    expect(unusedOf(body)).toEqual([
+      { code, severity: "warning", line, column, length: name.length },
+    ]);
+    expect(diagnose(body)[0]?.message).toContain(name);
+  });
+
+  /** Each body is followed by a resource that nothing uses, so it must be the only warning. */
+  it.each([
+    ["a form that names the action", 'form F @save\n  field b\n    label "B"\n\naction save'],
+    ["a run line", 'when "Save" is pressed\n  run save\n\naction save'],
+    ["show of a state value", 'state\n  goal: number\n\nshow goal in "350"'],
+    ["show of a resource", 'resource Items\n\nshow "350" when Items is empty'],
+    ["show when a value is true", 'state\n  done: boolean\n\nshow "Done" when done is true'],
+    [
+      "show each item of a resource",
+      'resource Items\n\nshow each item in Items like the samples in "Items"',
+    ],
+    ["update", 'state\n  goal: number\n\nwhen "Add" is pressed\n  update goal'],
+    [
+      "the note of an update",
+      'state\n  goal: number\n  step: number\n\nwhen "Add" is pressed\n  update goal "step more"',
+    ],
+    ["persist", 'state\n  token: text\n\nwhen "A" is pressed\n  persist token'],
+    ["invalidate", 'resource Items\n\nwhen "A" is pressed\n  invalidate Items'],
+    [
+      "a word of a do line under when",
+      'state\n  cart: list of text\n\nwhen "A" is pressed\n  do empty the cart, then stop',
+    ],
+    [
+      "a word of a do line under success",
+      'resource Items\n\nwhen "A" is pressed\n  run save\n\naction save\n  success\n    do reload Items',
+    ],
+    [
+      "an input entry",
+      'state\n  email: text\n\nwhen "A" is pressed\n  run save\n\naction save\n  input\n    email',
+    ],
+    [
+      "an output entry",
+      'state\n  token: text\n\nwhen "A" is pressed\n  run save\n\naction save\n  output\n    token',
+    ],
+    [
+      "the type of a state value",
+      'resource Items\n\nstate\n  selected: list of Items\n\nshow selected in "A"',
+    ],
+    ["the type of a shared value", "resource Items\n\nshared Cart\n  picked: optional Items"],
+    ["a shared value that nothing names", "shared Filter\n  keyword: text"],
+  ])("counts %s as a use", (_name, body) => {
+    const source = `${body}\n\nresource Spare`;
+    expect(unusedOf(source)).toEqual([
+      {
+        code: "vsp.resource.unused",
+        severity: "warning",
+        line: 4 + source.split("\n").length,
+        column: 10,
+        length: "Spare".length,
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "a position show, which names an element text",
+      'resource Messages\n\nshow "Latest" when "Messages" is not at the end',
+      "vsp.resource.unused",
+      5,
+      10,
+      "Messages",
+    ],
+    [
+      "a do line, for an action",
+      'when "A" is pressed\n  do save the form\n\naction save',
+      "vsp.action.unused",
+      8,
+      8,
+      "save",
+    ],
+    [
+      "a name that is only part of a word",
+      'state\n  cart: number\n\nwhen "A" is pressed\n  do draw a cartoon',
+      "vsp.state.unused",
+      6,
+      3,
+      "cart",
+    ],
+    [
+      "a when label or an open target",
+      'state\n  goal: number\n\nwhen "goal" is pressed\n  open "goal"',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "the sample text of a show",
+      'state\n  goal: number\n  other: text\n\nshow other in "goal"',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "a word in another case",
+      'state\n  goal: number\n\nwhen "A" is pressed\n  do reach the Goal',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "a form field and its label",
+      'state\n  goal: number\n\nform F @save\n  field goal\n    label "goal"\n\naction save',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+  ])("does not count %s as a use", (_name, body, code, line, column, name) => {
+    expect(unusedOf(body)).toEqual([
+      { code, severity: "warning", line, column, length: name.length },
+    ]);
+  });
+
+  it.each([
+    ["a state value named like its own type", "state\n  date: date", [["date", 6]]],
+    [
+      "state values named like type words",
+      "state\n  text: text\n  due: date",
+      [
+        ["text", 6],
+        ["due", 7],
+      ],
+    ],
+  ] as const)("warns about %s", (_name, body, names) => {
+    expect(unusedOf(body)).toEqual(
+      names.map(([name, line]) => ({
+        code: "vsp.state.unused",
+        severity: "warning",
+        line,
+        column: 3,
+        length: name.length,
+      })),
+    );
+  });
+
+  it.each([
+    [
+      "a misspelled step",
+      'state\n  goal: number\n\nwhen "A" is pressed\n  updte goal',
+      "vsp.step.unknown",
+    ],
+    ["a show without in", 'state\n  goal: number\n\nshow goal "350"', "vsp.show.syntax"],
+    ["an action annotation without @", "form F save\n\naction save", "vsp.form.syntax"],
+    ["an invalid state value name", "state\n  total price: number", "vsp.state.property"],
+    [
+      "an invalid resource name",
+      'resource My_Data\n\nwhen "A" is pressed\n  invalidate My_Data',
+      "vsp.resource.name",
+    ],
+    ["an invalid action name", "action Save", "vsp.action.name"],
+  ])("warns about nothing in a document with %s", (_name, body, code) => {
+    expect(diagnose(body).map((diagnostic) => diagnostic.code)).toContain(code);
+    expect(unusedOf(body)).toEqual([]);
+  });
 });

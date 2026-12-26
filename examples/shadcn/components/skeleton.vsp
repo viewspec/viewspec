@@ -1,6 +1,3 @@
 screen "Skeleton"
 
 uses "./skeleton.vl"
-
-state
-  isLoading: boolean

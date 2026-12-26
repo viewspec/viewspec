@@ -3,3 +3,5 @@ screen "Dividend Income"
 uses "./dividend-income.vl"
 
 resource Holdings
+
+show each item in Holdings like the samples in "Holdings"

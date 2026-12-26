@@ -194,4 +194,14 @@ describe("viewspec check on a paired spec", () => {
     expect(status).toBe(0);
     expect(stderr).toContain("login.vsp:3:1 warning vsp.button.unused");
   });
+
+  it("warns about an unused name but succeeds", () => {
+    writeFileSync(
+      join(directory, "login.vsp"),
+      'screen "Login"\n\nuses "./login.vl"\n\nresource Products\n',
+    );
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(0);
+    expect(stderr).toContain("login.vsp:5:10 warning vsp.resource.unused");
+  });
 });

@@ -915,3 +915,25 @@ The files connect only through the screen name and visible texts, and both are c
 
 - Documents written for 2026.12.1 or earlier with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
 - A numeric or date value entered in an `Input` still says so with `type`.
+
+## ADR-038: Warn about names that nothing uses
+
+Status: Accepted
+
+### Context
+
+A `.vsp` could declare an action that nothing runs, or a resource or a state value that no line names, without any message. Such a declaration is usually a leftover or a missing line.
+
+### Decision
+
+`check` warns about an unused `action`, `resource`, or `state` value. These are warnings because an unused name is not wrong grammar. They are computed from the `.vsp` alone. `shared` values are excluded because another screen may use them.
+
+A form annotation or `run` uses an action. A value or a resource is used when its name appears as a whole word in `show`, `update` (its note included), `persist`, `invalidate`, a `do` line, or an `input` or `output` entry. A resource is also used as the type of a `state` or `shared` value. Unused names are reported only when the document has no error, because a broken line may be the one that uses a name.
+
+### Alternatives
+
+- A separate `lint` command: rejected because `check` already does this work.
+
+### Consequences
+
+- A name that is only mentioned in free words counts as used, so some leftovers go unreported.

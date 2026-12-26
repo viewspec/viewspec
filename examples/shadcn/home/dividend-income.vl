@@ -10,7 +10,7 @@ View
         Text "Quarterly dividend payouts across your portfolio holdings." size=sm
       Button "Dismiss dividend income" label=hidden
         Icon "x"
-    List
+    List "Holdings" label=hidden
       Stack row between
         Stack column gap=none
           Text "Vanguard"

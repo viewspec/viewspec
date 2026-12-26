@@ -4,10 +4,6 @@ uses "./board.vl"
 
 resource BoardTasks
 
-state
-  selectedTaskId: optional text
-  isAddingTask: boolean
-
 form QuickTaskForm @addTask
   field taskTitle
     label "Task title"

@@ -4,10 +4,8 @@ uses "./sidebar.vl"
 
 resource Teams
 
-resource Projects
-
 state
-  activeTeam: text
+  activeTeam: Teams
 
 when "Toggle Sidebar" is pressed
   toggle "Sidebar"

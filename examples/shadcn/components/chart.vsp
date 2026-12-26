@@ -7,6 +7,8 @@ resource Visitors
 state
   activeSeries: text
 
+show Visitors in "Visitors per day"
+
 when "Desktop" is pressed
   update activeSeries
 

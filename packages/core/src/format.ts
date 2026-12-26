@@ -1,4 +1,4 @@
-import type { ParseResult, SyntaxNode } from "./document.js";
+import { completeWordPattern, type ParseResult, type SyntaxNode } from "./document.js";
 import { parseViewLayout } from "./layout.js";
 import { parseViewSpec } from "./spec.js";
 
@@ -28,8 +28,14 @@ function formatDocument(source: string, result: ParseResult): string {
 }
 
 function appendFormattedNode(lines: string[], node: SyntaxNode): void {
-  lines.push(`${"  ".repeat(node.indent)}${node.text}`);
+  lines.push(`${"  ".repeat(node.indent)}${collapseSpaces(node)}`);
   for (const child of node.children) {
     appendFormattedNode(lines, child);
   }
+}
+
+/** Puts one space between the words of a line; a line with an unclosed quote is kept as written. */
+function collapseSpaces({ text, keyword, tokens }: SyntaxNode): string {
+  const words = [keyword, ...tokens.map((token) => token.text)];
+  return words.every((word) => completeWordPattern.test(word)) ? words.join(" ") : text;
 }

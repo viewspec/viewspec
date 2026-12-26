@@ -1,5 +1,3 @@
 screen "Table"
 
 uses "./table.vl"
-
-resource Invoices
