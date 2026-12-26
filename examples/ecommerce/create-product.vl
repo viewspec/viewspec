@@ -9,7 +9,7 @@ View
       Input "Product name"
       Input "SKU"
       Input "Price"
-      Input "Description"
+      TextArea "Description"
       Input "Inventory quantity"
       Button "Save Product"
     Link "Cancel"

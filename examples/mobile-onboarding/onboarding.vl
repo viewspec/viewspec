@@ -9,6 +9,6 @@ View
     Text "Create shared UI documents before implementation"
     Form
       Input "Workspace name"
-      Input "Role"
+      Select "Role"
       Button "Continue"
     Link "Skip for now"

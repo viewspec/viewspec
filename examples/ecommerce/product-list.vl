@@ -7,7 +7,7 @@ View
     Text "Products"
     Form
       Input "Search products"
-      Input "Category"
+      Select "Category"
       Button "Apply Filters"
     Scroll vertical
       Grid columns=3 gap=md
