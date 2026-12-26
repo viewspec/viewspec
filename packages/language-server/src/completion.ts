@@ -209,11 +209,11 @@ function suggestTemplates(name: string): Suggestion[] {
   });
 }
 
-function suggestLayoutLines({ result, name }: DocumentContext): Suggestion[] {
+function suggestLayoutLines(document: DocumentContext): Suggestion[] {
   const lines: Suggestion[] = [
     {
       label: "screen",
-      text: writeScreen(name),
+      text: writeScreen(document),
       isSnippet: true,
       kind: CompletionItemKind.Keyword,
       documentation: "Names the screen.",
@@ -231,11 +231,12 @@ function suggestLayoutLines({ result, name }: DocumentContext): Suggestion[] {
       documentation: describe(findElement("View") ?? { summary: "" }, "viewlayout"),
     },
   ];
-  return lines.filter(({ label }) => !result.nodes.some((node) => node.keyword === label));
+  return lines.filter(({ label }) => !document.result.nodes.some((node) => node.keyword === label));
 }
 
-function writeScreen(name: string): string {
-  return `screen "\${1:${escapeSnippet(quote(toScreenName(name)).slice(1, -1))}}"`;
+function writeScreen({ layout, sibling, name }: DocumentContext): string {
+  const screen = (layout ?? sibling?.layout)?.screen || toScreenName(name);
+  return `screen "\${1:${escapeSnippet(quote(screen).slice(1, -1))}}"`;
 }
 
 function suggestElement(element: ElementDefinition): Suggestion {
@@ -435,7 +436,7 @@ function suggestKeywords(
 
 function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentContext): string {
   if (name === "screen") {
-    return writeScreen(document.name);
+    return writeScreen(document);
   }
   if (name === "uses") {
     return `uses "\${1:${escapeSnippet(`./${document.name}.vl`)}}"`;

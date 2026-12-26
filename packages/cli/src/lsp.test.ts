@@ -396,6 +396,38 @@ describe("completion in a spec", () => {
     expect(await client.labels("nothing.vsp", "|")).not.toContain("screen: draft from nothing.vl");
   });
 
+  it.each([
+    [
+      "the layout with the same name",
+      "screens/api-keys.vsp",
+      "screens/api-keys.vl",
+      "API keys",
+      "|",
+      "API keys",
+    ],
+    [
+      "the layout named by uses",
+      "login.vsp",
+      "screens/keys.vl",
+      "API keys",
+      'uses "./screens/keys.vl"\n|',
+      "API keys",
+    ],
+    [
+      "a layout whose name has a quote",
+      "screens/greeting.vsp",
+      "screens/greeting.vl",
+      'Say \\"hi\\"',
+      "|",
+      'Say \\\\"hi\\\\"',
+    ],
+  ])("names the screen after %s", async (_, path, layoutPath, written, marked, expected) => {
+    client.save(layoutPath, `screen "${written}"\n\nView\n  Text "Keys"\n`);
+    expect(await client.accept(path, marked, "screen")).toBe(
+      marked.replace("|", `screen "\${1:${expected}}"`),
+    );
+  });
+
   it("offers the layout files next to it", async () => {
     expect(await complete('screen "Login"\n\nuses "|"')).toEqual(["./login.vl", "./other.vl"]);
     expect(await complete('screen "Login"\n\nuses |')).toEqual(['"./login.vl"', '"./other.vl"']);
