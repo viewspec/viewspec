@@ -135,6 +135,28 @@ viewspec check "screens/**/*.{vl,vsp}"
 
 `check`는 틀린 위치를 알려 주고, `.vsp`가 가리키는 이름이 `.vl`에 없으면 그것도 알려 줍니다.
 
+### AI 에이전트에게 설치 맡기기
+
+코딩 에이전트에 아래 내용을 붙여 넣습니다.
+
+```text
+ViewSpec을 설치해 줘.
+
+1. Node.js 22 이상이 있는지 확인하고 실행해 줘: npm install --global @viewspec/cli
+2. 내가 쓰는 에디터를 물어보고 설정해 줘.
+   - VS Code: 확장 viewspec.viewspec-vscode 설치
+   - Neovim: https://raw.githubusercontent.com/viewspec/viewspec/main/editors/neovim/README.md 를 따라 설정
+   - Zed: https://github.com/viewspec/viewspec 를 clone하고 https://raw.githubusercontent.com/viewspec/viewspec/main/editors/zed/README.md 를 따라 설정.
+     Zed에서 내가 직접 해야 하는 단계는 알려 줘
+   - 다른 에디터: https://raw.githubusercontent.com/viewspec/viewspec/main/docs/editor-support.md 를 따라 설정
+3. 새 임시 폴더에서 실행해 줘: viewspec init login --template form
+   이어서 실행해 줘: viewspec check login.vl login.vsp
+   파일에 문제가 없으면 아무것도 출력하지 않아.
+4. 설치한 것, 바꾼 것, 검사 결과를 알려 줘.
+
+설정 파일을 바꾸거나 다른 것을 설치하기 전에는 먼저 물어봐 줘.
+```
+
 ### AI 에이전트로 구현하기
 
 코딩 에이전트에게 두 파일과 가이드, 원하는 플랫폼을 알려 줍니다.
