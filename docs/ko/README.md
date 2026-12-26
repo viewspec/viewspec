@@ -3,10 +3,10 @@
   <h1>ViewSpec</h1>
   <p>화면을 텍스트로 한 번만 적어 모든 플랫폼에서 씁니다.<br>사람은 검토하고, AI 코딩 에이전트는 그대로 구현합니다.</p>
   <p>
-    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=2443ff" alt="npm version"></a>
+    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=111111" alt="npm version"></a>
     <a href="https://github.com/viewspec/viewspec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/viewspec/viewspec/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
-    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=2443ff" alt="Supported Node.js versions"></a>
-    <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-2443ff" alt="MIT license"></a>
+    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=111111" alt="Supported Node.js versions"></a>
+    <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
   </p>
   <p><a href="../../README.md">English</a> · <a href="#빠른-시작">빠른 시작</a> · <a href="#에디터">에디터</a> · <a href="#문서">문서</a></p>
 </div>
