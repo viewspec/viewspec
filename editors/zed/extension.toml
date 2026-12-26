@@ -8,12 +8,12 @@ repository = "https://github.com/viewspec/viewspec"
 
 [grammars.viewlayout]
 repository = "https://github.com/viewspec/viewspec"
-rev = "705d6dc596b1bdbf18791771c076be5f448c71df"
+rev = "90db289fcccb5cde3f56b2a221a730ffa95e53c0"
 path = "grammars/tree-sitter-viewlayout"
 
 [grammars.viewspec]
 repository = "https://github.com/viewspec/viewspec"
-rev = "705d6dc596b1bdbf18791771c076be5f448c71df"
+rev = "90db289fcccb5cde3f56b2a221a730ffa95e53c0"
 path = "grammars/tree-sitter-viewspec"
 
 [language_servers.viewspec]
