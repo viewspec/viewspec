@@ -35,6 +35,8 @@ pnpm run check
 - 이 저장소에 secret `NEOVIM_DEPLOY_KEY`가 있습니다. `viewspec.nvim`에 쓰기 권한이 있는 deploy key의 비밀 키입니다.
 - `editors/zed/extension.toml`의 `rev` 두 곳이 이 저장소의 커밋을 가리킵니다. 새 기록으로 시작한 저장소라면 첫 커밋을 가리키게 바꾸는 두 번째 커밋이 필요합니다.
 - [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage)와 [Open VSX](https://open-vsx.org)에 게시자 `viewspec`이 있습니다.
+- Visual Studio Marketplace에 워크플로를 신뢰하는 trusted publishing 정책이 있습니다. [게시자 관리 페이지](https://marketplace.visualstudio.com/manage)에서 게시자 `viewspec`을 열고 **Trusted Publishing** → **Create**를 누릅니다. **Policy name**은 알아보기 쉬운 아무 이름, **Repository owner**는 `viewspec`, **Repository**는 `viewspec`, **Workflow**는 `publish.yml`로 하고 **Environment**는 비워 둔 뒤 **Create**를 누릅니다.
+- 이 저장소에 secret `OVSX_PAT`가 있습니다. `viewspec` namespace에 배포할 수 있는 계정의 [Open VSX access token](https://open-vsx.org/user-settings/tokens)입니다.
 
 ## npm 권한
 
@@ -57,19 +59,24 @@ done
 2. [CHANGELOG.md](../../../CHANGELOG.md)의 항목을 새 버전 아래로 옮깁니다.
 3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
 4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.
-5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포하고, `CHANGELOG.md`의 항목으로 태그와 GitHub 릴리스를 만들고, Neovim 확장을 `viewspec.nvim`에 복사합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
+5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포하고, `CHANGELOG.md`의 항목으로 태그와 GitHub 릴리스를 만들고, Neovim 확장을 `viewspec.nvim`에 복사하고, VS Code 확장을 Visual Studio Marketplace와 Open VSX에 배포합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
 
 `"private": true`인 패키지는 배포하지 않습니다.
 
 ## 에디터 확장
 
-**VS Code.** 확장 파일을 만들어 한 번 설치해 본 뒤, 같은 파일을 두 마켓에 올립니다. 토큰은 명령이 필요할 때 묻습니다.
+**VS Code.** 워크플로가 처리합니다. `.vsix`를 한 번 만들어 실행의 artifact `vsix`로 남기고, 그 파일을 두 마켓에 올립니다. 두 마켓의 job은 서로 의존하지 않으며, npm 패키지, 릴리스, Neovim 복사도 이 job들에 의존하지 않습니다. 이미 올라간 버전은 건너뛰므로 실패한 job은 다시 실행하면 됩니다. Open VSX가 버전이 이미 게시되었지만 아직 활성화되지 않았다고 하면 업로드는 성공한 것이므로, Open VSX가 활성화할 때까지 기다립니다. 계속 비활성 상태이면 Open VSX 지원팀에 문의합니다.
+
+손으로 배포할 때는 artifact를 내려받거나, 다음 명령으로 `editors/vscode`에 파일을 만듭니다.
 
 ```bash
 pnpm --filter viewspec-vscode run package
-cd editors/vscode
-pnpm dlx @vscode/vsce@4.1.1 publish --packagePath viewspec-vscode-<버전>.vsix
-pnpm dlx ovsx publish viewspec-vscode-<버전>.vsix
+```
+
+한 번 설치해 봅니다. Visual Studio Marketplace에는 [게시자 관리 페이지](https://marketplace.visualstudio.com/manage)에서 파일을 업로드합니다. Open VSX에는 다음 명령을 실행합니다. 토큰은 명령이 묻습니다.
+
+```bash
+pnpm dlx ovsx@1.5.0 publish <.vsix 경로>
 ```
 
 **Neovim.** 워크플로가 처리합니다. `editors/neovim/assemble.sh <폴더>`를 실행하면 같은 파일을 로컬에서 만들 수 있습니다.
