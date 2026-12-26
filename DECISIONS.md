@@ -892,7 +892,7 @@ Status: Accepted
 
 ### Context
 
-ADR-002 split layout from behavior but did not say how to decide where something belongs. `.vsp` repeated in `type` what the control in the `.vl` already said, and in six examples the two disagreed without any error. The two files could also name different screens.
+ADR-002 split layout from behavior but did not say how to decide where something belongs. `.vsp` repeated in `type` what the control in the `.vl` already said, and in six fields of five examples the two disagreed without any error. The two files could also name different screens.
 
 This refines ADR-002 and replaces ADR-006.
 
@@ -913,5 +913,5 @@ The files connect only through the screen name and visible texts, and both are c
 
 ### Consequences
 
-- Documents written for 2026.12.0 with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
+- Documents written for 2026.12.1 or earlier with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
 - A numeric or date value entered in an `Input` still says so with `type`.
