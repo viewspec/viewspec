@@ -2,8 +2,6 @@ screen "Navigation Menu"
 
 uses "./navigation-menu.vl"
 
-resource Components
-
 when "Getting started" is pointed at or pressed
   close "Components"
   open "Getting started"

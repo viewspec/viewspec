@@ -3,3 +3,5 @@ screen "Analytics Card"
 uses "./analytics-card.vl"
 
 resource Visitors
+
+show Visitors in "418.2K Visitors"

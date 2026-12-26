@@ -7,7 +7,9 @@ resource Teams
 resource Projects
 
 state
-  activeTeam: text
+  activeTeam: Teams
+
+show Projects in "Design Engineering"
 
 when "Toggle Sidebar" is pressed
   toggle "Sidebar"

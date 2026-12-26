@@ -2,10 +2,6 @@ screen "Login"
 
 uses "./login.vl"
 
-state
-  isSubmitting: boolean
-  errorMessage: optional text
-
 form LoginForm @login
   field email
     label "Email"

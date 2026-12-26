@@ -4,9 +4,6 @@ uses "./message-scroller.vl"
 
 resource Messages
 
-state
-  isBusy: boolean
-
 show "Morning, shadcn!" when Messages is empty
 show "What are we working on today? Press send to start a new conversation" when Messages is empty
 

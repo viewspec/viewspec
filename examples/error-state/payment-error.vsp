@@ -4,8 +4,6 @@ uses "./payment-error.vl"
 
 state
   paymentIntentId: text
-  isRetrying: boolean
-  errorMessage: optional text
 
 form RetryPaymentForm @retryPayment
   field emailReceipt
@@ -19,6 +17,7 @@ when "Contact support" is pressed
 
 action retryPayment
   input
+    paymentIntentId
     emailReceipt
   output
     paymentId

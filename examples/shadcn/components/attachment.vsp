@@ -3,3 +3,5 @@ screen "Attachment"
 uses "./attachment.vl"
 
 resource Attachments
+
+show Attachments in "workspace.png"

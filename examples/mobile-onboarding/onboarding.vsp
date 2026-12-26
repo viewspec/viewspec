@@ -2,10 +2,6 @@ screen "Mobile Onboarding"
 
 uses "./onboarding.vl"
 
-state
-  currentStep: number
-  isSubmitting: boolean
-
 form OnboardingForm @completeOnboarding
   field workspaceName
     label "Workspace name"

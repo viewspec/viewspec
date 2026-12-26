@@ -7,6 +7,7 @@ import {
   reportDuplicates,
   reportMissingText,
   reportUnterminated,
+  reportWarning,
   requireTopLevelText,
   suggest,
   unquote,
@@ -76,6 +77,7 @@ export function parseViewSpec(source: string): ParseResult {
   validateStatements(result, result.nodes, "document");
   validateReferences(result);
   validateMatchReferences(result);
+  warnUnusedNames(result);
   rejectAbsoluteLayout(result);
   return result;
 }
@@ -686,6 +688,65 @@ function validateReferences(result: ParseResult): void {
     const pattern = pascalCasePattern.test(name) ? pascalCasePattern : camelCasePattern;
     const candidates = known.filter((item) => pattern.test(item)).map((item) => prefix + item);
     report(result, token, code, `${message} "${name}".`, suggest(token, token.text, candidates));
+  }
+}
+
+/** Warns about an `action`, `resource`, or `state` value that no line of the document uses. */
+function warnUnusedNames(result: ParseResult): void {
+  const usedActions = new Set<string | undefined>();
+  const usedNames = new Set<string>();
+  const useWords = (text: string): void => {
+    for (const word of text.match(/[A-Za-z0-9]+/g) ?? []) {
+      usedNames.add(word);
+    }
+  };
+  walkNodes(result.nodes, (node, parent) => {
+    const isStep = parent?.keyword === "when" || parent?.keyword === "success";
+    if (node.keyword === "form" && parent === undefined) {
+      usedActions.add(node.tokens[1]?.text.slice(1));
+    } else if (node.keyword === "show" && parent === undefined) {
+      const show = readShow(node);
+      useWords(show?.form === "position" ? "" : (show?.name.text ?? ""));
+    } else if (isStep && node.keyword === "run") {
+      usedActions.add(node.args);
+    } else if (isStep && ["update", "persist", "invalidate", "do"].includes(node.keyword)) {
+      useWords(node.args);
+    } else if (parent?.keyword === "input" || parent?.keyword === "output") {
+      useWords(node.text);
+    } else if (parent?.keyword === "state" || parent?.keyword === "shared") {
+      useWords(node.text.slice(node.text.indexOf(":") + 1));
+    }
+  });
+
+  for (const node of result.nodes) {
+    const token = node.tokens[0];
+    if (node.keyword === "action" && token !== undefined && !usedActions.has(token.text)) {
+      reportWarning(
+        result,
+        token,
+        "vsp.action.unused",
+        `Nothing runs the action "${token.text}". Submit it with a form, run it with run ${token.text}, or remove it.`,
+      );
+    } else if (node.keyword === "resource" && token !== undefined && !usedNames.has(token.text)) {
+      reportWarning(
+        result,
+        token,
+        "vsp.resource.unused",
+        `Nothing uses the resource "${token.text}". Name it in a line such as show or invalidate, or remove it.`,
+      );
+    } else if (node.keyword === "state") {
+      for (const child of node.children) {
+        const name = readPropertyName(child);
+        if (name !== undefined && camelCasePattern.test(name) && !usedNames.has(name)) {
+          reportWarning(
+            result,
+            { line: child.line, column: child.column, length: name.length },
+            "vsp.state.unused",
+            `Nothing uses the value "${name}". Name it in a line such as show or update, or remove it.`,
+          );
+        }
+      }
+    }
   }
 }
 

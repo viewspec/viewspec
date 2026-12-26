@@ -160,6 +160,8 @@ when "Previous" or "Next" is pressed
 
 `check`는 어느 줄에도 나오지 않고 문서의 폼을 제출하지도 않는 버튼과 링크를 경고합니다.
 
+`check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목, `state`·`shared` 값의 타입에 이름이 한 단어로 나오면 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 경고는 `check`를 실패시키지 않습니다.
+
 ## 단계
 
 단계는 `when`이나 액션의 `success` 아래에 적는 한 줄입니다. `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, `run`, `do`로 시작합니다.

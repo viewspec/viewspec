@@ -4,9 +4,6 @@ uses "./product-list.vl"
 
 resource Products
 
-state
-  isFiltering: boolean
-
 shared ProductFilterState
   searchProducts: text
   category: optional text

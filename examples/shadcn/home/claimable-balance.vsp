@@ -3,3 +3,5 @@ screen "Claimable Balance"
 uses "./claimable-balance.vl"
 
 resource ClaimableBalance
+
+show ClaimableBalance in "$1,211.29"
