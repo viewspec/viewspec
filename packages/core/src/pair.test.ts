@@ -71,20 +71,20 @@ action save
   });
 
   it("reports every label whose element does not exist", () => {
-    expect(diagnose('when "Edit" or "Delete" is pressed\n  remove it\n')).toMatchObject([
+    expect(diagnose('when "Edit" or "Delete" is pressed\n  do remove it\n')).toMatchObject([
       { code: "vsp.when.unmatchedLabel", line: 5, column: 16 },
     ]);
   });
 
   it("matches only the named element when a line names one", () => {
-    expect(diagnose('when Section "Details" is pressed\n  show it\n')).toEqual([]);
-    expect(diagnose('when Link "Details" is pressed\n  show it\n')).toMatchObject([
+    expect(diagnose('when Section "Details" is pressed\n  do show it\n')).toEqual([]);
+    expect(diagnose('when Link "Details" is pressed\n  do show it\n')).toMatchObject([
       { code: "vsp.when.unmatchedLabel", line: 5, column: 11 },
     ]);
   });
 
   it("does not repeat an error for an element that cannot be named", () => {
-    expect(diagnose('when Card "Edit" is pressed\n  show it\n')).toEqual([]);
+    expect(diagnose('when Card "Edit" is pressed\n  do show it\n')).toEqual([]);
   });
 
   it.each(["close", "toggle"])("does not let %s name a tab", (keyword) => {
@@ -102,7 +102,7 @@ action save
   });
 
   it("warns about buttons and links that no line mentions", () => {
-    expect(diagnoseAll('when "Public profile" changes\n  save it\n')).toMatchObject([
+    expect(diagnoseAll('when "Public profile" changes\n  do save it\n')).toMatchObject([
       {
         code: "vsp.button.unused",
         severity: "warning",
@@ -139,7 +139,7 @@ action save
   });
 
   it("warns about a quoted name in a description that the layout does not have", () => {
-    expect(diagnoseAll('when "Edit" is pressed\n  move to "Nmae"\n')).toMatchObject([
+    expect(diagnoseAll('when "Edit" is pressed\n  do move to "Nmae"\n')).toMatchObject([
       { code: "vsp.step.unmatchedText", severity: "warning", line: 6, fix: { text: '"Name"' } },
     ]);
   });

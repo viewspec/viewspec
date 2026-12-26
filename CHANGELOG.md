@@ -5,6 +5,7 @@ This project uses CalVer: `YYYY.M.PATCH`.
 ## Unreleased
 
 - Add `do` to ViewSpec, which starts a step written in free words.
+- Make a step that starts with an unknown word an error. Fix a misspelled step word, or start a description with `do`; `viewspec check` suggests the fix.
 - Add a skill that teaches AI agents to write, change, and build from both formats.
 
 ## 2026.12.0

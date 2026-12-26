@@ -91,6 +91,38 @@ describe("applying a fix resolves the problem", () => {
   });
 
   it.each([
+    ["a similar step word", 'opne "Menu"', 'open "Menu"'],
+    ["a similar step word with a dropped letter", 'oen "Menu"', 'open "Menu"'],
+    ["a description", "copy the code", "do copy the code"],
+    ["another word", "zebra crossing", "do zebra crossing"],
+    ["a line that starts with a quoted text", '"Saved" appears', 'do "Saved" appears'],
+    ["a step word that would need quotes", "opne the menu", "do opne the menu"],
+    ["a word like invalidate", "validate the code", "do validate the code"],
+    ["a word like close", "choose the first file", "do choose the first file"],
+    ["a word like open", "reopen the tab", "do reopen the tab"],
+    ["a word like update", "updates the list", "do updates the list"],
+  ])("turns %s into a valid step under when and success", (_name, line, expected) => {
+    const bodies = [
+      (step: string) => `when "Save" is pressed\n  ${step}`,
+      (step: string) => `when "Save" is pressed\n  run save\n\naction load\n  success\n    ${step}`,
+    ];
+    for (const body of bodies) {
+      const source = spec(body(line));
+      const fix = parseViewSpec(source).diagnostics.find((item) => item.fix)?.fix;
+      expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
+      expect(parseViewSpec(spec(body(expected))).diagnostics).toEqual([]);
+    }
+  });
+
+  it("turns a word like run under success into do, where run cannot be written", () => {
+    const body = (step: string) => `action load\n  success\n    ${step}`;
+    const source = spec(body("rnu save"));
+    const fix = parseViewSpec(source).diagnostics.find((item) => item.fix)?.fix;
+    expect(fix && applyFix(source, fix)).toBe(spec(body("do rnu save")));
+    expect(parseViewSpec(spec(body("do rnu save"))).diagnostics).toEqual([]);
+  });
+
+  it.each([
     ["an account name", '  Text "Follow @shadcn', '  Text "Follow @shadcn"'],
     ["an equation", '  Text "Total a=b', '  Text "Total a=b"'],
     ["an attribute of another element", '  Text "Set gap=md', '  Text "Set gap=md"'],

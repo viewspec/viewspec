@@ -101,6 +101,7 @@ action renewLoan
 - **`regex` means "contains".** For digits only, write `regex "^[0-9]+$"`.
 - **What must wait for success goes under `success`,** not after `run`.
 - **A failure is an `exception`, which holds only a `message`.** When more must happen, say it as a step after the `run`: `do load the books again if the book was reserved`.
+- **Every step in free words starts with `do`.** A line under `when` or `success` that starts with any other word than a step is an error. A text that a `do` line quotes should be on the screen, spelled as in the `.vl`.
 - **A rule without a keyword is a `do` step.** "Only while sending" or "after five seconds" becomes `do` and one short sentence under the `when` or `success` it belongs to. Do not invent a keyword.
 - **Something that starts without the user, such as a timer, has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files.
 - **Labels connect the files.** A `field` label, a `when`, a `show`, and an `open` repeat the text of the `.vl` exactly.

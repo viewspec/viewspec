@@ -678,6 +678,18 @@ describe("code actions", () => {
     expect(edit && applyEdit(text, edit)).toBe(text.replace("Buton", "Button"));
   });
 
+  it.each([
+    ['opne "Terms"', 'open "Terms"'],
+    ["copy the code", "do copy the code"],
+  ])("fixes the unknown step %s", async (line, expected) => {
+    const text = `${spec}\nwhen "Help" is pressed\n  ${line}\n`;
+    const [fix, ...others] = await client.fixes("login.vsp", text, ["quickfix"]);
+    expect(others).toEqual([]);
+    expect(fix).toMatchObject({ kind: "quickfix", isPreferred: true });
+    const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(text.replace(line, expected));
+  });
+
   it("marks a problem that leaves the document valid as a warning", async () => {
     await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
     expect(await client.diagnose("warn.vsp")).toMatchObject([

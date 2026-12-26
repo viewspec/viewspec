@@ -7,7 +7,6 @@ import {
   reportDuplicates,
   reportMissingText,
   reportUnterminated,
-  reportWarning,
   requireTopLevelText,
   suggest,
   unquote,
@@ -241,7 +240,7 @@ function validateStatement(result: ParseResult, node: SyntaxNode, parent: string
     return;
   }
   if (keyword === undefined && (parent === "when" || parent === "success")) {
-    validateDescription(result, node, candidates);
+    validateUnknownStep(result, node, candidates);
     return;
   }
   if (keyword === undefined) {
@@ -287,8 +286,8 @@ function reportEarlier(result: ParseResult, node: SyntaxNode): boolean {
   return true;
 }
 
-/** Accepts any words, but warns when the first one was probably meant to be a step name. */
-function validateDescription(
+/** Reports a line under `when` or `success` that does not start with a step of that place. */
+function validateUnknownStep(
   result: ParseResult,
   node: SyntaxNode,
   steps: readonly KeywordDefinition[],
@@ -301,21 +300,28 @@ function validateDescription(
       `"${node.keyword}" can only be written under when.`,
     );
   } else if (!reportUnterminated(result, node)) {
-    const fix = suggest(
+    const similar = suggest(
       keywordRange(node),
       node.keyword,
       steps.map(({ name }) => name),
     );
-    const step = steps.find(({ name }) => name === fix?.text);
-    if (fix !== undefined && step !== undefined && acceptsArgument(step.argument, node)) {
-      reportWarning(
-        result,
-        keywordRange(node),
-        "vsp.step.similar",
-        `This line is read as a description. Did you mean "${fix.text}"?`,
-        fix,
-      );
-    }
+    const step = steps.find(({ name }) => name === similar?.text);
+    const fix = step !== undefined && acceptsArgument(step.argument, node) ? similar : undefined;
+    report(
+      result,
+      keywordRange(node),
+      "vsp.step.unknown",
+      fix === undefined
+        ? "This line is not a step. To describe what happens in free words, start it with do."
+        : `"${node.keyword}" is not a step. Did you mean "${fix.text}"?`,
+      fix ?? {
+        line: node.line,
+        column: node.column,
+        length: 0,
+        title: "Start the line with do",
+        text: "do ",
+      },
+    );
   }
   rejectChildren(result, node);
 }

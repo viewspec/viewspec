@@ -885,7 +885,7 @@ export const keywords: readonly KeywordDefinition[] = [
   },
 ];
 
-/** Words that start a step; a step with any other first word is a description. */
+/** Words that start a step; any other first word is an error. */
 export const stepNames: readonly string[] = keywords.flatMap(({ name, parents }) =>
   parents.includes("when") ? [name] : [],
 );
