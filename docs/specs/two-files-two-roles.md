@@ -43,7 +43,7 @@
 - **B5** `type text`와 `type select`는 오류이고, 수정하면 그 줄이 사라진다. `type`이 없는 필드는 오류가 없다.
 - **B6** `.vl`이 `Checkbox "Agree"`일 때 `label "Agree"`인 필드의 `type password`는 오류다. 같은 문구의 `Input`이 있으면 오류가 아니다.
 - **B7** `.vl`이 `screen "Login"`, `.vsp`가 `screen "Sign in"`이면 오류이고 "Login"을 제안한다. `.vl` 파일이 없으면 지금처럼 `uses` 오류 하나만 난다.
-- **B9** 폼도 `run`도 부르지 않는 `action`, 어디에도 이름이 없는 `resource`와 `state` 값은 경고다. `do` 줄에 이름이 나온 값은 쓰인 것으로 본다.
+- **B9** 폼도 `run`도 부르지 않는 `action`, 어디에도 이름이 없는 `resource`와 `state` 값은 경고다. `do` 줄에 이름이 나온 값은 쓰인 것으로 본다. 문서에 오류가 있으면 이 경고를 내지 않는다. 잘못 쓴 줄이 그 이름을 쓰는 줄일 수 있기 때문이다.
 - **B10** `Stack  row    gap=md`는 `Stack row gap=md`가 된다. `Text "a  b"`는 그대로다.
 
 테스트할 지점: `parseViewSpec`, `validatePair`, `formatViewLayout`/`formatViewSpec`, `draftViewSpec`, CLI `check`/`format`, 언어 서버 프로토콜, 문법 테스트.
