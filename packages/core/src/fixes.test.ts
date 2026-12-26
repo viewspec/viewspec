@@ -29,8 +29,8 @@ function parsePairedSpec(source: string): ParseResult {
   return { ...result, diagnostics: [...result.diagnostics, ...validatePair(result, pairedLayout)] };
 }
 
-function errorsOf({ diagnostics }: ParseResult): Diagnostic[] {
-  return diagnostics.filter(({ severity }) => severity !== "warning");
+function withoutUnused({ diagnostics }: ParseResult): Diagnostic[] {
+  return diagnostics.filter(({ code }) => !code.endsWith(".unused"));
 }
 
 function applyFix(source: string, fix: Fix): string {
@@ -117,7 +117,7 @@ describe("applying a fix resolves the problem", () => {
       const source = spec(body(line));
       const fix = parseViewSpec(source).diagnostics.find((item) => item.fix)?.fix;
       expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
-      expect(errorsOf(parseViewSpec(spec(body(expected))))).toEqual([]);
+      expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
     }
   });
 
@@ -131,13 +131,13 @@ describe("applying a fix resolves the problem", () => {
     ];
     for (const body of bodies) {
       const source = spec(body(line));
-      const diagnostics = errorsOf(parseViewSpec(source));
+      const diagnostics = withoutUnused(parseViewSpec(source));
       expect(diagnostics).toMatchObject([
         { code: "vsp.step.unknown", message: expect.stringMatching(/space/i) },
       ]);
       const fix = diagnostics[0]?.fix;
       expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
-      expect(errorsOf(parseViewSpec(spec(body(expected))))).toEqual([]);
+      expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
     }
   });
 
@@ -146,7 +146,7 @@ describe("applying a fix resolves the problem", () => {
     const source = spec(body("rnu save"));
     const fix = parseViewSpec(source).diagnostics.find((item) => item.fix)?.fix;
     expect(fix && applyFix(source, fix)).toBe(spec(body("do rnu save")));
-    expect(errorsOf(parseViewSpec(spec(body("do rnu save"))))).toEqual([]);
+    expect(withoutUnused(parseViewSpec(spec(body("do rnu save"))))).toEqual([]);
   });
 
   it.each([
@@ -263,7 +263,7 @@ describe("no fix is offered", () => {
   });
 
   it("with a name that is not valid itself", () => {
-    const diagnostics = errorsOf(
+    const diagnostics = withoutUnused(
       parseViewSpec(
         'screen "Test"\n\nuses "./test.vl"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n',
       ),
