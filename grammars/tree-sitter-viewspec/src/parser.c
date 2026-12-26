@@ -4404,7 +4404,7 @@ TS_PUBLIC const TSLanguage *tree_sitter_viewspec(void) {
     .metadata = {
       .major_version = 234,
       .minor_version = 12,
-      .patch_version = 1,
+      .patch_version = 2,
     },
   };
   return &language;

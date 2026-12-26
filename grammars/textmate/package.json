@@ -1,6 +1,6 @@
 {
   "name": "@viewspec/syntax-textmate",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "description": "TextMate grammars for ViewLayout and ViewSpec syntax highlighting.",
   "license": "MIT",
   "repository": {
