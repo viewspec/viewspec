@@ -6,6 +6,8 @@ This guide is for coding agents that receive ViewLayout (`.vl`) and ViewSpec (`.
 
 ViewSpec exists because natural language is often too loose for describing UI structure. The DSLs provide a small, explicit contract that an agent can inspect before writing implementation code.
 
+To write the files as well, install the [ViewSpec skill](../../skills/viewspec/SKILL.md).
+
 ## Contract
 
 - `.vl` and `.vsp` files are the source of truth.

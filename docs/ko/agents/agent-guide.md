@@ -4,6 +4,8 @@
 
 ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존재합니다. 두 DSL은 에이전트가 구현 코드를 작성하기 전에 읽을 수 있는 작고 명확한 계약을 제공합니다.
 
+파일을 직접 작성하려면 [ViewSpec 스킬](../../../skills/viewspec/SKILL.md)을 설치합니다.
+
 ## 계약
 
 - `.vl`과 `.vsp` 파일이 source of truth입니다.

@@ -837,3 +837,25 @@ The tests run the assembled copy, not the source folder.
 ### Consequences
 
 - The copy needs a deploy key, and problems reported there belong here.
+
+## ADR-035: Teach agents to write with a skill in this repository
+
+Status: Accepted
+
+### Context
+
+The agent guide explains how to read the files. An agent that had to write them looked for the grammar on the web and learned the rest from the errors of `check`.
+
+### Decision
+
+`skills/viewspec` holds one skill for writing, changing, and building. It contains both specifications, so an agent needs no network. The skill adds only what a grammar cannot say: how to choose between words, and the mistakes that `check` does not find.
+
+### Alternatives
+
+- A plugin for one agent: rejected because the skill format is shared by many agents.
+- Links to the specifications: rejected because an installed skill is copied without the rest of the repository.
+- An MCP server first: rejected because writing two text files needs no new tools. The plan in `docs/agents/mcp-integration.md` stays.
+
+### Consequences
+
+- The specifications exist twice. A test fails when they differ.

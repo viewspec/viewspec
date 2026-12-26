@@ -149,24 +149,36 @@ ViewSpec을 설치해 줘.
    - Zed: https://github.com/viewspec/viewspec 를 clone하고 https://raw.githubusercontent.com/viewspec/viewspec/main/editors/zed/README.md 를 따라 설정.
      Zed에서 내가 직접 해야 하는 단계는 알려 줘
    - 다른 에디터: https://raw.githubusercontent.com/viewspec/viewspec/main/docs/editor-support.md 를 따라 설정
-3. 새 임시 폴더에서 실행해 줘: viewspec init login --template form
+3. 네가 파일을 작성할 수 있도록 ViewSpec 스킬을 설치해 줘: npx skills add viewspec/viewspec
+4. 새 임시 폴더에서 실행해 줘: viewspec init login --template form
    이어서 실행해 줘: viewspec check login.vl login.vsp
    파일에 문제가 없으면 아무것도 출력하지 않아.
-4. 설치한 것, 바꾼 것, 검사 결과를 알려 줘.
+5. 설치한 것, 바꾼 것, 검사 결과를 알려 줘.
 
 설정 파일을 바꾸거나 다른 것을 설치하기 전에는 먼저 물어봐 줘.
 ```
 
-### AI 에이전트로 구현하기
+### AI 에이전트로 작성하고 구현하기
 
-코딩 에이전트에게 두 파일과 가이드, 원하는 플랫폼을 알려 줍니다.
+[ViewSpec 스킬](../../skills/viewspec/SKILL.md)은 코딩 에이전트에게 두 언어를 가르칩니다. Claude Code, Codex, Cursor처럼 스킬을 읽는 에이전트에서 쓸 수 있습니다.
 
-```text
-https://raw.githubusercontent.com/viewspec/viewspec/main/docs/agents/agent-guide.md 를 읽고,
-screens/login.vl과 screens/login.vsp를 SwiftUI로 구현해 줘.
+```bash
+npx skills add viewspec/viewspec
 ```
 
-웹, 모바일 앱, 데스크톱 앱, 터미널 모두 같은 두 파일을 씁니다. 요청에서 플랫폼 이름만 바꾸면 됩니다.
+화면을 말로 설명하고, 와이어프레임을 검토합니다.
+
+```text
+screens/checkout을 ViewSpec으로 작성해 줘. 왼쪽 주문 목록은 스크롤되고, 합계와 결제 버튼은 항상 보이고, …
+```
+
+그다음 플랫폼을 알려 줍니다.
+
+```text
+screens/checkout.vl과 screens/checkout.vsp를 SwiftUI로 구현해 줘.
+```
+
+같은 두 파일로 웹 페이지, 모바일 앱, 데스크톱 앱, 터미널 화면을 만들 수 있습니다. 요청에서 플랫폼 이름만 바꾸면 됩니다. 스킬을 읽지 못하는 에이전트에는 "먼저 https://raw.githubusercontent.com/viewspec/viewspec/main/docs/agents/agent-guide.md 를 읽어 줘."를 덧붙입니다.
 
 ## 에디터
 
