@@ -10,7 +10,7 @@
     }
   ],
   "metadata": {
-    "version": "2026.12.0",
+    "version": "2026.12.1",
     "license": "MIT",
     "description": "ViewSpec grammar for Tree-sitter",
     "links": { "repository": "https://github.com/viewspec/viewspec" }

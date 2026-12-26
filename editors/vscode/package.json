@@ -1,7 +1,7 @@
 {
   "name": "viewspec-vscode",
   "displayName": "ViewSpec",
-  "version": "2026.12.0",
+  "version": "2026.12.1",
   "private": true,
   "description": "Completion, diagnostics, quick fixes, and formatting for ViewLayout and ViewSpec documents.",
   "categories": [

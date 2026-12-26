@@ -2,9 +2,10 @@
 
 This project uses CalVer: `YYYY.M.PATCH`.
 
-## Unreleased
+## 2026.12.1
 
 - Add a skill that teaches AI agents to write, change, and build from both formats.
+- Make the `viewspec` command the first install step in the Neovim README. Without it, only highlighting works.
 
 ## 2026.12.0
 
