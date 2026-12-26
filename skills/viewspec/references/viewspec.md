@@ -187,7 +187,7 @@ when "Copy payment ID" is pressed
   close "Actions"
 ```
 
-A line that starts with any other word is an error. When the word looks like a misspelled step, such as `opne "Menu"`, fix the spelling. Otherwise, start the line with `do`. `check` suggests the fix, and it warns when the layout does not have a text that a `do` line quotes.
+A line that starts with any other word is an error. When the word looks like a misspelled step, such as `opne "Menu"`, fix the spelling. Otherwise, start the line with `do`. `check` suggests the fix. A text that a `do` line quotes must be in the layout; a missing one is also an error.
 
 `update` takes an optional note: `update goal "10 more"`. The language has no formulas.
 

@@ -87,7 +87,7 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
         check(first, revealed, "vsp.target.unmatched", revealed.join(" or "));
       } else if (node.keyword === "do") {
         for (const text of readStrings(node)) {
-          check(text, textElements, "vsp.step.unmatchedText", "text", reportWarning);
+          check(text, textElements, "vsp.step.unmatchedText", "text");
         }
       }
     }
@@ -100,7 +100,6 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     elements: Iterable<string>,
     code: string,
     kind: string,
-    send = report,
   ): void {
     if (token?.quoted === undefined || layout === undefined) {
       return;
@@ -108,7 +107,7 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     const texts = listTexts(layout, elements);
     if (!texts.includes(token.quoted)) {
       const similar = closest(token.quoted, texts);
-      send(
+      report(
         result,
         token,
         code,

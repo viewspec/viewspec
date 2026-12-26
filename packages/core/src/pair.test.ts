@@ -138,11 +138,21 @@ action save
     ]);
   });
 
-  it("warns about a quoted name in a description that the layout does not have", () => {
-    expect(diagnoseAll('when "Edit" is pressed\n  do move to "Nmae"\n')).toMatchObject([
-      { code: "vsp.step.unmatchedText", severity: "warning", line: 6, fix: { text: '"Name"' } },
-    ]);
-  });
+  it.each([
+    ["when", 'when "Rows" is pressed\n  do mark the row in "Row"\n', 6],
+    ["success", 'action mark\n  success\n    do mark the row in "Row"\n', 7],
+  ])(
+    "reports an error for a quoted name in a do line under %s that the layout does not have",
+    (_, body, line) => {
+      const rows = parseViewLayout('screen "T"\n\nView\n  Text "Rows"\n');
+      const spec = parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\n${body}`);
+      const diagnostics = validatePair(spec, rows);
+      expect(diagnostics).toMatchObject([
+        { code: "vsp.step.unmatchedText", line, fix: { text: '"Rows"' } },
+      ]);
+      expect(diagnostics[0]?.severity).toBeUndefined();
+    },
+  );
 
   it("matches show lines with texts, and repeated items with a Table or a List", () => {
     const list = parseViewLayout(
