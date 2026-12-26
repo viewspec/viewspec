@@ -255,6 +255,10 @@ action save
     expect(diagnoseType('  Checkbox "Agree"', "checkbox")).toEqual([]);
   });
 
+  it("does not report the type of a field whose label is empty", () => {
+    expect(diagnoseType('  Checkbox ""', "password", "")).toEqual([]);
+  });
+
   it("reports only the label when a typed field matches no control", () => {
     expect(diagnoseType('  Checkbox "Agree"', "password", "Missing")).toMatchObject([
       { code: "vsp.field.unmatchedLabel" },
@@ -287,6 +291,7 @@ action save
   it.each([
     ["the layout has no screen line", "", 'screen "Sign in"'],
     ["the layout name is not quoted", "screen Login", 'screen "Sign in"'],
+    ["the layout name is empty", 'screen ""', 'screen "Sign in"'],
     ["the spec has no screen line", 'screen "Login"', ""],
     ["the spec name is not quoted", 'screen "Login"', "screen SignIn"],
   ])("does not compare screen names when %s", (_, layoutScreen, specScreen) => {

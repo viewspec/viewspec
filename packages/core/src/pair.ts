@@ -56,7 +56,7 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
   }
 
   const screen = spec.nodes.find((node) => node.keyword === "screen")?.tokens[0];
-  if (screen !== undefined && spec.screen !== undefined && layout.screen !== undefined) {
+  if (screen !== undefined && spec.screen !== undefined && layout.screen) {
     if (spec.screen !== layout.screen) {
       report(
         result,
@@ -122,7 +122,7 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     if (
       layout === undefined ||
       value === undefined ||
-      text === undefined ||
+      !text ||
       argument?.type !== "choice" ||
       !argument.values.includes(node.args)
     ) {
