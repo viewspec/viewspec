@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/viewspec/viewspec/main/docs/images/logo.png" alt="" width="72">
+
 # ViewSpec for Neovim
 
 Highlighting, completion, diagnostics, quick fixes, hover, and formatting for `.vl` and `.vsp` files.
