@@ -201,30 +201,36 @@ describe("earlier notation", () => {
     expect(first?.fix?.text).toBe(text);
   });
 
-  it.each(["text", "select", "checkbox", "radio", "textarea"])(
-    "says to remove the line of the field type %s",
-    (type) => {
-      const diagnostics = diagnose(
-        `form F @a\n  field b\n    label "B"\n    type ${type}\n\naction a`,
-      );
-      expect(diagnostics).toEqual([
-        expect.objectContaining({
-          code: "vsp.field.type",
+  it.each([
+    ["text", []],
+    ["select", ["Select"]],
+    ["checkbox", ["Checkbox", "Switch"]],
+    ["radio", ["Radio"]],
+    ["textarea", ["TextArea"]],
+  ])("says to remove the line of the field type %s and names its element", (type, elements) => {
+    const diagnostics = diagnose(
+      `form F @a\n  field b\n    label "B"\n    type ${type}\n\naction a`,
+    );
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        code: "vsp.field.type",
+        line: 8,
+        column: 10,
+        length: type.length,
+        message: expect.stringMatching(/remove.*password/is),
+        fix: expect.objectContaining({
+          title: "Remove this line",
           line: 8,
-          column: 10,
-          length: type.length,
-          message: expect.stringMatching(/remove.*password/is),
-          fix: expect.objectContaining({
-            title: "Remove this line",
-            line: 8,
-            text: "",
-            removesLine: true,
-          }),
+          text: "",
+          removesLine: true,
         }),
-      ]);
-      expect(diagnostics[0]?.severity).toBeUndefined();
-    },
-  );
+      }),
+    ]);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+    expect(
+      diagnostics[0]?.message.match(/\b(Select|Checkbox|Switch|Radio|TextArea)\b/g) ?? [],
+    ).toEqual(elements);
+  });
 
   it("does not say to remove a line that is not a type with a wrong value", () => {
     const [first, ...others] = diagnose(

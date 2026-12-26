@@ -59,14 +59,17 @@ export interface KeywordDefinition {
 const scale = ["none", "sm", "md", "lg"] as const;
 const widths = ["sm", "md", "lg", "full", "anchor"] as const;
 
-/** Values that `type` took before, which the element in the layout document now says. */
-export const earlierFieldTypes: readonly string[] = [
-  "text",
-  "select",
-  "checkbox",
-  "radio",
-  "textarea",
-];
+/**
+ * Values that `type` took before, which the element in the layout document now says,
+ * each with the elements that say it.
+ */
+export const earlierFieldTypes: ReadonlyMap<string, readonly string[]> = new Map([
+  ["text", []],
+  ["select", ["Select"]],
+  ["checkbox", ["Checkbox", "Switch"]],
+  ["radio", ["Radio"]],
+  ["textarea", ["TextArea"]],
+]);
 
 export const attributes: readonly AttributeDefinition[] = [
   {

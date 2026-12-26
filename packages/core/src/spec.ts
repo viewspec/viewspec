@@ -502,12 +502,17 @@ function validateArgument(
     column: first.column,
     length: last.column + last.length - first.column,
   };
-  if (name === "type" && earlierFieldTypes.includes(node.args)) {
+  const earlierElements = name === "type" ? earlierFieldTypes.get(node.args) : undefined;
+  if (earlierElements !== undefined) {
+    const control =
+      earlierElements.length === 0
+        ? ""
+        : ` Make sure the control in the .vl is a ${earlierElements.join(" or ")}.`;
     report(
       result,
       range,
       code,
-      `Remove this line: without type, a field is text entry or takes the kind of its element in the .vl. ${message}`,
+      `Remove this line: without type, a field is text entry or takes the kind of its element in the .vl.${control} ${message}`,
       { ...range, title: "Remove this line", text: "", removesLine: true },
     );
     return;
