@@ -1,6 +1,6 @@
 {
   "name": "@viewspec/renderer-svg",
-  "version": "2026.12.0",
+  "version": "2026.12.1",
   "description": "SVG wireframes of ViewLayout documents.",
   "license": "MIT",
   "repository": {
