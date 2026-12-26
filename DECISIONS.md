@@ -101,7 +101,7 @@ Use `match fieldName` for field-to-field equality validation.
 
 ## ADR-006: Use `text` instead of `input` as a field type
 
-Status: Accepted
+Status: Superseded by ADR-037
 
 ### Context
 
@@ -885,3 +885,33 @@ A `do` line that quotes a text missing from the layout is also an error.
 
 - Documents written for 2026.12.0 with free-word steps now fail `check`. The fix of the error says how to repair them.
 - Both highlighting grammars color `do` as a step. An unknown line still looks like a comment.
+
+## ADR-037: Let each file say one thing and check what joins them
+
+Status: Accepted
+
+### Context
+
+ADR-002 split layout from behavior but did not say how to decide where something belongs. `.vsp` repeated in `type` what the control in the `.vl` already said, and in six examples the two disagreed without any error. The two files could also name different screens.
+
+This refines ADR-002 and replaces ADR-006.
+
+### Decision
+
+`.vl` says what is visible and where. `.vsp` says what changes and why. To place something, ask whether saying it needs a user action, a value, data, or a failure: if so it belongs in `.vsp`, otherwise in `.vl`.
+
+The files connect only through the screen name and visible texts, and both are checked:
+
+- `type` takes only `password`, `number`, `date`, `datetime`, or `file`, and only on a field whose control is an `Input`. A field without `type` is text entry, or takes the kind of its control.
+- The `screen` names of a pair must be equal.
+
+### Alternatives
+
+- Keeping `type` and reporting only a contradiction: rejected because the same thing would still be written twice.
+- Also accepting the old notation: rejected because the release is recent and each error says how to fix it.
+- Moving `pin`, `follow`, and the like to `.vsp`: rejected because how the space moves is layout.
+
+### Consequences
+
+- Documents written for 2026.12.0 with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
+- A numeric or date value entered in an `Input` still says so with `type`.

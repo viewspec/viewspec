@@ -2,6 +2,17 @@
 
 [한국어](ko/viewspec-spec.md)
 
+## Two files, two roles
+
+| | `.vl` | `.vsp` |
+| --- | --- | --- |
+| Question it answers | What is visible, and where | What changes, and why |
+| What it holds | Elements, texts, order, placement, spacing, and how the space moves (`pin`, `follow`, `snap`, `peek`, `lines`) | Values, rules, data, what the user does, outcomes, failures |
+
+To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
+
+The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+
 ## Purpose
 
 ViewSpec (`.vsp`) documents a view's inputs, client state, resources, actions, outcomes, and interaction rules independently of any platform or UI framework.
