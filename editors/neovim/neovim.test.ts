@@ -51,11 +51,12 @@ class Neovim {
     await this.waitFor(() => existsSync(this.#socket));
   }
 
+  /** Does not check the answer, because Neovim can exit before it answers. */
   async stop(): Promise<void> {
     const exit = new Promise((resolve) => {
       this.#process.once("exit", resolve);
     });
-    this.type("<Esc>:qa!<CR>");
+    spawnSync("nvim", ["--server", this.#socket, "--remote-send", "<Esc>:qa!<CR>"]);
     await exit;
   }
 
