@@ -413,6 +413,7 @@ describe("completion in a spec", () => {
     const step = `${start}when "Help" is pressed\n  `;
     expect(await complete(`${step}open "|"`)).toEqual(["Help", "Terms"]);
     expect(await complete(`${step}move to "|"`)).toContain("Write to us");
+    expect(await complete(`${step}do move to "|"`)).toContain("Write to us");
   });
 
   it("replaces the whole word or string and keeps the rest of the line", async () => {
@@ -452,7 +453,9 @@ describe("completion in a spec", () => {
     expect(await complete(`${start}when "Help" is secondary-pressed or |`)).toEqual([
       "long-pressed",
     ]);
-    expect(await complete(`${start}when "Help" is pressed\n  |`)).toEqual([
+    const steps = await complete(`${start}when "Help" is pressed\n  |`);
+    expect(steps).toContain("do");
+    expect(steps.filter((label) => label !== "do")).toEqual([
       "update",
       "run",
       "persist",
@@ -465,6 +468,13 @@ describe("completion in a spec", () => {
     const values = `${spec}\nstate\n  goal: number\n\nwhen "Help" is pressed\n  `;
     expect(await complete(`${values}update |`)).toEqual(["goal"]);
     expect(await complete(`${values}run |`)).toEqual(["login"]);
+  });
+
+  it("writes a do step followed by a place for its words", async () => {
+    const items = await client.complete("login.vsp", `${start}when "Help" is pressed\n  |`);
+    expect(items.find(({ label }) => label === "do")?.textEdit).toMatchObject({
+      newText: expect.stringMatching(/^do /),
+    });
   });
 
   it("leads through a show line and a type", async () => {
@@ -742,6 +752,11 @@ describe("hover", () => {
       ? undefined
       : (result.contents as { value: string }).value;
   };
+
+  it("explains do", async () => {
+    const step = `${spec}\nwhen "Help" is pressed\n  d|o copy the code\n`;
+    expect(await hoverText("login.vsp", step)).toContain("```viewspec");
+  });
 
   it("explains elements, attributes, and keywords", async () => {
     const line = (marked: string): Promise<string | undefined> =>

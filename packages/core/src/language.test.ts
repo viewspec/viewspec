@@ -41,6 +41,7 @@ const words = {
     pascalName: "PascalCase name",
     required: "required",
     text: "double-quoted text",
+    words: "free words",
   },
   ko: {
     any: "모든 요소",
@@ -54,6 +55,7 @@ const words = {
     pascalName: "PascalCase 이름",
     required: "필수",
     text: "큰따옴표 텍스트",
+    words: "자유로운 문장",
   },
 };
 
@@ -146,6 +148,14 @@ describe("language definition", () => {
     expect(rows.map((row) => row.slice(0, 3))).toEqual(expected);
     const eventRows = readRows(path).filter((row) => row.length === 2);
     expect(eventRows.map((row) => row[0])).toEqual(events.map(({ name }) => `\`${name}\``));
+  });
+
+  it("lets do be repeated under when and success, followed by free words", () => {
+    expect(keywords.find(({ name }) => name === "do")).toMatchObject({
+      parents: ["when", "success"],
+      repeats: "freely",
+      argument: { type: "words" },
+    });
   });
 
   it("has the same meanings in the English specs", () => {

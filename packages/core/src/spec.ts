@@ -512,6 +512,8 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
       );
     case "show":
       return readShow(node) !== undefined;
+    case "words":
+      return first !== undefined;
     case "update":
       return (
         camelCasePattern.test(first?.text ?? "") &&
@@ -550,6 +552,8 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
       return "form requires a PascalCase name and the action that submits it.";
     case "show":
       return 'show connects a value and a text: show goal in "350", show "None" when Items is empty (or is not empty, is true, is false), show "Newest" when "Messages" is not at the end, or show each item in Items like the samples in "Items".';
+    case "words":
+      return `${name} requires words that say what happens.`;
     case "update":
       return "update requires the name of a value, and optionally a double-quoted note.";
     case "when": {

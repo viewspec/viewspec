@@ -67,10 +67,10 @@ show each item in Messages like the samples in "Messages"
 show "Latest messages" when "Messages" is not at the end
 
 when "Messages" is scrolled to the start
-  load earlier messages and keep the message being read in place
+  do load earlier messages and keep the message being read in place
 
 when "Latest messages" is pressed
-  scroll to the last message
+  do scroll to the last message
 ```
 
 ### 머리글과 첫 열이 고정된 표

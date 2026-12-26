@@ -31,7 +31,7 @@ form AccountSettingsForm @saveAccountSettings
     type checkbox
 
 when "Delete account" is pressed
-  ask for confirmation, then delete the account
+  do ask for confirmation, then delete the account
 
 action saveAccountSettings
   input

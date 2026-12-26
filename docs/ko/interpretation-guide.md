@@ -73,7 +73,7 @@ when "Edit profile" is pressed
   open "Edit profile"
 ```
 
-`show`는 값을 예시 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, `Table`과 `List`의 예시 항목을 반복합니다. 알려진 단계 이름으로 시작하지 않는 줄은 설명이며, 적힌 대로 구현합니다. `is pointed at or pressed` 같은 조작은 포인터가 없는 장치에서 쓸 방법까지 나타냅니다.
+`show`는 값을 예시 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, `Table`과 `List`의 예시 항목을 반복합니다. `do` 단계는 일어나는 일을 자유롭게 적은 설명이며, 적힌 대로 구현합니다. 알려진 단계 이름으로 시작하지 않는 줄도 같게 읽습니다. `is pointed at or pressed` 같은 조작은 포인터가 없는 장치에서 쓸 방법까지 나타냅니다.
 
 `open`, `close`, `toggle`은 `Overlay`나 `Section`을 보이거나 숨기고, `open`은 `Tab`을 전환하기도 합니다. `Overlay`는 무언가가 열기 전까지 숨겨져 있습니다.
 

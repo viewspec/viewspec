@@ -85,7 +85,7 @@ when "Edit profile" is pressed
 - `state` belongs to the current screen.
 - `shared` state is accessible across multiple screens.
 - `show` connects a value to a sample text, says when a text is visible, or repeats the samples of a `Table` or `List`.
-- A step that starts with an unknown word is a description. Implement what it says.
+- A `do` step says in free words what happens. Implement what it says. A step that starts with an unknown word is read the same way.
 - An interaction such as `is pointed at or pressed` names what to use on a device without a pointer.
 - `resource` represents external/read-oriented data.
 - `persist` expresses storage intent.

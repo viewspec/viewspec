@@ -128,7 +128,7 @@ Examples:
 - Resource invalidation belongs in an action's outcome, not inside the resource declaration.
 - `transition` is preferred over platform-specific navigation terminology.
 - `when "Label" is pressed` lists what happens on an interaction outside a form submission. Use only the interactions in `docs/viewspec-spec.md`.
-- A step that starts with an unknown word is a description. Keep it one short sentence.
+- A step in free words starts with `do`. Keep it one short sentence.
 - Write an `action` only for a form, for work that can fail, or for reuse with `run`.
 - `open`, `close`, and `toggle` name an `Overlay` or `Section` of the paired `.vl` file; `open` can also name a `Tab`.
 - `exception` describes named failure outcomes and user-facing messages.

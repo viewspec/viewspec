@@ -55,7 +55,7 @@ describe("TextMate grammars", () => {
   });
 
   it("gives steps their own color and leaves a misspelled one a description", () => {
-    for (const step of stepNames) {
+    for (const step of stepNames.filter((name) => name !== "do")) {
       expect(scopesOf(`  ${step} goal`)).toEqual({
         [step]: "support.function.step.viewspec",
         goal: "variable.other.property.viewspec",
@@ -70,6 +70,17 @@ describe("TextMate grammars", () => {
     ]) {
       expect(Object.values(scopesOf(`  ${line}`))[0]).toBe("comment.line.description.viewspec");
     }
+  });
+
+  it("colors do as a step and the words after it as a description", () => {
+    expect(scopesOf("  do copy the code")).toEqual({
+      do: "support.function.step.viewspec",
+      "copy the code": "comment.line.description.viewspec",
+    });
+    expect(scopesOf('  do mark the row in "Rows"')).toMatchObject({
+      do: "support.function.step.viewspec",
+      '"Rows"': "string.quoted.double.viewspec",
+    });
   });
 
   it("gives values a color in the lines that name them", () => {

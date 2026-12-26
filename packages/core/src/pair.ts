@@ -86,7 +86,7 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
       const revealed = revealElements.get(node.keyword);
       if (revealed !== undefined) {
         check(first, revealed, "vsp.target.unmatched", revealed.join(" or "));
-      } else if (!stepNames.includes(node.keyword)) {
+      } else if (node.keyword === "do" || !stepNames.includes(node.keyword)) {
         for (const text of readStrings(node)) {
           check(text, textElements, "vsp.step.unmatchedText", "text", reportWarning);
         }

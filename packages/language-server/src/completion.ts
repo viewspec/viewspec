@@ -360,7 +360,8 @@ function suggestTexts(
   if (keyword === "show") {
     return listTexts(layout, element === "each" ? repeatedElements : textElements);
   }
-  if (["when", "success"].includes(ancestors[0]?.words[0] ?? "") && !stepNames.includes(keyword)) {
+  const isFreeWords = keyword === "do" || !stepNames.includes(keyword);
+  if (["when", "success"].includes(ancestors[0]?.words[0] ?? "") && isFreeWords) {
     return listTexts(layout, textElements);
   }
   return listTexts(layout, revealElements.get(keyword) ?? []);
@@ -463,6 +464,8 @@ function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentC
       return `${name} \${1:name} in "$2"`;
     case "update":
       return `${name} \${1:name}`;
+    case "words":
+      return `${name} $1`;
     case "choice":
       return `${name} ${choices(1, argument.values)}`;
   }

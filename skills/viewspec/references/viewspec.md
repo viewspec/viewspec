@@ -177,17 +177,17 @@ The interactions need no particular device:
 
 ## Steps
 
-A step is one line under `when` or under the `success` of an action. It starts with `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, or `run`.
+A step is one line under `when` or under the `success` of an action. It starts with `open`, `close`, `toggle`, `transition`, `update`, `persist`, `invalidate`, `run`, or `do`.
 
-A line that starts with another word is a description for the reader:
+When no other step fits, start with `do` and say what happens in free words. It is a description for the reader:
 
 ```vsp
 when "Copy payment ID" is pressed
-  copy the ID of the payment whose menu is open
+  do copy the ID of the payment whose menu is open
   close "Actions"
 ```
 
-`check` warns when the first word of a description looks like a misspelled step, such as `opne "Menu"`, and when the layout does not have a text that the description quotes.
+A line that starts with another word is also read as a description. `check` warns when its first word looks like a misspelled step, such as `opne "Menu"`, and when the layout does not have a text that a description quotes.
 
 `update` takes an optional note: `update goal "10 more"`. The language has no formulas.
 
@@ -303,6 +303,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `open` | `when`, `success` | double-quoted text | Shows an Overlay, Section, or Tab of the layout document. |
 | `close` | `when`, `success` | double-quoted text | Hides an Overlay or Section of the layout document. |
 | `toggle` | `when`, `success` | double-quoted text | Shows an Overlay or Section when hidden, and hides it when shown. |
+| `do` | `when`, `success` | free words | Says in free words what happens, when no other step fits. |
 | `message` | an exception name | double-quoted text | The text shown to the user when this failure happens. |
 
 ## Excluded concepts

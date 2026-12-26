@@ -4,6 +4,7 @@ This project uses CalVer: `YYYY.M.PATCH`.
 
 ## Unreleased
 
+- Add `do` to ViewSpec, which starts a step written in free words.
 - Add a skill that teaches AI agents to write, change, and build from both formats.
 
 ## 2026.12.0

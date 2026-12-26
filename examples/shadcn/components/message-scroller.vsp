@@ -20,8 +20,8 @@ when "Add files" is pressed
   toggle "Add files"
 
 when "Send" is pressed
-  send the next message
+  do send the next message
   invalidate Messages
 
 when "Scroll to end" is pressed
-  scroll to the last message
+  do scroll to the last message

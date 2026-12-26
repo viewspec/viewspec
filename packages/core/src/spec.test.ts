@@ -20,6 +20,8 @@ describe("ViewSpec vocabulary", () => {
     'show "Newest" when "Messages" is not at the end\n\nshow "Top" when "Messages" is at the start',
     'when "Messages" is scrolled to the end\n  load more\n\nwhen Section "A" or "B" comes into view\n  mark it',
     'when "Save" is pressed\n  run save\n\naction save\n  success\n    persist token\n    로그인 화면으로 돌아간다',
+    'when "A" is pressed\n  do copy the code\n  do mark the row in "Rows"',
+    'when "Save" is pressed\n  run save\n\naction save\n  success\n    do copy the code\n    do say "Done"',
   ])("accepts %s", (body) => {
     expect(diagnose(body)).toEqual([]);
   });
@@ -46,6 +48,12 @@ describe("ViewSpec vocabulary", () => {
     [
       "a line below a description",
       'when "A" is pressed\n  copy it\n    close "C"',
+      "vsp.child.unexpected",
+    ],
+    ["do without words", 'when "A" is pressed\n  do', "vsp.argument.value"],
+    [
+      "a line below a do step",
+      'when "A" is pressed\n  do copy it\n    close "C"',
       "vsp.child.unexpected",
     ],
     ["show of an undeclared value", 'show goal in "350"', "vsp.show.name"],

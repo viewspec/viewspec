@@ -42,6 +42,7 @@ export type KeywordArgument =
   | { type: "show" }
   | { type: "when" }
   | { type: "update" }
+  | { type: "words" }
   | { type: "choice"; values: readonly string[] };
 
 export interface KeywordDefinition {
@@ -866,6 +867,14 @@ export const keywords: readonly KeywordDefinition[] = [
     summary: "Shows an Overlay or Section when hidden, and hides it when shown.",
     example: 'toggle "Shipping options"',
     argument: text,
+  },
+  {
+    name: "do",
+    parents: stepParents,
+    repeats: "freely",
+    summary: "Says in free words what happens, when no other step fits.",
+    example: "do copy the code",
+    argument: { type: "words" },
   },
   {
     name: "message",

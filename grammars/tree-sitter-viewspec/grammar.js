@@ -97,7 +97,7 @@ export default grammar({
       ),
     description: ($) =>
       seq(
-        choice($.identifier, $.type_name, $.string, $._word),
+        choice(alias("do", $.step_name), $.identifier, $.type_name, $.string, $._word),
         repeat(choice($.identifier, $.type_name, $.number, $.string, $._word)),
         $._newline,
       ),
