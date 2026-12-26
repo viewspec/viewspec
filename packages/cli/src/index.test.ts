@@ -179,6 +179,14 @@ describe("viewspec check on a paired spec", () => {
     expect(stderr).toContain("login.vsp:6:22 vsp.step.unmatchedText");
   });
 
+  it("fails when the spec and its layout name different screens", () => {
+    writeFileSync(join(directory, "login.vsp"), 'screen "Sign in"\n\nuses "./login.vl"\n');
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("login.vsp:1:8 vsp.screen.mismatch");
+    expect(stderr).toContain('"Login"');
+  });
+
   it("prints warnings but succeeds", () => {
     writeFileSync(join(directory, "login.vl"), 'screen "Login"\n\nView\n  Button "Help"\n');
     writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');

@@ -190,6 +190,18 @@ describe("applying a fix resolves the problem", () => {
     }
   });
 
+  it.each([
+    ["a name", '"Login"'],
+    ["a name with a double quote", '"Say \\"hi\\""'],
+  ])("renames the screen of a spec to %s of its layout", (_name, screen) => {
+    const login = parseViewLayout(`screen ${screen}\n\nView\n`);
+    const source = 'screen "Sign in"\n\nuses "./test.vl"\n';
+    const fix = validatePair(parseViewSpec(source), login).find((item) => item.fix)?.fix;
+    const fixed = fix && applyFix(source, fix);
+    expect(fixed).toBe(source.replace('"Sign in"', () => screen));
+    expect(validatePair(parseViewSpec(fixed ?? ""), login)).toEqual([]);
+  });
+
   it("keeps an account name in a label it closes", () => {
     const body = 'form F @save\n  field a\n    label "Email @work';
     const fix = parseViewSpec(spec(body)).diagnostics.find((item) => item.fix)?.fix;

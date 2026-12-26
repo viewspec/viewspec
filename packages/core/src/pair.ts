@@ -55,6 +55,19 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     return result.diagnostics;
   }
 
+  const screen = spec.nodes.find((node) => node.keyword === "screen")?.tokens[0];
+  if (screen !== undefined && spec.screen !== undefined && layout.screen !== undefined) {
+    if (spec.screen !== layout.screen) {
+      report(
+        result,
+        screen,
+        "vsp.screen.mismatch",
+        `The screen name "${spec.screen}" does not match "${layout.screen}" in ${spec.uses ?? "the layout"}.`,
+        replaceWith(screen, quote(layout.screen)),
+      );
+    }
+  }
+
   walkNodes(spec.nodes, (node, parent) => {
     const [first] = node.tokens;
     if (node.keyword === "label" && parent?.keyword === "field" && readText(node) !== undefined) {

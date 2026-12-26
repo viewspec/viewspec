@@ -651,7 +651,7 @@ describe("diagnostics", () => {
     symlinkSync(join(client.directory, "real"), join(client.directory, "link"));
     await client.open("real/linked.vl", layout.replace("Help", "Support"));
     const text =
-      'screen "A"\n\nuses "./link/linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
+      'screen "Login"\n\nuses "./link/linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
     await client.open("linked.vsp", text);
     expect(await client.diagnose("linked.vsp")).toHaveLength(1);
 

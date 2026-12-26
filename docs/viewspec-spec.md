@@ -16,6 +16,8 @@ screen "Login"
 uses "./login.vl"
 ```
 
+The `screen` name must be the same as the one in the paired `.vl` file.
+
 ## Naming rules
 
 Use PascalCase for module/class/object-level concepts:

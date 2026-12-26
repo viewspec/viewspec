@@ -12,6 +12,8 @@ screen "Login"
 uses "./login.vl"
 ```
 
+`screen` 이름은 연결된 `.vl` 파일의 `screen` 이름과 같아야 합니다.
+
 ## 이름 규칙
 
 PascalCase:

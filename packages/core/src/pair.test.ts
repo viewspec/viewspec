@@ -241,4 +241,41 @@ action save
       { code: "vsp.field.unmatchedLabel" },
     ]);
   });
+
+  function diagnoseScreens(layoutScreen: string, specScreen: string) {
+    return validatePair(
+      parseViewSpec(`${specScreen}\n\nuses "./t.vl"\n`),
+      parseViewLayout(`${layoutScreen}\n\nView\n  Text "Hello"\n`),
+    );
+  }
+
+  it("reports a screen name that differs from the layout and suggests its name", () => {
+    const diagnostics = diagnoseScreens('screen "Login"', 'screen "Sign in"');
+    expect(diagnostics).toMatchObject([
+      {
+        code: "vsp.screen.mismatch",
+        line: 1,
+        column: 8,
+        length: 9,
+        message: expect.stringContaining("Login"),
+        fix: { title: 'Change to "Login"', line: 1, column: 8, length: 9, text: '"Login"' },
+      },
+    ]);
+    expect(diagnostics[0]?.message).toMatch(/screen/i);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+  });
+
+  it.each([
+    ["the layout has no screen line", "", 'screen "Sign in"'],
+    ["the layout name is not quoted", "screen Login", 'screen "Sign in"'],
+    ["the spec has no screen line", 'screen "Login"', ""],
+    ["the spec name is not quoted", 'screen "Login"', "screen SignIn"],
+  ])("does not compare screen names when %s", (_, layoutScreen, specScreen) => {
+    expect(diagnoseScreens(layoutScreen, specScreen)).toEqual([]);
+  });
+
+  it("reports only uses when the layout of a differently named spec is missing", () => {
+    const spec = parseViewSpec('screen "Sign in"\n\nuses "./missing.vl"\n');
+    expect(validatePair(spec, undefined).map(({ code }) => code)).toEqual(["vsp.uses.missing"]);
+  });
 });
