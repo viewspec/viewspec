@@ -4,4 +4,4 @@ uses "./power-usage.vl"
 
 resource PowerReadings
 
-show PowerReadings in "3.4 kW"
+show PowerReadings in "Power usage by hour"

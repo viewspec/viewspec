@@ -720,7 +720,7 @@ function warnUnusedNames(result: ParseResult): void {
     } else if (parent?.keyword === "input" || parent?.keyword === "output") {
       useWords(node.text);
     } else if (parent?.keyword === "state" || parent?.keyword === "shared") {
-      useWords(node.text.slice(node.text.indexOf(":") + 1), /\b[A-Z][A-Za-z0-9]*/g);
+      useWords(node.text, /\b[A-Z][A-Za-z0-9]*/g);
     }
   });
 
