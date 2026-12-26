@@ -56,6 +56,9 @@ export interface KeywordDefinition {
   repeats?: "withOtherName" | "freely";
 }
 
+/** Values that `type` takes. */
+export const fieldTypes: readonly string[] = ["password", "number", "date", "datetime", "file"];
+
 const scale = ["none", "sm", "md", "lg"] as const;
 const widths = ["sm", "md", "lg", "full", "anchor"] as const;
 
@@ -712,10 +715,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["field"],
     summary: "A kind of value that the element in the layout document does not say.",
     example: "type password",
-    argument: {
-      type: "choice",
-      values: ["password", "number", "date", "datetime", "file"],
-    },
+    argument: { type: "choice", values: fieldTypes },
   },
   {
     name: "validation",

@@ -12,7 +12,7 @@ import {
 } from "./document.js";
 import {
   controlElements,
-  findKeywords,
+  fieldTypes,
   interactiveElements,
   repeatedElements,
   revealElements,
@@ -115,17 +115,10 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
   return result.diagnostics;
 
   function checkType(node: SyntaxNode, field: SyntaxNode): void {
-    const argument = findKeywords("field").find(({ name }) => name === "type")?.argument;
     const label = field.children.find((child) => child.keyword === "label");
     const text = label && readText(label);
     const [value] = node.tokens;
-    if (
-      layout === undefined ||
-      value === undefined ||
-      !text ||
-      argument?.type !== "choice" ||
-      !argument.values.includes(node.args)
-    ) {
+    if (layout === undefined || value === undefined || !text || !fieldTypes.includes(node.args)) {
       return;
     }
     const found = [...controlElements].filter((name) => listTexts(layout, [name]).includes(text));
