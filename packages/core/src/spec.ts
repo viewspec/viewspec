@@ -720,14 +720,24 @@ function warnUnusedNames(result: ParseResult): void {
 
   for (const node of result.nodes) {
     const token = node.tokens[0];
-    if (node.keyword === "action" && token !== undefined && !usedActions.has(token.text)) {
+    if (
+      node.keyword === "action" &&
+      token !== undefined &&
+      camelCasePattern.test(node.args) &&
+      !usedActions.has(token.text)
+    ) {
       reportWarning(
         result,
         token,
         "vsp.action.unused",
         `Nothing runs the action "${token.text}". Submit it with a form, run it with run ${token.text}, or remove it.`,
       );
-    } else if (node.keyword === "resource" && token !== undefined && !usedNames.has(token.text)) {
+    } else if (
+      node.keyword === "resource" &&
+      token !== undefined &&
+      pascalCasePattern.test(node.args) &&
+      !usedNames.has(token.text)
+    ) {
       reportWarning(
         result,
         token,

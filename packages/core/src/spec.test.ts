@@ -5,11 +5,11 @@ function diagnose(body: string): Diagnostic[] {
   return parseViewSpec(`screen "Test"\n\nuses "./test.vl"\n\n${body}\n`).diagnostics;
 }
 
-const isError = ({ severity }: Diagnostic) => severity !== "warning";
+const isNotUnused = ({ code }: Diagnostic) => !code.endsWith(".unused");
 
 const codesOf = (body: string) =>
   diagnose(body)
-    .filter(isError)
+    .filter(isNotUnused)
     .map((diagnostic) => diagnostic.code);
 
 /** Lists the swaps of two letters and the dropped letters, but no step word. */
@@ -200,7 +200,7 @@ describe("earlier notation", () => {
     ["string[]", "state\n  a: string[]", "list of text"],
     ["?", "state\n  a?: number", "a: optional number"],
   ])("says what replaces %s", (_name, body, text) => {
-    const [first, ...rest] = diagnose(body).filter(isError);
+    const [first, ...rest] = diagnose(body).filter(isNotUnused);
     expect(rest).toEqual([]);
     expect(first).toMatchObject({ code: "vsp.syntax.earlier" });
     expect(first?.fix?.text).toBe(text);
@@ -269,7 +269,7 @@ describe("repeated lines", () => {
   const header = 'screen "S"\n\nuses "./s.vl"\n\n';
   const codes = (body: string) =>
     parseViewSpec(`${header}${body}\n`)
-      .diagnostics.filter(isError)
+      .diagnostics.filter(isNotUnused)
       .map((diagnostic) => diagnostic.code);
 
   it.each([
@@ -341,7 +341,14 @@ describe("unused names", () => {
   it.each([
     ["an action", "action save", "vsp.action.unused", "save", 5, 8],
     ["a resource", "resource Products", "vsp.resource.unused", "Products", 5, 10],
-    ["a state value", "state\n  goal: number", "vsp.state.unused", "goal", 6, 3],
+    [
+      "a state value",
+      'state\n  used: number\n  goal: number\n\nshow used in "1"',
+      "vsp.state.unused",
+      "goal",
+      7,
+      3,
+    ],
   ])("warns about %s that nothing uses", (_name, body, code, name, line, column) => {
     expect(unusedOf(body)).toEqual([
       { code, severity: "warning", line, column, length: name.length },
@@ -402,23 +409,80 @@ describe("unused names", () => {
     ]);
   });
 
-  it("does not count a position show, which names an element text, as a use", () => {
-    expect(
-      unusedOf('resource Messages\n\nshow "Latest" when "Messages" is not at the end'),
-    ).toEqual([
-      { code: "vsp.resource.unused", severity: "warning", line: 5, column: 10, length: 8 },
+  it.each([
+    [
+      "a position show, which names an element text",
+      'resource Messages\n\nshow "Latest" when "Messages" is not at the end',
+      "vsp.resource.unused",
+      5,
+      10,
+      "Messages",
+    ],
+    [
+      "a do line, for an action",
+      'when "A" is pressed\n  do save the form\n\naction save',
+      "vsp.action.unused",
+      8,
+      8,
+      "save",
+    ],
+    [
+      "a name that is only part of a word",
+      'state\n  cart: number\n\nwhen "A" is pressed\n  do draw a cartoon',
+      "vsp.state.unused",
+      6,
+      3,
+      "cart",
+    ],
+    [
+      "a when label or an open target",
+      'state\n  goal: number\n\nwhen "goal" is pressed\n  open "goal"',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "the sample text of a show",
+      'state\n  goal: number\n  other: text\n\nshow other in "goal"',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "a word in another case",
+      'state\n  goal: number\n\nwhen "A" is pressed\n  do reach the Goal',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+    [
+      "a form field and its label",
+      'state\n  goal: number\n\nform F @save\n  field goal\n    label "goal"\n\naction save',
+      "vsp.state.unused",
+      6,
+      3,
+      "goal",
+    ],
+  ])("does not count %s as a use", (_name, body, code, line, column, name) => {
+    expect(unusedOf(body)).toEqual([
+      { code, severity: "warning", line, column, length: name.length },
     ]);
   });
 
-  it("does not count a do line as a use of an action", () => {
-    expect(unusedOf('when "A" is pressed\n  do save the form\n\naction save')).toEqual([
-      { code: "vsp.action.unused", severity: "warning", line: 8, column: 8, length: 4 },
-    ]);
-  });
-
-  it("does not count a name that is only part of a word", () => {
-    expect(unusedOf('state\n  cart: number\n\nwhen "A" is pressed\n  do draw a cartoon')).toEqual([
-      { code: "vsp.state.unused", severity: "warning", line: 6, column: 3, length: 4 },
-    ]);
+  it.each([
+    ["state value", "state\n  total price: number", "vsp.state.property"],
+    [
+      "resource",
+      'resource My_Data\n\nwhen "A" is pressed\n  invalidate My_Data',
+      "vsp.resource.name",
+    ],
+    ["action", "action Save", "vsp.action.name"],
+  ])("reports only the error of an invalid %s name", (_name, body, code) => {
+    const codes = diagnose(body).map((diagnostic) => diagnostic.code);
+    expect(codes).toContain(code);
+    expect(unusedOf(body)).toEqual([]);
   });
 });
