@@ -365,7 +365,7 @@ Add public project documents:
 
 - `LICENSE`
 - `docs/community/contributing.md` and `docs/ko/community/contributing.md`
-- `docs/community/code-of-conduct.md` and `docs/ko/community/code-of-conduct.md`
+- `.github/CODE_OF_CONDUCT.md` and `docs/ko/community/code-of-conduct.md`
 - `docs/community/security.md` and `docs/ko/community/security.md`
 - `docs/community/support.md` and `docs/ko/community/support.md`
 - `docs/community/governance.md` and `docs/ko/community/governance.md`

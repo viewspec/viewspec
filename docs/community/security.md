@@ -10,9 +10,9 @@ Security fixes target the latest released CalVer version.
 
 ## Reporting a vulnerability
 
-Please do not disclose suspected vulnerabilities publicly before maintainers have had a chance to review them.
+Do not open a public issue for a suspected vulnerability. Use the [private report form](https://github.com/viewspec/viewspec/security/advisories/new); only the maintainers can read it.
 
-If private security advisories are available for the repository, use them. Otherwise, open a minimal public issue that says a security report exists without including exploit details, and maintainers will provide a private follow-up path.
+Include the version, the file or command that shows the problem, and what an attacker could do with it.
 
 ## Scope
 
