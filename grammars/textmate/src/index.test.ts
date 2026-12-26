@@ -54,7 +54,7 @@ describe("TextMate grammars", () => {
     expect(missing.map(({ name }) => name)).toEqual([]);
   });
 
-  it("gives steps their own color and leaves a misspelled one a description", () => {
+  it("gives steps their own color and colors an unknown first word as a comment", () => {
     for (const step of stepNames.filter((name) => name !== "do")) {
       expect(scopesOf(`  ${step} goal`)).toEqual({
         [step]: "support.function.step.viewspec",
@@ -67,6 +67,7 @@ describe("TextMate grammars", () => {
       "message the team",
       "email the receipt",
       '"Saved" appears',
+      "done copying",
     ]) {
       expect(Object.values(scopesOf(`  ${line}`))[0]).toBe("comment.line.description.viewspec");
     }
@@ -79,6 +80,7 @@ describe("TextMate grammars", () => {
     });
     expect(scopesOf('  do mark the row in "Rows"')).toMatchObject({
       do: "support.function.step.viewspec",
+      "mark the row in": "comment.line.description.viewspec",
       '"Rows"': "string.quoted.double.viewspec",
     });
   });

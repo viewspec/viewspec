@@ -453,9 +453,7 @@ describe("completion in a spec", () => {
     expect(await complete(`${start}when "Help" is secondary-pressed or |`)).toEqual([
       "long-pressed",
     ]);
-    const steps = await complete(`${start}when "Help" is pressed\n  |`);
-    expect(steps).toContain("do");
-    expect(steps.filter((label) => label !== "do")).toEqual([
+    expect(await complete(`${start}when "Help" is pressed\n  |`)).toEqual([
       "update",
       "run",
       "persist",
@@ -464,6 +462,7 @@ describe("completion in a spec", () => {
       "open",
       "close",
       "toggle",
+      "do",
     ]);
     const values = `${spec}\nstate\n  goal: number\n\nwhen "Help" is pressed\n  `;
     expect(await complete(`${values}update |`)).toEqual(["goal"]);
@@ -473,7 +472,7 @@ describe("completion in a spec", () => {
   it("writes a do step followed by a place for its words", async () => {
     const items = await client.complete("login.vsp", `${start}when "Help" is pressed\n  |`);
     expect(items.find(({ label }) => label === "do")?.textEdit).toMatchObject({
-      newText: expect.stringMatching(/^do /),
+      newText: "do $1",
     });
   });
 
@@ -679,13 +678,13 @@ describe("code actions", () => {
   });
 
   it.each([
-    ['opne "Terms"', 'open "Terms"'],
-    ["copy the code", "do copy the code"],
-  ])("fixes the unknown step %s", async (line, expected) => {
+    ['opne "Terms"', 'open "Terms"', "Change to open"],
+    ["copy the code", "do copy the code", "Start the line with do"],
+  ])("fixes the unknown step %s", async (line, expected, title) => {
     const text = `${spec}\nwhen "Help" is pressed\n  ${line}\n`;
     const [fix, ...others] = await client.fixes("login.vsp", text, ["quickfix"]);
     expect(others).toEqual([]);
-    expect(fix).toMatchObject({ kind: "quickfix", isPreferred: true });
+    expect(fix).toMatchObject({ title, kind: "quickfix", isPreferred: true });
     const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
     expect(edit && applyEdit(text, edit)).toBe(text.replace(line, expected));
   });
@@ -767,7 +766,7 @@ describe("hover", () => {
 
   it("explains do", async () => {
     const step = `${spec}\nwhen "Help" is pressed\n  d|o copy the code\n`;
-    expect(await hoverText("login.vsp", step)).toContain("```viewspec");
+    expect(await hoverText("login.vsp", step)).toContain("do copy the code");
   });
 
   it("explains elements, attributes, and keywords", async () => {

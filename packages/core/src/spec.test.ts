@@ -7,14 +7,14 @@ function diagnose(body: string): Diagnostic[] {
 
 const codesOf = (body: string) => diagnose(body).map((diagnostic) => diagnostic.code);
 
-/** Lists the swaps of two letters, the dropped letters, and another word, but no step word. */
+/** Lists the swaps of two letters and the dropped letters, but no step word. */
 function misspell(word: string): string[] {
   const at = [...word].map((_, index) => index);
   const swaps = at
     .slice(1)
     .map((i) => word.slice(0, i - 1) + word.charAt(i) + word.charAt(i - 1) + word.slice(i + 1));
   const drops = at.map((i) => word.slice(0, i) + word.slice(i + 1));
-  return [...new Set([...swaps, ...drops, "zebra"])].filter(
+  return [...new Set([...swaps, ...drops])].filter(
     (variant) => variant !== "" && !stepNames.includes(variant),
   );
 }
@@ -117,13 +117,6 @@ describe("ViewSpec vocabulary", () => {
     expect(diagnose(body).find((diagnostic) => diagnostic.fix)?.fix).toMatchObject(fix);
   });
 
-  it.each(["validate the code", "choose the first file", "reopen the tab", "updates the list"])(
-    "accepts words that resemble a step after do: %s",
-    (words) => {
-      expect(diagnose(`when "A" is pressed\n  do ${words}`)).toEqual([]);
-    },
-  );
-
   it.each(["A", '"A" and "B"', '"A","B"', '"A" or "B" or "C"'])(
     "offers no useless fix for the labels %s",
     (labels) => {
@@ -143,25 +136,43 @@ describe("ViewSpec vocabulary", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 
-  it.each(['opne "More"', "zebra crossing", 'oen "More"'])(
-    "reports the unknown first word of %s as an error",
-    (line) => {
-      const diagnostics = diagnose(`when "Help" is pressed\n  ${line}`);
-      expect(diagnostics).toMatchObject([
-        { code: "vsp.step.unknown", line: 6, column: 3, length: line.split(" ")[0]?.length },
-      ]);
-      expect(diagnostics[0]?.severity).toBeUndefined();
-    },
-  );
+  it.each([
+    ['opne "More"', 4, 'Did you mean "open"?'],
+    ["zebra crossing", 5, "start it with do"],
+    ['oen "More"', 3, 'Did you mean "open"?'],
+  ])("reports the unknown first word of %s as an error", (line, length, advice) => {
+    const diagnostics = diagnose(`when "Help" is pressed\n  ${line}`);
+    expect(diagnostics).toMatchObject([
+      {
+        code: "vsp.step.unknown",
+        line: 6,
+        column: 3,
+        length,
+        message: expect.stringContaining(advice),
+      },
+    ]);
+    expect(diagnostics[0]?.severity).toBeUndefined();
+  });
+
+  it("reports a line below an unknown step as well", () => {
+    expect(codesOf('when "A" is pressed\n  copy it\n    close "C"')).toEqual([
+      "vsp.step.unknown",
+      "vsp.child.unexpected",
+    ]);
+  });
+
+  it("reports only the missing quote of an unknown step that is not closed", () => {
+    expect(codesOf('when "A" is pressed\n  opne "Menu')).toEqual(["string.unterminated"]);
+  });
 
   it.each(keywords.map(({ name }) => name))(
-    "reports an error for every misspelling of %s under when and success",
+    "reports an unknown step for every swap and dropped letter of %s under when and success",
     (name) => {
       const accepted = misspell(name).flatMap((variant) =>
         [
           `when "Help" is pressed\n  ${variant} "More"`,
           `action a\n  success\n    ${variant} "More"`,
-        ].filter((body) => diagnose(body).every(({ severity }) => severity === "warning")),
+        ].filter((body) => !codesOf(body).includes("vsp.step.unknown")),
       );
       expect(accepted).toEqual([]);
     },

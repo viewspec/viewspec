@@ -139,20 +139,36 @@ action save
   });
 
   it.each([
-    ["when", 'when "Rows" is pressed\n  do mark the row in "Row"\n', 6],
-    ["success", 'action mark\n  success\n    do mark the row in "Row"\n', 7],
+    ["when", 'when "Rows" is pressed\n  do mark the row in "Row"\n', 6, 22],
+    ["success", 'action mark\n  success\n    do mark the row in "Row"\n', 7, 24],
+    [
+      "when, after a text that exists,",
+      'when "Rows" is pressed\n  do move "Rows" to "Row"\n',
+      6,
+      21,
+    ],
   ])(
     "reports an error for a quoted name in a do line under %s that the layout does not have",
-    (_, body, line) => {
+    (_, body, line, column) => {
       const rows = parseViewLayout('screen "T"\n\nView\n  Text "Rows"\n');
       const spec = parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\n${body}`);
       const diagnostics = validatePair(spec, rows);
       expect(diagnostics).toMatchObject([
-        { code: "vsp.step.unmatchedText", line, fix: { text: '"Rows"' } },
+        { code: "vsp.step.unmatchedText", line, column, fix: { text: '"Rows"' } },
       ]);
       expect(diagnostics[0]?.severity).toBeUndefined();
     },
   );
+
+  it("lets a do line quote the title of an Overlay", () => {
+    const dialog = parseViewLayout('screen "T"\n\nView\n  Overlay "Confirm"\n');
+    const spec = parseViewSpec(
+      'screen "T"\n\nuses "./t.vl"\n\nwhen "Confirm" changes\n  do reread "Confirm"\n',
+    );
+    expect(
+      validatePair(spec, dialog).filter(({ code }) => code === "vsp.step.unmatchedText"),
+    ).toEqual([]);
+  });
 
   it("matches show lines with texts, and repeated items with a Table or a List", () => {
     const list = parseViewLayout(

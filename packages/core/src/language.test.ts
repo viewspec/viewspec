@@ -150,14 +150,6 @@ describe("language definition", () => {
     expect(eventRows.map((row) => row[0])).toEqual(events.map(({ name }) => `\`${name}\``));
   });
 
-  it("lets do be repeated under when and success, followed by free words", () => {
-    expect(keywords.find(({ name }) => name === "do")).toMatchObject({
-      parents: ["when", "success"],
-      repeats: "freely",
-      argument: { type: "words" },
-    });
-  });
-
   it("has the same meanings in the English specs", () => {
     const rows = [...readRows("viewlayout-spec.md"), ...readRows("viewspec-spec.md")];
     const meanings = rows.map((row) => row[row.length === 5 ? 1 : row.length - 1]);
