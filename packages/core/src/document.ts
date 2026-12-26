@@ -13,6 +13,8 @@ export interface Range {
 export interface Fix extends Range {
   title: string;
   text: string;
+  /** Applying the fix deletes line `line` and its line break; `text` is empty. */
+  removesLine?: true;
 }
 
 export interface Diagnostic extends Range {

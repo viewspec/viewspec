@@ -49,7 +49,6 @@ uses "./sign-in.vl"
 form SignInForm @signIn
   field workEmail
     label "Work email"
-    type text
     validation
       email
   field password
@@ -57,7 +56,6 @@ form SignInForm @signIn
     type password
   field keepMeSignedIn
     label "Keep me signed in"
-    type checkbox
 
 when "Cancel" is pressed
   do describe what happens
@@ -74,21 +72,23 @@ action signIn
   });
 
   it.each([
-    ['Input "Name"', "type text"],
-    ['Input "Work email"', "type text\n    validation\n      email"],
-    ['Input "이메일"', "type text\n    validation\n      email"],
-    ['Input "Email code" slots=6', "type text"],
+    ['Input "Name"', ""],
+    ['Input "Work email"', "validation\n      email"],
+    ['Input "이메일"', "validation\n      email"],
+    ['Input "Email code" slots=6', ""],
     ['Input "New password"', "type password"],
-    ['TextArea "Message"', "type textarea"],
-    ['Select "Country"', "type select"],
-    ['Radio "Plan"', "type radio"],
-    ['Checkbox "Terms"', "type checkbox"],
-    ['Switch "Alerts"', "type checkbox"],
-    ['Slider "Volume"', "type number"],
-    ['Calendar "Start"', "type date"],
-  ])("guesses the type of %s", (control, type) => {
+    ['TextArea "Message"', ""],
+    ['Select "Country"', ""],
+    ['Select "Email frequency"', ""],
+    ['Radio "Plan"', ""],
+    ['Checkbox "Terms"', ""],
+    ['Checkbox "Show password"', ""],
+    ['Switch "Alerts"', ""],
+    ['Slider "Volume"', ""],
+    ['Calendar "Start"', ""],
+  ])("writes under the label of %s only what the element does not say", (control, lines) => {
     const text = draft(`  Form\n    ${control}\n    Button "Save"`);
-    expect(text.match(/ {4}type [^]*?(?=\n\n)/)?.[0].trim()).toBe(type);
+    expect(text.match(/^ {4}label .*((?:\n {4,}.*)*)/m)?.[1]?.trim()).toBe(lines);
   });
 
   it("submits with the first button that does not do something else", () => {
@@ -106,16 +106,14 @@ action signIn
     const text = draft(
       '  Form\n    Input "Name"\n    Form\n      Input "Coupon"\n      Button "Apply"\n    Button "Order"',
     );
-    expect(text).toContain(
-      'form SignInForm @order\n  field name\n    label "Name"\n    type text\n\n',
-    );
+    expect(text).toContain('form SignInForm @order\n  field name\n    label "Name"\n\n');
     expect(text).toContain("form SignInForm2 @apply\n  field coupon\n");
     expect(text).not.toContain("when");
   });
 
   it("numbers names when a label has no Latin letters", () => {
     const text = draft('  Form\n    Input "이름"\n    Input "비밀번호"\n    Button "저장"');
-    expect(text).toContain('field field1\n    label "이름"\n    type text');
+    expect(text).toContain('field field1\n    label "이름"\n  field field2\n');
     expect(text).toContain('field field2\n    label "비밀번호"\n    type password');
     expect(text).toContain("form SignInForm @action1");
   });

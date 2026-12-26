@@ -10,7 +10,6 @@ state
 form RetryPaymentForm @retryPayment
   field emailReceipt
     label "Email receipt"
-    type checkbox
 
 when "Use another payment method" is pressed
   transition "Payment Method"

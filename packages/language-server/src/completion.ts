@@ -441,8 +441,7 @@ function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentC
     return `uses "\${1:${escapeSnippet(`./${document.name}.vl`)}}"`;
   }
   if (name === "field") {
-    const types = findKeywords("field").find((keyword) => keyword.name === "type")?.argument;
-    return `field \${1:name}\n  label "$2"\n  type ${choices(3, types?.type === "choice" ? types.values : [])}`;
+    return `field \${1:name}\n  label "$2"`;
   }
   switch (argument.type) {
     case "none":

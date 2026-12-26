@@ -39,7 +39,9 @@ Use camelCase for member/method-level concepts:
 form LoginForm @login
   field email
     label "Email"
-    type text
+  field password
+    label "Password"
+    type password
 ```
 
 `@login` links the form to the action named `login`.
@@ -48,20 +50,15 @@ A field identifier uses camelCase. The quoted label connects the field to the ma
 
 ## Field types
 
-Initial field types:
+Field types:
 
-- `text`
 - `password`
 - `number`
-- `select`
 - `date`
 - `datetime`
-- `checkbox`
-- `radio`
-- `textarea`
 - `file`
 
-These describe the kind of value, not a platform widget class. A `Switch` holds a `checkbox` value and a `Slider` holds a `number`.
+`type` is optional. Without it, the field is text entry, or the element in the `.vl` decides the kind, as for a `Select` or a `Checkbox`. The values describe the kind of value, not a platform widget class.
 
 ## Validation
 
@@ -283,7 +280,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `action` | top level | camelCase name | Steps with a name: for submitting a form, for work that can fail, or for reuse. |
 | `field` | `form` | camelCase name | One value the form collects. |
 | `label` | `field` | double-quoted text | The text of the matching control in the layout document. |
-| `type` | `field` | `text`, `password`, `number`, `select`, `date`, `datetime`, `checkbox`, `radio`, `textarea`, `file` | The kind of value the field holds. |
+| `type` | `field` | `password`, `number`, `date`, `datetime`, `file` | A kind of value that the element in the layout document does not say. |
 | `validation` | `field` | - | Rules the value must meet before the form is submitted. |
 | `required` | `validation` | - | The value cannot be empty. |
 | `email` | `validation` | - | The value must be an email address. |

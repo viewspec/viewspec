@@ -32,6 +32,11 @@ function parsePairedSpec(source: string): ParseResult {
 function applyFix(source: string, fix: Fix): string {
   const breaks = source.match(/\r\n?|\n/g) ?? [];
   const lines = source.split(/\r\n?|\n/);
+  if (fix.removesLine) {
+    lines.splice(fix.line - 1, 1);
+    breaks.splice(fix.line - 1, 1);
+    return lines.map((text, index) => text + (breaks[index] ?? "")).join("");
+  }
   const line = lines[fix.line - 1] ?? "";
   const start = fix.column - 1;
   lines[fix.line - 1] = line.slice(0, start) + fix.text + line.slice(start + fix.length);
@@ -82,7 +87,7 @@ describe("applying a fix resolves the problem", () => {
     ["action reference", 'when "Save" is pressed\n  run sav'],
     ["label of an interaction", 'when "Svae" is pressed\n  run save'],
     ["name case", "resource products"],
-    ["label of a field", 'form F @save\n  field a\n    label "Emial"\n    type text'],
+    ["label of a field", 'form F @save\n  field a\n    label "Emial"'],
     ["target", 'when "Save" is pressed\n  open "Detials"'],
   ])("in a spec: %s", (_name, body) => {
     expect(parsePairedSpec(spec(body)).diagnostics).not.toEqual([]);
@@ -166,8 +171,17 @@ describe("applying a fix resolves the problem", () => {
     ]);
   });
 
+  it.each(["text", "select"])("removes the whole line of the field type %s", (type) => {
+    const before = 'form F @save\n  field a\n    label "Email"';
+    for (const newline of ["\n", "\r\n"]) {
+      const source = spec(`${before}\n    type ${type}`).replaceAll("\n", newline);
+      const fix = parseViewSpec(source).diagnostics.find((item) => item.fix)?.fix;
+      expect(fix && applyFix(source, fix)).toBe(spec(before).replaceAll("\n", newline));
+    }
+  });
+
   it("keeps an account name in a label it closes", () => {
-    const body = 'form F @save\n  field a\n    label "Email @work\n    type text';
+    const body = 'form F @save\n  field a\n    label "Email @work';
     const fix = parseViewSpec(spec(body)).diagnostics.find((item) => item.fix)?.fix;
     expect(fix && applyFix(spec(body), fix)).toBe(spec(body.replace("@work", '@work"')));
   });

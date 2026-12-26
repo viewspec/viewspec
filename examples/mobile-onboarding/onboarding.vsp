@@ -9,13 +9,11 @@ state
 form OnboardingForm @completeOnboarding
   field workspaceName
     label "Workspace name"
-    type text
     validation
       required
       max 80
   field role
     label "Role"
-    type select
     validation
       required
 

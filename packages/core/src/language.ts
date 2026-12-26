@@ -59,6 +59,15 @@ export interface KeywordDefinition {
 const scale = ["none", "sm", "md", "lg"] as const;
 const widths = ["sm", "md", "lg", "full", "anchor"] as const;
 
+/** Values that `type` took before, which the element in the layout document now says. */
+export const earlierFieldTypes: readonly string[] = [
+  "text",
+  "select",
+  "checkbox",
+  "radio",
+  "textarea",
+];
+
 export const attributes: readonly AttributeDefinition[] = [
   {
     name: "start",
@@ -624,7 +633,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["document"],
     repeats: "withOtherName",
     summary: "Groups fields and names the action that submits them.",
-    example: 'form LoginForm @login\n  field email\n    label "Email"\n    type text',
+    example: 'form LoginForm @login\n  field email\n    label "Email"',
     argument: { type: "form" },
   },
   {
@@ -682,7 +691,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["form"],
     repeats: "withOtherName",
     summary: "One value the form collects.",
-    example: 'field email\n  label "Email"\n  type text',
+    example: 'field email\n  label "Email"',
     argument: camelName,
   },
   {
@@ -695,22 +704,11 @@ export const keywords: readonly KeywordDefinition[] = [
   {
     name: "type",
     parents: ["field"],
-    summary: "The kind of value the field holds.",
-    example: "type text",
+    summary: "A kind of value that the element in the layout document does not say.",
+    example: "type password",
     argument: {
       type: "choice",
-      values: [
-        "text",
-        "password",
-        "number",
-        "select",
-        "date",
-        "datetime",
-        "checkbox",
-        "radio",
-        "textarea",
-        "file",
-      ],
+      values: ["password", "number", "date", "datetime", "file"],
     },
   },
   {

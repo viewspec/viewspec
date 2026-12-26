@@ -27,10 +27,8 @@ describe("pairing a spec with its layout", () => {
       diagnose(`form ProfileForm @save
   field name
     label "Name"
-    type text
   field isPublic
     label "Public profile"
-    type checkbox
 
 state
   joined: text
@@ -49,22 +47,22 @@ action save
   });
 
   it("points to a field label without a control and suggests the closest one", () => {
-    expect(
-      diagnose('form F @save\n  field name\n    label "Nmae"\n    type text\n\naction save\n'),
-    ).toMatchObject([
-      {
-        code: "vsp.field.unmatchedLabel",
-        line: 7,
-        column: 11,
-        length: 6,
-        fix: { column: 11, length: 6, text: '"Name"' },
-      },
-    ]);
+    expect(diagnose('form F @save\n  field name\n    label "Nmae"\n\naction save\n')).toMatchObject(
+      [
+        {
+          code: "vsp.field.unmatchedLabel",
+          line: 7,
+          column: 11,
+          length: 6,
+          fix: { column: 11, length: 6, text: '"Name"' },
+        },
+      ],
+    );
   });
 
   it("does not accept plain text as the control of a field", () => {
     expect(
-      diagnose('form F @save\n  field a\n    label "Profile"\n    type text\n\naction save\n').map(
+      diagnose('form F @save\n  field a\n    label "Profile"\n\naction save\n').map(
         (diagnostic) => diagnostic.code,
       ),
     ).toEqual(["vsp.field.unmatchedLabel"]);
@@ -118,7 +116,7 @@ action save
       'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Cancel"\n    Button "Save"\n',
     );
     const spec = parseViewSpec(
-      'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n    type text\n\naction save\n',
+      'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n\naction save\n',
     );
     const [warning, ...rest] = validatePair(spec, form);
     expect(rest).toEqual([]);
@@ -131,7 +129,7 @@ action save
       'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Send" label=hidden\n  Form\n    Input "Code"\n    Button "Apply"\n',
     );
     const spec = parseViewSpec(
-      'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n    type text\n\naction login\n',
+      'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n\naction login\n',
     );
     expect(validatePair(spec, forms).map(({ message }) => message)).toEqual([
       'Nothing says what these buttons and links do: "Apply".',

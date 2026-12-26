@@ -5,7 +5,6 @@ uses "./direction.vl"
 form LoginForm @login
   field email
     label "البريد الإلكتروني"
-    type text
     validation
       required
       email

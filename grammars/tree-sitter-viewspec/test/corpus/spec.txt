@@ -9,7 +9,7 @@ uses "./login.vl"
 form LoginForm @login
   field email
     label "Email"
-    type text
+    type password
     validation
       required
       min 8

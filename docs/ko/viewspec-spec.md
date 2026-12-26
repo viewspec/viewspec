@@ -34,7 +34,9 @@ camelCase:
 form LoginForm @login
   field email
     label "Email"
-    type text
+  field password
+    label "Password"
+    type password
 ```
 
 `@login`은 form이 `login` action과 연결됨을 의미합니다.
@@ -43,20 +45,15 @@ field의 label은 짝이 되는 `.vl`의 컨트롤(`Input`, `TextArea`, `Select`
 
 ## Field type
 
-초기 field type:
+field type:
 
-- `text`
 - `password`
 - `number`
-- `select`
 - `date`
 - `datetime`
-- `checkbox`
-- `radio`
-- `textarea`
 - `file`
 
-type은 값의 종류이지 위젯 이름이 아닙니다. `Switch`는 `checkbox`, `Slider`는 `number` 값을 가집니다.
+`type`은 생략할 수 있습니다. 없으면 field는 텍스트 입력이거나, `Select`나 `Checkbox`처럼 `.vl`의 element가 종류를 정합니다. type은 값의 종류이지 위젯 이름이 아닙니다.
 
 ## Validation
 
@@ -198,7 +195,7 @@ action login
 | `action` | 최상위 | camelCase 이름 | 이름을 붙인 단계 묶음. 폼 제출, 실패할 수 있는 작업, 재사용에 쓴다. |
 | `field` | `form` | camelCase 이름 | 폼이 받는 값 하나. |
 | `label` | `field` | 큰따옴표 텍스트 | 레이아웃 문서에서 짝이 되는 컨트롤의 텍스트. |
-| `type` | `field` | `text`, `password`, `number`, `select`, `date`, `datetime`, `checkbox`, `radio`, `textarea`, `file` | 필드 값의 종류. |
+| `type` | `field` | `password`, `number`, `date`, `datetime`, `file` | 레이아웃 문서의 element가 알려 주지 않는 값의 종류. |
 | `validation` | `field` | - | 제출하기 전에 값이 지켜야 할 규칙. |
 | `required` | `validation` | - | 비워 둘 수 없다. |
 | `email` | `validation` | - | 이메일 주소여야 한다. |

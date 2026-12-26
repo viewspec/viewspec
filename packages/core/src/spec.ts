@@ -25,6 +25,7 @@ import {
   valueTypes,
   type KeywordArgument,
   type KeywordDefinition,
+  earlierFieldTypes,
 } from "./language.js";
 
 const pascalCasePattern = /^[A-Z][A-Za-z0-9]*$/;
@@ -373,7 +374,6 @@ function validateChildren(result: ParseResult, node: SyntaxNode): void {
   }
   if (node.keyword === "field") {
     requireChild(result, node, "label", "field requires a double-quoted label.");
-    requireChild(result, node, "type", "field requires a type, such as: type text.");
   }
 }
 
@@ -502,6 +502,16 @@ function validateArgument(
     column: first.column,
     length: last.column + last.length - first.column,
   };
+  if (name === "type" && earlierFieldTypes.includes(node.args)) {
+    report(
+      result,
+      range,
+      code,
+      `Remove this line: without type, a field is text entry or takes the kind of its element in the .vl. ${message}`,
+      { ...range, title: "Remove this line", text: "", removesLine: true },
+    );
+    return;
+  }
   report(result, range, code, message, suggestArgument(argument, range, node));
 }
 

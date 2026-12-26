@@ -223,7 +223,6 @@ uses "./login.vl"
 form LoginForm @login
   field email
     label "Email"
-    type text
   field password
     label "Password"
     type password
@@ -423,7 +422,9 @@ describe("completion in a spec", () => {
       `${quoted}when "Say \\"hi\\""`,
     );
     const field = `${start}form LoginForm @login\n  field email\n    type `;
-    expect(await client.accept("login.vsp", `${field}te|xt`, "text")).toBe(`${field}text`);
+    expect(await client.accept("login.vsp", `${field}pass|word`, "password")).toBe(
+      `${field}password`,
+    );
     expect(await client.accept("login.vsp", `${start}wh| "Help" is pressed`, "when")).toBe(
       `${start}when "Help" is pressed`,
     );
@@ -548,7 +549,8 @@ describe("completion in a spec", () => {
       "message",
     ]);
     expect(await complete(`${start}|`)).not.toContain("uses");
-    expect(await complete(`${start}form F @a\n  field a\n    type |`)).toContain("password");
+    const types = await complete(`${start}form F @a\n  field a\n    type |`);
+    expect(types.toSorted()).toEqual(["date", "datetime", "file", "number", "password"]);
   });
 });
 
@@ -689,6 +691,15 @@ describe("code actions", () => {
     expect(edit && applyEdit(text, edit)).toBe(text.replace(line, expected));
   });
 
+  it.each(["text", "select"])("removes the line of the field type %s", async (type) => {
+    const text = spec.replace('label "Email"\n', `label "Email"\n    type ${type}\n`);
+    const [fix, ...others] = await client.fixes("login.vsp", text, ["quickfix"]);
+    expect(others).toEqual([]);
+    expect(fix).toMatchObject({ title: "Remove this line", kind: "quickfix", isPreferred: true });
+    const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(spec);
+  });
+
   it("marks a problem that leaves the document valid as a warning", async () => {
     await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
     expect(await client.diagnose("warn.vsp")).toMatchObject([
@@ -819,9 +830,7 @@ describe("an editor without snippets", () => {
     expect(await accept("|", "screen")).toBe('screen "$a}"');
     expect(await accept('screen "A"\n\n|', "uses")).toBe('screen "A"\n\nuses "./$a}.vl"');
     const field = await accept('screen "A"\n\nform F @a\n  |\n\naction a\n', "field");
-    expect(field).toBe(
-      'screen "A"\n\nform F @a\n  field name\n    label ""\n    type text\n\naction a\n',
-    );
+    expect(field).toBe('screen "A"\n\nform F @a\n  field name\n    label ""\n\naction a\n');
     const items = await basic.complete("$a}.vsp", 'screen "A"\n\n|');
     expect(items.every(({ insertTextFormat }) => insertTextFormat === 1)).toBe(true);
     await basic.stop();

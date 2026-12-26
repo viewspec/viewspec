@@ -119,7 +119,7 @@ Examples:
 - Field, state property, action, output, and exception identifiers use camelCase.
 - `form FormName @actionName` links a form to an action.
 - Fields use camelCase identifiers and a quoted `label`.
-- `type text` is used for ordinary textual entry.
+- `type` takes only `password`, `number`, `date`, `datetime`, or `file`; leave it out otherwise.
 - Validation uses nested rules inspired by Zod naming.
 - Use `match`, not `sameAs`.
 - `state` lists the values of the screen; `shared` names values used by several screens. Types are words: `text`, `list of text`, `optional number`.
