@@ -1,0 +1,22 @@
+{
+  "autoClosingPairs": [
+    {
+      "open": "\"",
+      "close": "\""
+    }
+  ],
+  "surroundingPairs": [
+    {
+      "open": "\"",
+      "close": "\""
+    }
+  ],
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*(View|Stack|Grid|Layer|Scroll|Form|Card|List|Section|Tabs|Tab|Table|Row|Overlay|Select|Radio|form|field|validation|state|shared|when|action|input|output|success|exception)(?:\\s.*)?$",
+      "action": {
+        "indent": "indent"
+      }
+    }
+  ]
+}

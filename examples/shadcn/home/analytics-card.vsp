@@ -1,0 +1,5 @@
+screen "Analytics Card"
+
+uses "./analytics-card.vl"
+
+resource Visitors

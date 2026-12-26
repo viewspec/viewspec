@@ -1,0 +1,26 @@
+{
+  "grammars": [
+    {
+      "name": "viewspec",
+      "camelcase": "ViewSpec",
+      "scope": "source.viewspec",
+      "path": ".",
+      "file-types": ["vsp"],
+      "highlights": "queries/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "2026.12.0",
+    "license": "MIT",
+    "description": "ViewSpec grammar for Tree-sitter",
+    "links": { "repository": "https://github.com/viewspec/viewspec" }
+  },
+  "bindings": {
+    "c": false,
+    "go": false,
+    "node": false,
+    "python": false,
+    "rust": false,
+    "swift": false
+  }
+}

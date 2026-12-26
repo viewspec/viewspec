@@ -1,0 +1,195 @@
+<div align="center">
+  <img src="docs/images/logo.png" alt="" width="112">
+  <h1>ViewSpec</h1>
+  <p>Describe a screen in plain text, once, for every platform.<br>People can review it, and AI coding agents can build from it.</p>
+  <p>
+    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=2443ff" alt="npm version"></a>
+    <a href="https://github.com/viewspec/viewspec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/viewspec/viewspec/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
+    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=2443ff" alt="Supported Node.js versions"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2443ff" alt="MIT license"></a>
+  </p>
+  <p><a href="docs/ko/README.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#editors">Editors</a> · <a href="#documentation">Documentation</a></p>
+</div>
+
+Some everyday things take a paragraph to explain to an AI: *"Keep the send button at the bottom right inside the field. The field grows with the text, but only up to six lines, and then it scrolls…"* In ViewSpec it is `pin=bottom-right` and `lines=1-6`.
+
+```vl
+screen "Message Composer"
+
+View
+  Form
+    TextArea "Message" label=hidden placeholder="Ask anything" lines=1-6
+      Button "Add files" label=hidden pin=bottom-left
+        Icon "plus"
+      Button "Send" label=hidden pin=bottom-right
+        Icon "arrow-up"
+```
+
+<img src="docs/images/message-composer.svg" alt="Wireframe of a message field with a button in each lower corner">
+
+A screen has two small files. Neither names a platform, framework, or UI library; you choose those when you build.
+
+| File | Describes | Example |
+| --- | --- | --- |
+| `.vl` (ViewLayout) | what the user sees | `Button "Send" pin=bottom-right` |
+| `.vsp` (ViewSpec) | what the screen does | `when "Send" is pressed` |
+
+## Examples
+
+### A chat that follows new messages
+
+The list stays at the newest message until the user scrolls up. Then a button leads back.
+
+```vl
+screen "Chat"
+
+View
+  Scroll vertical height=md follow=end
+    List "Messages" label=hidden
+      Text "How do I reset it?"
+      Text "Press and hold the button for five seconds."
+      Text "The light blinks now."
+      Text "Good. Let go, and it starts again."
+    Button "Latest messages" pin=bottom
+      Icon "arrow-down"
+```
+
+<img src="docs/images/chat.svg" alt="Wireframe of a chat with a Latest messages button at the bottom">
+
+```vsp
+screen "Chat"
+
+uses "./chat.vl"
+
+resource Messages
+
+show each item in Messages like the samples in "Messages"
+show "Latest messages" when "Messages" is not at the end
+
+when "Messages" is scrolled to the start
+  load earlier messages and keep the message being read in place
+
+when "Latest messages" is pressed
+  scroll to the last message
+```
+
+### A table whose header and first column stay
+
+```vl
+screen "Payments Table"
+
+View
+  Scroll vertical height=sm
+    Scroll horizontal
+      Table "Payments" label=hidden
+        Row header pin=top
+          Text "Customer" pin=left
+          Text "Email"
+          Text "Status"
+          Text "Amount"
+        Row
+          Text "Ken"
+          Text "ken@example.com"
+          Text "Paid"
+          Text "$316.00"
+        Row
+          Text "Abe"
+          Text "abe@example.com"
+          Text "Paid"
+          Text "$242.00"
+        Row
+          Text "Silas"
+          Text "silas@example.com"
+          Text "Failed"
+          Text "$874.00"
+        Row
+          Text "Carmella"
+          Text "carmella@example.com"
+          Text "Paid"
+          Text "$721.00"
+```
+
+<img src="docs/images/payments-table.svg" alt="Wireframe of a payments table that is cut off below the third row">
+
+The thick lines mark what stays in place.
+
+More examples: [ten everyday patterns](examples/patterns/README.md), every [shadcn/ui component](examples/shadcn/README.md), and whole screens such as [login](examples/login) and a [product catalog](examples/ecommerce).
+
+## Quick start
+
+Requires Node.js 22 or later.
+
+```bash
+npm install --global @viewspec/cli
+viewspec init screens/login --template form
+viewspec preview screens/login.vl
+```
+
+`init` writes `login.vl` from a template and a first `login.vsp` for it. `preview` prints a local address that shows the wireframe and updates every time you save.
+
+Before you hand the files to someone, check them:
+
+```bash
+viewspec check "screens/**/*.{vl,vsp}"
+```
+
+`check` points at each mistake, and at names in the `.vsp` that do not exist in the `.vl`.
+
+### Build it with an AI agent
+
+Give your coding agent both files, the guide, and your platform:
+
+```text
+Read https://raw.githubusercontent.com/viewspec/viewspec/main/docs/agents/agent-guide.md
+and then build screens/login.vl and screens/login.vsp with SwiftUI.
+```
+
+The same two files work for a web page, a mobile app, a desktop app, or a terminal. Only the last word of the request changes.
+
+## Editors
+
+Completion with explanations, mistakes while you type, fixes, formatting, and highlighting:
+
+- [VS Code](editors/vscode/README.md)
+- [Neovim](editors/neovim/README.md)
+- [Zed](editors/zed/README.md)
+- [any editor with a language server client](docs/editor-support.md#other-editors)
+
+You do not need to know the grammar to start. An empty `.vl` file offers templates, and an empty `.vsp` file offers a draft made from its layout.
+
+## What ViewSpec is not
+
+It is not a programming language, a UI runtime, a code generator, or a design system. It describes intent. Colors, exact sizes, and components belong to the project that builds the screen.
+
+The `.vl` and `.vsp` files are the source. Wireframes are only drawn from them.
+
+## Documentation
+
+- [ViewLayout](docs/viewlayout-spec.md) and [ViewSpec](docs/viewspec-spec.md): every word of the two languages
+- [Agent guide](docs/agents/agent-guide.md) and [interpretation guide](docs/interpretation-guide.md): how to read the files
+- [Rendering guide](docs/rendering-guide.md): how wireframes are drawn
+- [Decisions](DECISIONS.md): why the languages are the way they are
+- [Changelog](CHANGELOG.md)
+
+## Packages
+
+| Package | Contents |
+| --- | --- |
+| [`@viewspec/cli`](packages/cli/README.md) | the `viewspec` command |
+| [`@viewspec/core`](packages/core/README.md) | parser, checks, and formatter |
+| [`@viewspec/renderer-svg`](packages/renderer-svg/README.md) | wireframes |
+| [`@viewspec/language-server`](packages/language-server/README.md) | help in editors |
+| [`@viewspec/syntax-textmate`](grammars/textmate/README.md) | TextMate grammars |
+
+## Contributing
+
+```bash
+pnpm install
+pnpm run check
+```
+
+Read the [contributing guide](docs/community/contributing.md) and the [AI contribution policy](docs/community/ai-contribution-policy.md) first. To report a vulnerability, follow the [security policy](docs/community/security.md).
+
+Much of the first version was written with Claude Code.
+
+[MIT](LICENSE)

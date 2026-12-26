@@ -1,0 +1,803 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  createProtocolConnection,
+  StreamMessageReader,
+  StreamMessageWriter,
+  type ClientCapabilities,
+  type CodeAction,
+  type CompletionItem,
+  type Diagnostic,
+  type Hover,
+  type InitializeResult,
+  type Position,
+  type ProtocolConnection,
+  type PublishDiagnosticsParams,
+  type TextEdit,
+} from "vscode-languageserver/node";
+
+const cliPath = fileURLToPath(new URL("../dist/index.js", import.meta.url));
+const examples = fileURLToPath(new URL("../../../examples/", import.meta.url));
+
+const editor: ClientCapabilities = {
+  textDocument: { completion: { completionItem: { snippetSupport: true } } },
+  workspace: { workspaceEdit: { resourceOperations: ["create"] } },
+};
+
+/** An editor that has documents open and talks to `viewspec lsp`. */
+class Editor {
+  readonly directory = realpathSync(mkdtempSync(join(tmpdir(), "viewspec-lsp-")));
+  readonly #process: ChildProcess;
+  readonly #connection: ProtocolConnection;
+  readonly #versions = new Map<string, number>();
+  readonly #diagnostics = new Map<string, Diagnostic[]>();
+
+  constructor(args: string[] = []) {
+    const child = spawn(process.execPath, [cliPath, "lsp", ...args], {
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    this.#process = child;
+    this.#connection = createProtocolConnection(
+      new StreamMessageReader(child.stdout),
+      new StreamMessageWriter(child.stdin),
+    );
+    this.#connection.onNotification(
+      "textDocument/publishDiagnostics",
+      ({ uri, diagnostics }: PublishDiagnosticsParams) => {
+        this.#diagnostics.set(uri, diagnostics);
+      },
+    );
+    this.#connection.listen();
+  }
+
+  async start(capabilities: ClientCapabilities): Promise<InitializeResult> {
+    const result = await this.#connection.sendRequest<InitializeResult>("initialize", {
+      processId: process.pid,
+      rootUri: null,
+      capabilities,
+    });
+    await this.#connection.sendNotification("initialized", {});
+    return result;
+  }
+
+  /** Resolves with the registrations of the next `client/registerCapability` request. */
+  nextRegistration(): Promise<unknown> {
+    return new Promise((resolve) => {
+      this.#connection.onRequest(
+        "client/registerCapability",
+        ({ registrations }: { registrations: unknown }) => {
+          resolve(registrations);
+          return null;
+        },
+      );
+    });
+  }
+
+  /** Ends the session the way editors do and returns the exit code of the server. */
+  async stop(): Promise<number | null> {
+    const exit = new Promise<number | null>((resolve) => {
+      this.#process.once("exit", resolve);
+    });
+    await this.#connection.sendRequest("shutdown");
+    await this.#connection.sendNotification("exit");
+    const code = await exit;
+    this.#connection.dispose();
+    rmSync(this.directory, { recursive: true, force: true });
+    return code;
+  }
+
+  uri(path: string): string {
+    return path.includes(":") ? path : pathToFileURL(join(this.directory, path)).href;
+  }
+
+  save(path: string, text: string): void {
+    mkdirSync(dirname(join(this.directory, path)), { recursive: true });
+    writeFileSync(join(this.directory, path), text);
+  }
+
+  async open(path: string, text: string): Promise<void> {
+    const uri = this.uri(path);
+    const version = (this.#versions.get(uri) ?? 0) + 1;
+    this.#versions.set(uri, version);
+    if (version === 1) {
+      const languageId = path.endsWith(".vsp") ? "viewspec" : "viewlayout";
+      await this.#connection.sendNotification("textDocument/didOpen", {
+        textDocument: { uri, languageId, version, text },
+      });
+    } else {
+      await this.#connection.sendNotification("textDocument/didChange", {
+        textDocument: { uri, version },
+        contentChanges: [{ text }],
+      });
+    }
+  }
+
+  async close(path: string): Promise<void> {
+    this.#versions.delete(this.uri(path));
+    await this.#connection.sendNotification("textDocument/didClose", {
+      textDocument: { uri: this.uri(path) },
+    });
+  }
+
+  /** Sends a notification that says files changed on disk. */
+  async reportFileChange(path: string): Promise<void> {
+    await this.#connection.sendNotification("workspace/didChangeWatchedFiles", {
+      changes: [{ uri: this.uri(path), type: 2 }],
+    });
+  }
+
+  /** Asks about a document; the answer comes after the diagnostics of earlier changes. */
+  request<T>(method: string, path: string, params: object = {}): Promise<T> {
+    return this.#connection.sendRequest<T>(`textDocument/${method}`, {
+      textDocument: { uri: this.uri(path) },
+      ...params,
+    });
+  }
+
+  async diagnose(path: string): Promise<Diagnostic[]> {
+    await this.request("hover", path, { position: { line: 0, character: 0 } });
+    return this.#diagnostics.get(this.uri(path)) ?? [];
+  }
+
+  /** Lists the completions at the `|` of the text. */
+  async complete(path: string, marked: string): Promise<CompletionItem[]> {
+    const { text, position } = readCursor(marked);
+    await this.open(path, text);
+    return this.request<CompletionItem[]>("completion", path, { position });
+  }
+
+  async labels(path: string, marked: string): Promise<string[]> {
+    return (await this.complete(path, marked)).map(({ label }) => label);
+  }
+
+  /** Accepts one completion and returns the text, with every tab stop at its first value. */
+  async accept(path: string, marked: string, label: string): Promise<string> {
+    const items = await this.complete(path, marked);
+    const item = items.find((candidate) => candidate.label === label);
+    if (item?.textEdit === undefined || !("range" in item.textEdit)) {
+      throw new Error(`No completion ${label} in ${items.map((other) => other.label).join(", ")}`);
+    }
+    return applyEdit(readCursor(marked).text, item.textEdit);
+  }
+
+  async fixes(path: string, text: string, only?: string[]): Promise<CodeAction[]> {
+    await this.open(path, text);
+    const diagnostics = await this.diagnose(path);
+    return this.request<CodeAction[]>("codeAction", path, {
+      range: {
+        start: { line: 0, character: 0 },
+        end: { line: text.split("\n").length, character: 0 },
+      },
+      context: { diagnostics, ...(only === undefined ? {} : { only }) },
+    });
+  }
+}
+
+function readCursor(marked: string): { text: string; position: Position } {
+  const offset = marked.indexOf("|");
+  const before = marked.slice(0, offset).split("\n");
+  return {
+    text: marked.slice(0, offset) + marked.slice(offset + 1),
+    position: { line: before.length - 1, character: before.at(-1)?.length ?? 0 },
+  };
+}
+
+function applyEdit(text: string, { range, newText }: TextEdit): string {
+  const lines = text.split("\n");
+  const offset = ({ line, character }: Position): number =>
+    lines.slice(0, line).reduce((sum, item) => sum + item.length + 1, 0) + character;
+  return text.slice(0, offset(range.start)) + newText + text.slice(offset(range.end));
+}
+
+const layout = `screen "Login"
+
+View
+  Form
+    Input "Email"
+    Input "Password"
+    Button "Sign in"
+  Link "Create account"
+  Section "Help"
+    Text "Write to us"
+  Overlay "Terms"
+    Text "The terms"
+`;
+
+const spec = `screen "Login"
+
+uses "./login.vl"
+
+form LoginForm @login
+  field email
+    label "Email"
+    type text
+  field password
+    label "Password"
+    type password
+
+resource Sessions
+
+action login
+  input
+    email
+  output
+    accessToken
+  success
+    invalidate Sessions
+`;
+
+let client: Editor;
+
+beforeAll(async () => {
+  client = new Editor();
+  await client.start(editor);
+  client.save("login.vl", layout);
+  client.save("other.vl", layout);
+});
+
+afterAll(async () => {
+  await client.stop();
+});
+
+describe("viewspec lsp", () => {
+  it("ends with its editor and accepts the --stdio option editors add", async () => {
+    const other = new Editor(["--stdio"]);
+    const { capabilities, serverInfo } = await other.start({});
+    expect(serverInfo?.name).toBe("viewspec");
+    expect(capabilities).toMatchObject({
+      completionProvider: { triggerCharacters: [" ", '"', "@", "="] },
+      codeActionProvider: { codeActionKinds: ["quickfix", "refactor"] },
+      hoverProvider: true,
+      documentFormattingProvider: true,
+    });
+    expect(await other.stop()).toBe(0);
+  });
+
+  it("asks the editor to report changed layout files", async () => {
+    const other = new Editor();
+    const registration = other.nextRegistration();
+    await other.start({ workspace: { didChangeWatchedFiles: { dynamicRegistration: true } } });
+    expect(await registration).toMatchObject([
+      {
+        method: "workspace/didChangeWatchedFiles",
+        registerOptions: { watchers: [{ globPattern: "**/*.vl" }] },
+      },
+    ]);
+    await other.stop();
+  });
+
+  it("keeps running when the editor refuses to report changed files", async () => {
+    const other = new Editor();
+    await other.start({ workspace: { didChangeWatchedFiles: { dynamicRegistration: true } } });
+    await other.open("a.vl", 'screen "A"\n\nView\n  Buton "Save"\n');
+    expect(await other.diagnose("a.vl")).toHaveLength(1);
+    expect(await other.stop()).toBe(0);
+  });
+});
+
+describe("completion in a layout", () => {
+  const complete = (marked: string): Promise<string[]> => client.labels("draft.vl", marked);
+  const view = 'screen "A"\n\nView\n';
+
+  it("offers whole documents in an empty file", async () => {
+    expect(await complete("|")).toEqual([
+      "screen: blank",
+      "screen: form",
+      "screen: list",
+      "screen: dialog",
+      "screen",
+      "summary",
+      "View",
+    ]);
+    expect(await client.accept("sign-up.vl", "scr|", "screen: blank")).toContain(
+      'screen "Sign Up"\n\nView\n',
+    );
+  });
+
+  it("offers only the top-level lines that are missing", async () => {
+    expect(await complete('screen "A"\n\n|')).toEqual(["summary", "View"]);
+  });
+
+  it("offers the elements that fit in the parent", async () => {
+    const inView = await complete(`${view}  |`);
+    expect(inView).toContain("Stack");
+    expect(inView).not.toContain("Row");
+    expect(inView).not.toContain("View");
+    expect(await complete(`${view}  Table "People"\n    |`)).toEqual(["Row"]);
+    expect(await complete(`${view}  Divider\n    |`)).toEqual([]);
+  });
+
+  it("follows the indentation of the cursor, not of the line above", async () => {
+    const text = `${view}  Table "People"\n    Row\n      Text "Ada"\n`;
+    expect(await complete(`${text}      |`)).toContain("Badge");
+    expect(await complete(`${text}    |`)).toEqual(["Row"]);
+    expect(await complete(`${text}  |`)).toContain("Stack");
+  });
+
+  it("offers directions, attributes, and values in order", async () => {
+    expect(await complete(`${view}  Stack |`)).toEqual(["column", "row"]);
+    const afterDirection = await complete(`${view}  Stack row |`);
+    expect(afterDirection).toContain("gap=");
+    expect(afterDirection).toContain("center");
+    expect(afterDirection).not.toContain("row");
+    expect(await complete(`${view}  Stack row gap=|`)).toContain("md");
+    expect(await complete(`${view}  Input |`)).toEqual(['"…"']);
+    expect(await complete(`${view}  Input "Email" |`)).toContain("placeholder=");
+    expect(await complete(`${view}  Input "Email" gap=|`)).toEqual([]);
+  });
+
+  it("leaves out attributes that are already there or cannot be combined", async () => {
+    const labels = await complete(`${view}  Stack row center gap=md |`);
+    expect(labels).not.toContain("gap=");
+    expect(labels).not.toContain("center");
+    expect(labels).not.toContain("start");
+    expect(await complete(`${view}  Input "gap= width=" |`)).toContain("width=");
+  });
+
+  it("replaces the whole word and keeps the rest of the line", async () => {
+    const accept = (line: string, label: string): Promise<string> =>
+      client
+        .accept("draft.vl", `${view}  ${line}\n`, label)
+        .then((text) => text.slice(view.length + 2, -1));
+    expect(await accept('Inp|t "Email" width=full', "Input")).toBe('Input "Email" width=full');
+    expect(await accept("St|ck row", "Stack")).toBe("Stack row");
+    expect(await accept("Stack row gap=|md center", "lg")).toBe("Stack row gap=lg center");
+    expect(await accept('Input "Email" wi|th=full', "width=")).toBe('Input "Email" width=full');
+  });
+
+  it("offers nothing that would repeat or misplace what follows", async () => {
+    expect(await complete(`${view}  Stack row | gap=md`)).not.toContain("gap=");
+    expect(await complete(`${view}  Stack | row`)).toEqual([]);
+    expect(await complete(`${view}  Input | "Email"`)).toEqual([]);
+    expect(await complete(`${view}  Input "Email"|`)).toEqual([]);
+    expect(await complete(`${view}  Text "C:\\\\" |`)).toContain("size=");
+  });
+
+  it("stays silent inside visible text", async () => {
+    expect(await complete(`${view}  Text "Welcome |"`)).toEqual([]);
+    expect(await complete(`${view}  Text "Say \\"hi\\" |"`)).toEqual([]);
+  });
+
+  it("explains every suggestion", async () => {
+    const items = await client.complete("draft.vl", `${view}  |`);
+    expect(items.filter(({ documentation }) => documentation === undefined)).toEqual([]);
+  });
+
+  it("replaces the word before the cursor and marks what to fill in", async () => {
+    expect(await client.accept("draft.vl", `${view}  Inp|`, "Input")).toBe(`${view}  Input "$1"`);
+    expect(await client.accept("draft.vl", `${view}  Stack row ga|`, "gap=")).toBe(
+      `${view}  Stack row gap=\${1|none,sm,md,lg|}`,
+    );
+  });
+});
+
+describe("completion in a spec", () => {
+  const complete = (marked: string): Promise<string[]> => client.labels("login.vsp", marked);
+  const start = 'screen "Login"\n\nuses "./login.vl"\n\n';
+
+  it("offers a draft for the layout with the same name in an empty file", async () => {
+    expect((await complete("|"))[0]).toBe("screen: draft from login.vl");
+    const draft = await client.accept("login.vsp", "|", "screen: draft from login.vl");
+    await client.open("login.vsp", draft);
+    expect(await client.diagnose("login.vsp")).toEqual([]);
+    expect(draft).toContain("form LoginForm @signIn");
+    expect(await client.labels("nothing.vsp", "|")).not.toContain("screen: draft from nothing.vl");
+  });
+
+  it("offers the layout files next to it", async () => {
+    expect(await complete('screen "Login"\n\nuses "|"')).toEqual(["./login.vl", "./other.vl"]);
+    expect(await complete('screen "Login"\n\nuses |')).toEqual(['"./login.vl"', '"./other.vl"']);
+  });
+
+  it("offers the labels of the layout where a label belongs", async () => {
+    const form = `${start}form LoginForm @login\n  field email\n    label `;
+    expect(await complete(`${form}"|"`)).toEqual(["Email", "Password"]);
+    expect(await complete(`${form}|`)).toEqual(['"Email"', '"Password"']);
+    expect(await client.accept("login.vsp", `${form}"Em|ial"`, "Email")).toBe(`${form}"Email"`);
+    const labels = await complete(`${start}when "|"`);
+    expect(labels).toEqual(expect.arrayContaining(["Sign in", "Create account", "Help"]));
+    expect(await complete(`${start}when Link "|"`)).toEqual(["Create account"]);
+    const step = `${start}when "Help" is pressed\n  `;
+    expect(await complete(`${step}open "|"`)).toEqual(["Help", "Terms"]);
+    expect(await complete(`${step}move to "|"`)).toContain("Write to us");
+  });
+
+  it("replaces the whole word or string and keeps the rest of the line", async () => {
+    client.save("quoted.vl", 'screen "A"\n\nView\n  Button "Say \\"hi\\""\n');
+    const quoted = 'screen "A"\n\nuses "./quoted.vl"\n\n';
+    expect(await client.accept("quoted.vsp", `${quoted}when "Say \\"h|"`, 'Say "hi"')).toBe(
+      `${quoted}when "Say \\"hi\\""`,
+    );
+    const field = `${start}form LoginForm @login\n  field email\n    type `;
+    expect(await client.accept("login.vsp", `${field}te|xt`, "text")).toBe(`${field}text`);
+    expect(await client.accept("login.vsp", `${start}wh| "Help" is pressed`, "when")).toBe(
+      `${start}when "Help" is pressed`,
+    );
+    const elementsOnly = await complete(`${start}when | "Help" is pressed`);
+    expect(elementsOnly).toContain("Section");
+    expect(elementsOnly).not.toContain('"Help"');
+    expect(await complete(`${spec}\nwhen "Help"|`)).toEqual([]);
+    expect(await complete(`${spec}\nwhen "Help" | is pressed`)).toEqual([]);
+  });
+
+  it("offers one action for a form", async () => {
+    expect(await complete(`${spec}\nform OtherForm |`)).toEqual(["@login"]);
+    expect(await complete(`${spec}\nform OtherForm @l|`)).toEqual(["@login"]);
+    expect(await complete(`${spec}\nform OtherForm @login |`)).toEqual([]);
+  });
+
+  it("leads through a when line and its steps", async () => {
+    const interactions = await complete(`${start}when "Help" |`);
+    expect(interactions).toContain("is pressed");
+    expect(interactions).toContain("changes");
+    expect(await complete(`${start}when "Help" is |`)).toContain("pressed");
+    expect(await complete(`${start}when "Help" or |`)).toContain('"Sign in"');
+    expect(await complete(`${start}when "Help" is pointed at or |`)).toEqual([
+      "pressed",
+      "focused",
+    ]);
+    expect(await complete(`${start}when "Help" is secondary-pressed or |`)).toEqual([
+      "long-pressed",
+    ]);
+    expect(await complete(`${start}when "Help" is pressed\n  |`)).toEqual([
+      "update",
+      "run",
+      "persist",
+      "invalidate",
+      "transition",
+      "open",
+      "close",
+      "toggle",
+    ]);
+    const values = `${spec}\nstate\n  goal: number\n\nwhen "Help" is pressed\n  `;
+    expect(await complete(`${values}update |`)).toEqual(["goal"]);
+    expect(await complete(`${values}run |`)).toEqual(["login"]);
+  });
+
+  it("leads through a show line and a type", async () => {
+    const text = `${spec}\nstate\n  goal: number\n\nshow `;
+    expect(await complete(`${text}|`)).toEqual(
+      expect.arrayContaining(["goal", "Sessions", "each item in", '"Write to us"']),
+    );
+    expect(await complete(`${text}goal |`)).toEqual(["in"]);
+    expect(await complete(`${text}goal in |`)).toContain('"Write to us"');
+    expect(await complete(`${text}"Write to us" |`)).toEqual(["when"]);
+    expect(await complete(`${text}"Write to us" when Sessions |`)).toContain("is empty");
+    expect(await complete(`${text}"Write to us" when Sessions is n|`)).toEqual([
+      "empty",
+      "not empty",
+      "true",
+      "false",
+    ]);
+    expect(await complete(`${text}"Write to us" when |`)).toEqual(
+      expect.arrayContaining(["goal", '"Write to us"']),
+    );
+    expect(await complete(`${text}"Write to us" when "Write to us" |`)).toEqual([
+      "is at the end",
+      "is not at the end",
+      "is at the start",
+      "is not at the start",
+    ]);
+    expect(await complete(`${text}"Write to us" when "Write to us" is not |`)).toEqual([
+      "at the end",
+      "at the start",
+    ]);
+    expect(await complete(`${text}each item in |`)).toEqual(["goal", "Sessions"]);
+    expect(await complete(`${text}each item in Sessions |`)).toEqual(["like the samples in"]);
+    expect(await complete(`${spec}\nstate\n  goal: |`)).toEqual([
+      "text",
+      "number",
+      "boolean",
+      "date",
+      "optional",
+      "list of",
+      "Sessions",
+    ]);
+    expect(await complete(`${spec}\nstate\n  goal: list of |`)).toEqual([
+      "text",
+      "number",
+      "boolean",
+      "date",
+      "Sessions",
+    ]);
+  });
+
+  it("offers names that the document declares", async () => {
+    expect(await complete(`${spec}\nform OtherForm @|`)).toEqual(["@login"]);
+    expect(await complete(`${spec}    invalidate |`)).toEqual(["Sessions"]);
+    expect(await complete(`${spec}    persist |`)).toEqual(["accessToken"]);
+    expect(await complete(spec.replace("    email\n", "    |\n"))).toEqual(["email", "password"]);
+    expect(
+      await complete(
+        spec.replace("    type password\n", "    type password\n    validation\n      match |\n"),
+      ),
+    ).toEqual(["email"]);
+  });
+
+  it("offers the keywords that fit in the parent", async () => {
+    expect(await complete(`${start}form LoginForm @login\n  |`)).toEqual(["field"]);
+    expect(await complete(`${start}action a\n  |`)).toEqual([
+      "input",
+      "output",
+      "success",
+      "exception",
+    ]);
+    expect(await complete(`${start}action a\n  exception\n    network\n      |`)).toEqual([
+      "message",
+    ]);
+    expect(await complete(`${start}|`)).not.toContain("uses");
+    expect(await complete(`${start}form F @a\n  field a\n    type |`)).toContain("password");
+  });
+});
+
+describe("completion while writing the examples", () => {
+  const files = readdirSync(examples, { recursive: true, encoding: "utf8" }).filter((file) =>
+    /\.(?:vl|vsp)$/.test(file),
+  );
+
+  beforeAll(() => {
+    for (const file of files) {
+      client.save(`examples/${file}`, readFileSync(join(examples, file), "utf8"));
+    }
+  });
+
+  it("offers the first word of every line", async () => {
+    const missing: string[] = [];
+    const namesOnly =
+      /^(?:[a-z]\w*: |[a-z]\w*$|(?:apply|ask|copy|download|empty|let|load|mark|move|scroll|send) )/;
+    for (const file of files) {
+      const lines = readFileSync(join(examples, file), "utf8").split("\n");
+      for (const [index, line] of lines.entries()) {
+        const [word = ""] = line.trim().split(" ");
+        const isName = file.endsWith(".vsp") && namesOnly.test(line.trim());
+        if (word === "" || isName) {
+          continue;
+        }
+        const indent = line.slice(0, line.search(/\S/));
+        const marked = [...lines.slice(0, index), `${indent}\u0000`].join("\n");
+        const labels = await client.labels(
+          `examples/${file}`,
+          marked.replaceAll("|", "/").replace("\u0000", "|"),
+        );
+        if (!labels.includes(word)) {
+          missing.push(`${file}:${index + 1} ${word}`);
+        }
+      }
+      await client.close(`examples/${file}`);
+    }
+    expect(missing).toEqual([]);
+  }, 30_000);
+
+  it("reports no problems in them", async () => {
+    const reported: string[] = [];
+    for (const file of files) {
+      await client.open(`examples/${file}`, readFileSync(join(examples, file), "utf8"));
+      const diagnostics = await client.diagnose(`examples/${file}`);
+      const errors = diagnostics.filter(({ severity }) => severity === 1);
+      reported.push(...errors.map(({ message }) => `${file}: ${message}`));
+      await client.close(`examples/${file}`);
+    }
+    expect(reported).toEqual([]);
+  }, 30_000);
+});
+
+describe("diagnostics", () => {
+  it("marks the exact place of a mistake", async () => {
+    await client.open("wrong.vl", 'screen "A"\n\nView\n  Buton "Save"\n');
+    expect(await client.diagnose("wrong.vl")).toMatchObject([
+      {
+        range: { start: { line: 3, character: 2 }, end: { line: 3, character: 7 } },
+        severity: 1,
+        code: "vl.keyword.unknown",
+        source: "viewspec",
+      },
+    ]);
+    await client.close("wrong.vl");
+  });
+
+  it("checks a spec again when its layout changes in the editor or on disk", async () => {
+    client.save("pair.vl", layout);
+    await client.open(
+      "pair.vsp",
+      'screen "Login"\n\nuses "./pair.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n',
+    );
+    expect(await client.diagnose("pair.vsp")).toEqual([]);
+
+    await client.open("pair.vl", layout.replace("Help", "Support"));
+    expect(await client.diagnose("pair.vsp")).toHaveLength(1);
+
+    await client.close("pair.vl");
+    expect(await client.diagnose("pair.vsp")).toEqual([]);
+
+    client.save("pair.vl", layout.replace("Help", "Support"));
+    await client.reportFileChange("pair.vl");
+    expect(await client.diagnose("pair.vsp")).toHaveLength(1);
+  });
+
+  it("reports a layout that does not exist, but not in an unsaved document", async () => {
+    const text = 'screen "A"\n\nuses "./missing.vl"\n';
+    await client.open("missing.vsp", text);
+    expect(await client.diagnose("missing.vsp")).toHaveLength(1);
+    await client.open("untitled:Untitled-1.vsp", text);
+    expect(await client.diagnose("untitled:Untitled-1.vsp")).toEqual([]);
+  });
+
+  it("reads an open layout through a link and ignores what is not a file", async () => {
+    client.save("real/linked.vl", layout);
+    symlinkSync(join(client.directory, "real"), join(client.directory, "link"));
+    await client.open("real/linked.vl", layout.replace("Help", "Support"));
+    const text =
+      'screen "A"\n\nuses "./link/linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
+    await client.open("linked.vsp", text);
+    expect(await client.diagnose("linked.vsp")).toHaveLength(1);
+
+    client.save("folder/folder.vl/inner.txt", "");
+    await client.open("folder/a.vsp", 'screen "A"\n\nuses "./folder.vl"\n');
+    expect(await client.diagnose("folder/a.vsp")).toHaveLength(1);
+    expect(await client.labels("folder/a.vsp", 'screen "A"\n\nuses "|"')).toEqual([]);
+  });
+
+  it("clears the problems of a closed document", async () => {
+    await client.open("closed.vl", "nothing");
+    expect(await client.diagnose("closed.vl")).not.toEqual([]);
+    await client.close("closed.vl");
+    expect(await client.diagnose("closed.vl")).toEqual([]);
+  });
+});
+
+describe("code actions", () => {
+  it("fixes a mistake and names the result", async () => {
+    const text = 'screen "A"\n\nView\n  Buton "Save"\n';
+    const [fix, ...others] = await client.fixes("fix.vl", text, ["quickfix"]);
+    expect(others).toEqual([]);
+    expect(fix).toMatchObject({ title: "Change to Button", kind: "quickfix", isPreferred: true });
+    const [edit] = fix?.edit?.changes?.[client.uri("fix.vl")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(text.replace("Buton", "Button"));
+  });
+
+  it("marks a problem that leaves the document valid as a warning", async () => {
+    await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
+    expect(await client.diagnose("warn.vsp")).toMatchObject([
+      { severity: 2, code: "vsp.button.unused" },
+    ]);
+  });
+
+  it("fixes a label that does not match the layout", async () => {
+    const text = spec.replace('label "Email"', 'label "Emial"');
+    const [fix] = await client.fixes("login.vsp", text, ["quickfix"]);
+    const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(spec);
+  });
+
+  describe("at a position", () => {
+    const at = async (text: string, start: Position, end = start): Promise<CodeAction[]> => {
+      await client.open("fix.vl", `screen "A"\n\nView\n${text}\n`);
+      return client.request("codeAction", "fix.vl", {
+        range: { start, end },
+        context: { diagnostics: [] },
+      });
+    };
+
+    it("offers a fix anywhere on its line", async () => {
+      const text = '  Buton "Save"\n  Text "B"';
+      expect(await at(text, { line: 3, character: 0 })).toHaveLength(1);
+      expect(await at(text, { line: 4, character: 0 })).toEqual([]);
+    });
+
+    it("prefers the fix under the cursor", async () => {
+      const actions = await at("  Stack colum gpa=md", { line: 3, character: 15 });
+      expect(actions.map(({ title, isPreferred }) => [title, isPreferred])).toEqual([
+        ["Change to gap", true],
+        ["Change to column", false],
+      ]);
+    });
+
+    it("leaves out the line after a selected line", async () => {
+      const text = '  Text "B"\n  Buton "Save"';
+      expect(await at(text, { line: 3, character: 0 }, { line: 4, character: 0 })).toEqual([]);
+    });
+  });
+
+  it("creates a spec for a layout that has none", async () => {
+    const [action] = await client.fixes("other.vl", layout, ["refactor"]);
+    expect(action?.title).toBe("Create other.vsp from this layout");
+    const [create, write] = action?.edit?.documentChanges ?? [];
+    expect(create).toMatchObject({ kind: "create", uri: client.uri("other.vsp") });
+    const draft = write !== undefined && "edits" in write ? write.edits[0] : undefined;
+    expect(draft).toMatchObject({ newText: expect.stringContaining('uses "./other.vl"') });
+  });
+
+  it("does not offer a spec that exists, that has a broken layout, or that cannot be created", async () => {
+    client.save("done.vsp", spec);
+    expect(await client.fixes("done.vl", layout, ["refactor"])).toEqual([]);
+    expect(await client.fixes("broken.vl", 'screen "A"\n', ["refactor"])).toEqual([]);
+    await client.open("unsaved.vsp", spec);
+    expect(await client.fixes("unsaved.vl", layout, ["refactor"])).toEqual([]);
+    const basic = new Editor();
+    await basic.start({});
+    expect(await basic.fixes("other.vl", layout)).toEqual([]);
+    await basic.stop();
+  });
+});
+
+describe("hover", () => {
+  const hoverText = async (path: string, marked: string): Promise<string | undefined> => {
+    const { text, position } = readCursor(marked);
+    await client.open(path, text);
+    const result = await client.request<Hover | null>("hover", path, { position });
+    return result === null || !("value" in Object(result.contents))
+      ? undefined
+      : (result.contents as { value: string }).value;
+  };
+
+  it("explains elements, attributes, and keywords", async () => {
+    const line = (marked: string): Promise<string | undefined> =>
+      hoverText("hover.vl", `screen "A"\n\nView\n  ${marked}\n`);
+    expect(await line('Inp|ut "Email" width=full')).toContain("```viewlayout");
+    expect(await line('Input "Email" wid|th=full')).toBeTruthy();
+    expect(await line('Input "Em|ail" width=full')).toBeUndefined();
+    expect(await hoverText("login.vsp", spec.replace("form L", "fo|rm L"))).toContain(
+      "```viewspec",
+    );
+    expect(await hoverText("login.vsp", spec.replace("invalidate", "invali|date"))).toBeTruthy();
+    expect(await hoverText("login.vsp", spec.replace("accessToken", "access|Token"))).toBe(
+      undefined,
+    );
+    const named = "action send\n  input\n    mess|age\n";
+    expect(await hoverText("message.vsp", named)).toBeUndefined();
+    const failed = 'action send\n  exception\n    network\n      mess|age "Try again"\n';
+    expect(await hoverText("message.vsp", failed)).toContain("```viewspec");
+  });
+});
+
+describe("formatting", () => {
+  const format = async (path: string, text: string): Promise<string> => {
+    await client.open(path, text);
+    const edits = await client.request<TextEdit[]>("formatting", path, {
+      options: { tabSize: 2, insertSpaces: true },
+    });
+    return edits.reduce(applyEdit, text);
+  };
+
+  it.each(["\n", "\r\n"])("formats a document with %j line ends", async (newline) => {
+    const text = ['screen "A"', "View", '  Text "B"  ', "", ""].join(newline);
+    expect(await format("format.vl", text)).toBe('screen "A"\n\nView\n  Text "B"\n');
+  });
+
+  it("changes nothing in a formatted document or one with wrong indentation", async () => {
+    expect(await format("login.vsp", spec)).toBe(spec);
+    const broken = 'screen "A"\nView\n   Text "B"\n';
+    expect(await format("format.vl", broken)).toBe(broken);
+  });
+});
+
+describe("an editor without snippets", () => {
+  it("receives plain text with the indentation of the line", async () => {
+    const basic = new Editor();
+    await basic.start({});
+    const accept = (marked: string, label: string): Promise<string> =>
+      basic.accept("$a}.vsp", marked, label);
+    expect(await accept("|", "screen")).toBe('screen "$a}"');
+    expect(await accept('screen "A"\n\n|', "uses")).toBe('screen "A"\n\nuses "./$a}.vl"');
+    const field = await accept('screen "A"\n\nform F @a\n  |\n\naction a\n', "field");
+    expect(field).toBe(
+      'screen "A"\n\nform F @a\n  field name\n    label ""\n    type text\n\naction a\n',
+    );
+    const items = await basic.complete("$a}.vsp", 'screen "A"\n\n|');
+    expect(items.every(({ insertTextFormat }) => insertTextFormat === 1)).toBe(true);
+    await basic.stop();
+  });
+});

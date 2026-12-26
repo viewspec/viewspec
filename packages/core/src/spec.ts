@@ -1,0 +1,681 @@
+import {
+  keywordRange,
+  parseIndentedDocument,
+  readText,
+  replaceWith,
+  report,
+  reportDuplicates,
+  reportMissingText,
+  reportUnterminated,
+  reportWarning,
+  requireTopLevelText,
+  suggest,
+  unquote,
+  walkNodes,
+  type Fix,
+  type ParseResult,
+  type Range,
+  type SyntaxNode,
+  type Token,
+} from "./document.js";
+import {
+  events,
+  findKeywords,
+  interactiveElements,
+  stepNames,
+  valueTypes,
+  type KeywordArgument,
+  type KeywordDefinition,
+} from "./language.js";
+
+const pascalCasePattern = /^[A-Z][A-Za-z0-9]*$/;
+const camelCasePattern = /^[a-z][A-Za-z0-9]*$/;
+const annotationPattern = /^@[a-z][A-Za-z0-9]*$/;
+const numberPattern = /^-?\d+(\.\d+)?$/;
+const countPattern = /^\d+$/;
+const propertyPattern =
+  /^([a-z][A-Za-z0-9]*):\s+((?:optional\s+)?(?:list\s+of\s+)?)([A-Za-z][A-Za-z0-9]*)$/;
+const earlierPropertyPattern = /^([a-z][A-Za-z0-9]*)(\??):\s*([A-Za-z][A-Za-z0-9]*)(\[\])?$/;
+const earlierTypes: Readonly<Record<string, string>> = { string: "text", Date: "date" };
+const interactionPattern = /(?<!\s)\s+(?:is\s\S.*|changes|comes\s.*)$/;
+/** Also matches an unclosed string, so that reading a long one stays fast. */
+const stringPattern = /"(?:[^"\\]|\\.)*(?:"|\\?$)/g;
+/** Matches what programming languages read differently, such as `\d`, `\p{L}`, and `(?<name>`. */
+const unportablePattern = /\\[A-Za-z0-9]|\(\?(?!:)/;
+
+const childCodes: Readonly<Record<string, string>> = {
+  document: "vsp.keyword.topLevel",
+  form: "vsp.form.child",
+  field: "vsp.field.child",
+  validation: "vsp.validation.rule",
+  action: "vsp.action.child",
+  exceptionCase: "vsp.exception.child",
+};
+
+const argumentCodes: Readonly<Record<string, string>> = {
+  screen: "string.quoted",
+  uses: "string.quoted",
+  form: "vsp.form.syntax",
+  show: "vsp.show.syntax",
+  when: "vsp.when.syntax",
+  shared: "vsp.state.name",
+  resource: "vsp.resource.name",
+  action: "vsp.action.name",
+  field: "vsp.field.name",
+  label: "vsp.field.label",
+  type: "vsp.field.type",
+  message: "vsp.exception.message",
+};
+
+const absolutePathPattern = /^(?:[\\/]|[A-Za-z]:)/;
+
+export function parseViewSpec(source: string): ParseResult {
+  const result = parseIndentedDocument(source, "vsp");
+  requireTopLevelText(result, "screen");
+  requireTopLevelText(result, "uses");
+  validateStatements(result, result.nodes, "document");
+  validateReferences(result);
+  validateMatchReferences(result);
+  rejectAbsoluteLayout(result);
+  return result;
+}
+
+/** Drops the path as well, so that no tool follows it to another computer. */
+function rejectAbsoluteLayout(result: ParseResult): void {
+  const token = result.nodes.find((node) => node.keyword === "uses")?.tokens[0];
+  if (token !== undefined && absolutePathPattern.test(result.uses ?? "")) {
+    delete result.uses;
+    report(
+      result,
+      token,
+      "vsp.uses.absolute",
+      'uses must be a path from this file, such as "./login.vl".',
+    );
+  }
+}
+
+export interface WhenParts {
+  /** The element name before the labels; absent when the line applies to any element. */
+  element?: Token;
+  labels: Token[];
+  /** The words after the last label, such as `is pressed`. */
+  event?: Token;
+  /** Whether the labels are separated as in `"A", "B", or "C"`. */
+  isList: boolean;
+}
+
+/** Splits a `when` line into its optional element, its labels, and its interaction. */
+export function readWhen(node: SyntaxNode): WhenParts {
+  const labels = readStrings(node);
+  const first = node.tokens[0];
+  const hasElement = first !== undefined && /^[A-Za-z]/.test(first.text) && labels.length > 0;
+  const lastEnd = endOf(labels.at(-1) ?? keywordRange(node));
+  const event = sliceLine(node, lastEnd, node.column + node.length);
+  const separators = labels
+    .slice(1)
+    .map((label, index) => textBetween(node, endOf(labels[index] ?? label), label.column));
+  const start = hasElement ? endOf(first) : endOf(keywordRange(node));
+  return {
+    ...(hasElement ? { element: first } : {}),
+    labels,
+    ...(event === undefined ? {} : { event }),
+    isList:
+      textBetween(node, start, labels[0]?.column ?? start).trim() === "" &&
+      separators.every((separator, index) =>
+        index === separators.length - 1 ? /^(?:,? or) $/.test(separator) : separator === ", ",
+      ),
+  };
+}
+
+export interface ShowParts {
+  /**
+   * Whether the line repeats samples, shows a value, or says when a text is
+   * visible: by a value, or by how far a region is scrolled.
+   */
+  form: "each" | "value" | "condition" | "position";
+  /** The value; for `position`, the text of an element in the region. */
+  name: Token;
+  text: Token;
+}
+
+/** Splits a `show` line into the value and the text it connects. */
+export function readShow(node: SyntaxNode): ShowParts | undefined {
+  const [text, region, ...others] = readStrings(node);
+  if (text === undefined || others.length > 0) {
+    return undefined;
+  }
+  if (region !== undefined) {
+    const between = textBetween(node, endOf(text), region.column);
+    const before = textBetween(node, node.column, text.column);
+    const after = textBetween(node, endOf(region), node.column + node.length);
+    return before === "show " &&
+      between === " when " &&
+      /^ is (?:not )?at the (?:start|end)$/.test(after)
+      ? { form: "position", name: region, text }
+      : undefined;
+  }
+  const pattern = `${textBetween(node, node.column, text.column)}""${textBetween(node, endOf(text), node.column + node.length)}`;
+  const form = (
+    [
+      ["each", /^show each item in (\S+) like the samples in ""$/],
+      ["value", /^show (\S+) in ""$/],
+      ["condition", /^show "" when (\S+) is (?:(?:not )?empty|true|false)$/],
+    ] as const
+  ).find(([, item]) => item.test(pattern));
+  const word = form === undefined ? undefined : pattern.match(form[1])?.[1];
+  const name = node.tokens.findLast((token) => token.text === word);
+  return form === undefined || name === undefined ? undefined : { form: form[0], name, text };
+}
+
+/** Finds every complete string on a line, also when other characters touch it. */
+export function readStrings(node: SyntaxNode): Token[] {
+  return [...node.text.matchAll(stringPattern)].flatMap((match) => {
+    const quoted = unquote(match[0]);
+    return quoted === undefined
+      ? []
+      : {
+          line: node.line,
+          column: node.column + match.index,
+          length: match[0].length,
+          text: match[0],
+          quoted,
+        };
+  });
+}
+
+function endOf({ column, length }: Range): number {
+  return column + length;
+}
+
+function textBetween(node: SyntaxNode, start: number, end: number): string {
+  return node.text.slice(start - node.column, end - node.column);
+}
+
+function sliceLine(node: SyntaxNode, start: number, end: number): Token | undefined {
+  const slice = textBetween(node, start, end);
+  const text = slice.trim();
+  return text === ""
+    ? undefined
+    : { line: node.line, column: start + slice.indexOf(text), length: text.length, text };
+}
+
+/** Lists the names of the values that `state` and `shared` declare. */
+export function listValues(result: ParseResult): string[] {
+  return result.nodes
+    .filter((node) => node.keyword === "state" || node.keyword === "shared")
+    .flatMap((node) => node.children.flatMap((child) => readPropertyName(child) ?? []));
+}
+
+/** Lists the names declared with a top-level keyword, such as every `action`. */
+export function listDeclarations(result: ParseResult, keyword: string): string[] {
+  return result.nodes.flatMap((node) => {
+    const name = node.keyword === keyword ? node.tokens[0]?.text : undefined;
+    return name === undefined ? [] : [name];
+  });
+}
+
+function validateStatements(
+  result: ParseResult,
+  nodes: readonly SyntaxNode[],
+  parent: string,
+): void {
+  const candidates = findKeywords(parent);
+  for (const node of nodes) {
+    validateStatement(result, node, parent);
+  }
+  reportDuplicates(result, nodes, (node) => {
+    const keyword = candidates.find((item) => item.name === node.keyword);
+    if (keyword === undefined || keyword.repeats === "freely") {
+      return undefined;
+    }
+    return keyword.repeats === "withOtherName"
+      ? `${node.keyword} ${node.args.split(/\s@/)[0]?.trimEnd()}`
+      : node.keyword;
+  });
+}
+
+function validateStatement(result: ParseResult, node: SyntaxNode, parent: string): void {
+  const candidates = findKeywords(parent);
+  const keyword = candidates.find((item) => item.name === node.keyword);
+  if (keyword === undefined && parent === "document" && reportEarlier(result, node)) {
+    return;
+  }
+  if (keyword === undefined && (parent === "when" || parent === "success")) {
+    validateDescription(result, node, candidates);
+    return;
+  }
+  if (keyword === undefined) {
+    const names = candidates.map((item) => item.name);
+    report(
+      result,
+      keywordRange(node),
+      childCodes[parent] ?? "vsp.child.unexpected",
+      `Unexpected "${node.keyword}". Use one of: ${names.join(", ")}.`,
+      suggest(keywordRange(node), node.keyword, names),
+    );
+    return;
+  }
+
+  const nextArgument = node.keyword === "when" ? interactionPattern : undefined;
+  if (!reportUnterminated(result, node, nextArgument)) {
+    validateArgument(result, node, keyword);
+  }
+  validateChildren(result, node);
+}
+
+/** Explains what replaces a line of the notation before `when`. */
+function reportEarlier(result: ParseResult, node: SyntaxNode): boolean {
+  const messages: ReadonlyMap<string, string> = new Map([
+    ["trigger", 'Write what happens under a line such as: when "Save" is pressed.'],
+    ["on", 'Write the interaction after the label, as in: when "Save" is pressed.'],
+    ["local", "Write state, without a name."],
+  ]);
+  const message = messages.get(node.keyword);
+  if (message === undefined) {
+    return false;
+  }
+  const hasState = result.nodes.some(
+    (other) => other.keyword === "state" || (other !== node && other.keyword === "local"),
+  );
+  report(
+    result,
+    node,
+    "vsp.syntax.earlier",
+    message,
+    node.keyword === "local" && !hasState ? replaceWith(node, "state") : undefined,
+  );
+  return true;
+}
+
+/** Accepts any words, but warns when the first one was probably meant to be a step name. */
+function validateDescription(
+  result: ParseResult,
+  node: SyntaxNode,
+  steps: readonly KeywordDefinition[],
+): void {
+  if (stepNames.includes(node.keyword)) {
+    report(
+      result,
+      keywordRange(node),
+      "vsp.child.unexpected",
+      `"${node.keyword}" can only be written under when.`,
+    );
+  } else if (!reportUnterminated(result, node)) {
+    const fix = suggest(
+      keywordRange(node),
+      node.keyword,
+      steps.map(({ name }) => name),
+    );
+    const step = steps.find(({ name }) => name === fix?.text);
+    if (fix !== undefined && step !== undefined && acceptsArgument(step.argument, node)) {
+      reportWarning(
+        result,
+        keywordRange(node),
+        "vsp.step.similar",
+        `This line is read as a description. Did you mean "${fix.text}"?`,
+        fix,
+      );
+    }
+  }
+  rejectChildren(result, node);
+}
+
+function validateChildren(result: ParseResult, node: SyntaxNode): void {
+  switch (node.keyword) {
+    case "state":
+    case "shared":
+      for (const child of node.children) {
+        validateStateProperty(result, child);
+      }
+      reportDuplicates(result, node.children, readPropertyName);
+      return;
+    case "input":
+    case "output":
+      for (const child of node.children) {
+        validateName(result, child, `vsp.action.${node.keyword}`, `${node.keyword} entries`);
+        rejectChildren(result, child);
+      }
+      reportDuplicates(result, node.children, ({ text }) => text);
+      return;
+    case "exception":
+      for (const child of node.children) {
+        validateException(result, child);
+      }
+      reportDuplicates(result, node.children, ({ text }) => text);
+      return;
+  }
+
+  if (findKeywords(node.keyword).length === 0) {
+    rejectChildren(result, node);
+    return;
+  }
+  validateStatements(result, node.children, node.keyword);
+  if (node.keyword === "when" && node.children.length === 0) {
+    report(result, node, "vsp.when.empty", "Write below this line what happens.");
+  }
+  if (node.keyword === "field") {
+    requireChild(result, node, "label", "field requires a double-quoted label.");
+    requireChild(result, node, "type", "field requires a type, such as: type text.");
+  }
+}
+
+/** Reads the name of a value, such as `email` in `email: optional text`. */
+function readPropertyName(node: SyntaxNode): string | undefined {
+  return node.text.split(/\??:/)[0] || undefined;
+}
+
+function validateStateProperty(result: ParseResult, node: SyntaxNode): void {
+  rejectChildren(result, node);
+  const [, , prefix = "", type = ""] = node.text.match(propertyPattern) ?? [];
+  const [, name = "", mark, earlierType = "", brackets] =
+    node.text.match(earlierPropertyPattern) ?? [];
+  const resources = listDeclarations(result, "resource");
+  const isEarlier =
+    mark === "?" ||
+    brackets !== undefined ||
+    (Object.hasOwn(earlierTypes, earlierType || type) && !resources.includes(type));
+  if (isEarlier) {
+    const newType = `${brackets === undefined ? prefix : "list of "}${earlierTypes[earlierType || type] ?? earlierType}`;
+    const start = node.text.search(/:\s*/) + (node.text.match(/:\s*/)?.[0].length ?? 0);
+    const range = { line: node.line, column: node.column + start, length: node.length - start };
+    report(
+      result,
+      node,
+      "vsp.syntax.earlier",
+      "Write types in words: text, number, boolean, date, list of text, optional text.",
+      mark === "?"
+        ? replaceWith(node, `${name}: optional ${newType}`)
+        : replaceWith(range, newType),
+    );
+    return;
+  }
+  if (type === "") {
+    report(
+      result,
+      node,
+      "vsp.state.property",
+      `Write a name and a type, such as "goal: number". Types: ${valueTypes.join(", ")}, or a resource, after "optional" or "list of" when needed.`,
+      earlierType === "" ? undefined : replaceWith(node, `${name}: ${earlierType}`),
+    );
+    return;
+  }
+  const types = [...valueTypes, ...resources];
+  if (!types.includes(type)) {
+    const range = {
+      line: node.line,
+      column: node.column + node.length - type.length,
+      length: type.length,
+    };
+    report(
+      result,
+      range,
+      "vsp.state.type",
+      `"${type}" is not a type. Use ${valueTypes.join(", ")}, or a resource of this document.`,
+      suggest(range, type, types),
+    );
+  }
+}
+
+function validateException(result: ParseResult, node: SyntaxNode): void {
+  validateName(result, node, "vsp.exception.name", "exception names");
+  validateStatements(result, node.children, "exceptionCase");
+  requireChild(result, node, "message", "exception requires a double-quoted message.");
+}
+
+function validateName(result: ParseResult, node: SyntaxNode, code: string, subject: string): void {
+  if (!camelCasePattern.test(node.text)) {
+    report(
+      result,
+      node,
+      code,
+      `${subject} must use camelCase.`,
+      changeFirstLetter(node, node.text, camelCasePattern),
+    );
+  }
+}
+
+function rejectChildren(result: ParseResult, node: SyntaxNode): void {
+  for (const child of node.children) {
+    report(result, child, "vsp.child.unexpected", `"${node.keyword}" cannot contain other lines.`);
+  }
+}
+
+function requireChild(
+  result: ParseResult,
+  node: SyntaxNode,
+  keyword: string,
+  message: string,
+): void {
+  if (!node.children.some((child) => child.keyword === keyword)) {
+    report(result, node, argumentCodes[keyword] ?? "vsp.argument.value", message);
+  }
+}
+
+function validateArgument(
+  result: ParseResult,
+  node: SyntaxNode,
+  { argument, example, name }: KeywordDefinition,
+): void {
+  const code = argumentCodes[name] ?? "vsp.argument.value";
+  const first = node.tokens[0];
+  if (acceptsArgument(argument, node)) {
+    if (name === "regex" && unportablePattern.test(first?.quoted ?? "")) {
+      report(
+        result,
+        first ?? node,
+        "vsp.regex.portable",
+        "Programming languages read this pattern differently. Write sets such as [0-9] or [A-Za-z].",
+      );
+    }
+    return;
+  }
+  const message = `${describeArgument(name, argument, node)} Example: ${example.split("\n")[0]}`;
+  if (argument.type === "text") {
+    reportMissingText(result, node, code, message);
+    return;
+  }
+  if (first === undefined) {
+    report(result, node, code, message);
+    return;
+  }
+  const last = node.tokens.at(-1) ?? first;
+  const range = {
+    line: node.line,
+    column: first.column,
+    length: last.column + last.length - first.column,
+  };
+  report(result, range, code, message, suggestArgument(argument, range, node));
+}
+
+function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
+  const [first, second] = node.tokens;
+  switch (argument.type) {
+    case "none":
+      return first === undefined;
+    case "text":
+      return Boolean(readText(node));
+    case "number":
+      return numberPattern.test(node.args);
+    case "count":
+      return countPattern.test(node.args);
+    case "camelName":
+      return camelCasePattern.test(node.args);
+    case "pascalName":
+      return pascalCasePattern.test(node.args);
+    case "choice":
+      return argument.values.includes(node.args);
+    case "form":
+      return (
+        node.tokens.length === 2 &&
+        pascalCasePattern.test(first?.text ?? "") &&
+        annotationPattern.test(second?.text ?? "")
+      );
+    case "show":
+      return readShow(node) !== undefined;
+    case "update":
+      return (
+        camelCasePattern.test(first?.text ?? "") &&
+        node.tokens.length <= 2 &&
+        (second === undefined || second.quoted !== undefined)
+      );
+    case "when": {
+      const { element, labels, event, isList } = readWhen(node);
+      return (
+        labels.length > 0 &&
+        isList &&
+        (element === undefined || interactiveElements.has(element.text)) &&
+        events.some(({ name }) => name === event?.text)
+      );
+    }
+  }
+}
+
+function describeArgument(name: string, argument: KeywordArgument, node: SyntaxNode): string {
+  switch (argument.type) {
+    case "none":
+      return `${name} is written alone on its line.`;
+    case "text":
+      return `${name} requires double-quoted text.`;
+    case "number":
+      return `${name} requires a number.`;
+    case "count":
+      return `${name} requires a whole number.`;
+    case "camelName":
+      return `${name} requires a camelCase name.`;
+    case "pascalName":
+      return `${name} requires a PascalCase name.`;
+    case "choice":
+      return `${name} must be one of: ${argument.values.join(", ")}.`;
+    case "form":
+      return "form requires a PascalCase name and the action that submits it.";
+    case "show":
+      return 'show connects a value and a text: show goal in "350", show "None" when Items is empty (or is not empty, is true, is false), show "Newest" when "Messages" is not at the end, or show each item in Items like the samples in "Items".';
+    case "update":
+      return "update requires the name of a value, and optionally a double-quoted note.";
+    case "when": {
+      const { element, labels, isList } = readWhen(node);
+      if (labels.length === 0) {
+        return "when requires the double-quoted label of an element.";
+      }
+      if (element !== undefined && !interactiveElements.has(element.text)) {
+        return `when cannot name ${element.text}. Use one of: ${[...interactiveElements].join(", ")}.`;
+      }
+      return isList
+        ? `After the label, write one of: ${events.map((event) => event.name).join(", ")}.`
+        : 'Separate labels as in "A" or "B", or "A", "B", or "C".';
+    }
+  }
+}
+
+function suggestArgument(
+  argument: KeywordArgument,
+  range: Range,
+  node: SyntaxNode,
+): Fix | undefined {
+  switch (argument.type) {
+    case "choice":
+      return suggest(range, node.args, argument.values);
+    case "camelName":
+      return changeFirstLetter(range, node.args, camelCasePattern);
+    case "pascalName":
+      return changeFirstLetter(range, node.args, pascalCasePattern);
+    case "when": {
+      const { element, labels, event, isList } = readWhen(node);
+      if (element !== undefined && !interactiveElements.has(element.text)) {
+        return suggest(element, element.text, interactiveElements);
+      }
+      return event === undefined || labels.length === 0 || !isList
+        ? undefined
+        : suggest(
+            event,
+            event.text,
+            events.map(({ name }) => name),
+          );
+    }
+    default:
+      return undefined;
+  }
+}
+
+function changeFirstLetter(range: Range, value: string, pattern: RegExp): Fix | undefined {
+  const first = value.charAt(0);
+  const swapped = first === first.toLowerCase() ? first.toUpperCase() : first.toLowerCase();
+  const text = swapped + value.slice(1);
+  return pattern.test(text) ? replaceWith(range, text) : undefined;
+}
+
+/** Checks that values and actions named in the document are declared in it. */
+function validateReferences(result: ParseResult): void {
+  const actions = listDeclarations(result, "action");
+  const values = listValues(result);
+  const resources = listDeclarations(result, "resource");
+  const names = [...values, ...resources];
+  walkNodes(result.nodes, (node, parent) => {
+    const token = node.tokens[0];
+    if (node.keyword === "form" && parent === undefined) {
+      const action = node.tokens[1];
+      if (action !== undefined && annotationPattern.test(action.text)) {
+        check(action, actions, "@", "vsp.form.action", "form references missing action");
+      }
+    } else if (node.keyword === "show" && parent === undefined) {
+      const show = readShow(node);
+      const name = show?.form === "position" ? undefined : show?.name;
+      check(name, names, "", "vsp.show.name", "No state or resource is named");
+    } else if (parent?.keyword === "when" || parent?.keyword === "success") {
+      const isName = camelCasePattern.test(token?.text ?? "");
+      if (node.keyword === "update" && isName) {
+        check(token, values, "", "vsp.update.name", "No state is named");
+      }
+      if (node.keyword === "invalidate" && pascalCasePattern.test(token?.text ?? "")) {
+        check(token, resources, "", "vsp.invalidate.resource", "No resource is named");
+      }
+      if (node.keyword === "run" && parent.keyword === "when" && isName) {
+        check(token, actions, "", "vsp.run.action", "run references missing action");
+      }
+    }
+  });
+
+  function check(
+    token: Token | undefined,
+    known: readonly string[],
+    prefix: string,
+    code: string,
+    message: string,
+  ): void {
+    const name = token?.text.slice(prefix.length);
+    if (token === undefined || name === undefined || known.includes(name)) {
+      return;
+    }
+    const pattern = pascalCasePattern.test(name) ? pascalCasePattern : camelCasePattern;
+    const candidates = known.filter((item) => pattern.test(item)).map((item) => prefix + item);
+    report(result, token, code, `${message} "${name}".`, suggest(token, token.text, candidates));
+  }
+}
+
+function validateMatchReferences(result: ParseResult): void {
+  for (const form of result.nodes.filter((node) => node.keyword === "form")) {
+    const fields = form.children.flatMap((field) => field.tokens[0]?.text ?? []);
+    walkNodes(form.children, (node, parent) => {
+      const token = node.tokens[0];
+      if (
+        node.keyword === "match" &&
+        parent?.keyword === "validation" &&
+        token !== undefined &&
+        camelCasePattern.test(node.args) &&
+        !fields.includes(token.text)
+      ) {
+        report(
+          result,
+          token,
+          "vsp.match.field",
+          `match references missing field "${token.text}".`,
+          suggest(
+            token,
+            token.text,
+            fields.filter((field) => camelCasePattern.test(field)),
+          ),
+        );
+      }
+    });
+  }
+}

@@ -1,0 +1,9 @@
+screen "Calendar"
+
+uses "./calendar.vl"
+
+state
+  selectedDate: optional date
+
+when "Date" changes
+  update selectedDate

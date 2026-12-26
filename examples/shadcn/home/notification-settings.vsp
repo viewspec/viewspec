@@ -1,0 +1,24 @@
+screen "Notification Settings"
+
+uses "./notification-settings.vl"
+
+form NotificationForm @savePreferences
+  field receivesTransactionAlerts
+    label "Transaction alerts"
+    type checkbox
+  field receivesSecurityAlerts
+    label "Security alerts"
+    type checkbox
+  field receivesGoalMilestones
+    label "Goal milestones"
+    type checkbox
+  field receivesMarketUpdates
+    label "Market updates"
+    type checkbox
+
+action savePreferences
+  input
+    receivesTransactionAlerts
+    receivesSecurityAlerts
+    receivesGoalMilestones
+    receivesMarketUpdates

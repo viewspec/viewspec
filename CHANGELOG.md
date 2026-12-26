@@ -1,0 +1,31 @@
+# Changelog
+
+This project uses CalVer: `YYYY.M.PATCH`.
+
+## 2026.12.0
+
+- Prepare open source governance, contribution, AI contribution, security, and release documents.
+- Prepare npm package metadata for public packages.
+- Expand practical examples for product, dashboard, settings, mobile onboarding, kanban, and error states.
+- Fail `viewspec check` and `viewspec format` when an argument matches no files or no files are given.
+- Add layout elements for controls, data, on-demand content, and loading states.
+- Write interactions as sentences in ViewSpec: `when "Save" is pressed`, with `open`, `close`, `toggle`, `update`, and `run`.
+- Replace `local` and TypeScript types in ViewSpec with `state` and words such as `list of text`.
+- Add `show` to ViewSpec, which connects values, conditions, and repeated items to the layout.
+- Accept a text for `List`.
+- Add `pin`, `lines`, `follow`, `snap`, and `peek` to ViewLayout, heights for `Scroll`, and `width=anchor` for `Overlay`.
+- Accept buttons, texts, and icons inside `Input` and `TextArea`.
+- Add scrolling interactions to ViewSpec, such as `is scrolled to the end` and `comes into view`.
+- Add ten examples of everyday patterns.
+- Print warnings in `viewspec check`, such as for buttons without a described behavior. They do not fail the command.
+- Reject `regex` patterns that programming languages read differently.
+- Reject unknown elements, attributes, values, and nesting, and suggest the closest valid name.
+- Compare `when` labels and `open`, `close`, and `toggle` targets with the paired layout.
+- Leave documents with indentation errors unchanged when formatting.
+- Add every shadcn/ui component and home page card as an example.
+- Add `viewspec preview`, which shows the wireframe of a `.vl` file in a browser and updates it on save.
+- Add `@viewspec/renderer-svg`.
+- Add `viewspec lsp` and `@viewspec/language-server` with completion, diagnostics, quick fixes, hover, and formatting.
+- Add `viewspec init`, which creates a layout from a template and a first spec for a layout.
+- Add Tree-sitter grammars for both formats.
+- Add extensions for VS Code, Neovim, and Zed that use the language server.

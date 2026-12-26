@@ -1,0 +1,9 @@
+screen "Textarea"
+
+uses "./textarea.vl"
+
+state
+  message: text
+
+when "Message" changes
+  update message

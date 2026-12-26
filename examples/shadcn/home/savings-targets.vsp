@@ -1,0 +1,5 @@
+screen "Savings Targets"
+
+uses "./savings-targets.vl"
+
+resource SavingsTargets

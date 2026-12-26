@@ -1,0 +1,8 @@
+{
+  "name": "@viewspec/renderer-ascii",
+  "version": "2026.12.0",
+  "private": true,
+  "description": "Planned ASCII renderer package for ViewSpec derived previews.",
+  "license": "MIT",
+  "type": "module"
+}

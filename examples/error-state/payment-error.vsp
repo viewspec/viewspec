@@ -1,0 +1,32 @@
+screen "Payment Failed"
+
+uses "./payment-error.vl"
+
+state
+  paymentIntentId: text
+  isRetrying: boolean
+  errorMessage: optional text
+
+form RetryPaymentForm @retryPayment
+  field emailReceipt
+    label "Email receipt"
+    type checkbox
+
+when "Use another payment method" is pressed
+  transition "Payment Method"
+
+when "Contact support" is pressed
+  transition "Support"
+
+action retryPayment
+  input
+    emailReceipt
+  output
+    paymentId
+  success
+    transition "Payment Complete"
+  exception
+    cardDeclined
+      message "The card was declined"
+    network
+      message "Unable to retry payment"

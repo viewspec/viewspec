@@ -1,0 +1,216 @@
+================================================================================
+Form with fields and validation
+================================================================================
+
+screen "Login"
+
+uses "./login.vl"
+
+form LoginForm @login
+  field email
+    label "Email"
+    type text
+    validation
+      required
+      min 8
+      regex "[0-9]"
+      match password
+
+--------------------------------------------------------------------------------
+
+(document
+  (screen
+    (string))
+  (uses
+    (string))
+  (form
+    (type_name)
+    (action_reference)
+    (field
+      (identifier)
+      (label
+        (string))
+      (type
+        (field_type))
+      (validation
+        (rule
+          (rule_name))
+        (rule
+          (rule_name)
+          (number))
+        (rule
+          (rule_name)
+          (string))
+        (rule
+          (rule_name)
+          (identifier))))))
+
+================================================================================
+State, resources, and shown values
+================================================================================
+
+state
+  isOpen: boolean
+  names: optional list of text
+  list: list of Users
+
+shared Session
+
+resource Users
+
+show isOpen in "Open"
+show "None" when Users is not empty
+show each item in Users like the samples in "Users"
+
+--------------------------------------------------------------------------------
+
+(document
+  (state
+    (property
+      (identifier)
+      (value_type))
+    (property
+      (identifier)
+      (value_type))
+    (property
+      (identifier)
+      (type_name)))
+  (state
+    (type_name))
+  (resource
+    (type_name))
+  (show
+    (identifier)
+    (string))
+  (show
+    (string)
+    (type_name)
+    (condition))
+  (show
+    (type_name)
+    (string)))
+
+================================================================================
+Interactions with steps and descriptions
+================================================================================
+
+when Link "Help" is pointed at or pressed
+  open "Help"
+
+when "A", "B", or "C" changes
+  update goal "10 more"
+  copy the ID of that payment
+  opne "Help"
+  도움말 "Help"로 이동한다
+  "Saved" appears
+
+--------------------------------------------------------------------------------
+
+(document
+  (when
+    (type_name)
+    (string)
+    (event)
+    (step
+      (step_name)
+      (string)))
+  (when
+    (string)
+    (string)
+    (string)
+    (event)
+    (step
+      (step_name)
+      (identifier)
+      (string))
+    (description
+      (identifier)
+      (identifier)
+      (type_name)
+      (identifier)
+      (identifier)
+      (identifier))
+    (description
+      (identifier)
+      (string))
+    (description
+      (string))
+    (description
+      (string)
+      (identifier))))
+
+================================================================================
+Action with keywords as names
+================================================================================
+
+action input
+  input
+    email
+    type
+  output
+    label
+  success
+    persist label
+    invalidate Users
+    open "Help"
+  exception
+    message
+      message "Try again"
+
+--------------------------------------------------------------------------------
+
+(document
+  (action
+    (identifier)
+    (input
+      (reference
+        (identifier))
+      (reference
+        (identifier)))
+    (output
+      (reference
+        (identifier)))
+    (success
+      (step
+        (step_name)
+        (identifier))
+      (step
+        (step_name)
+        (type_name))
+      (step
+        (step_name)
+        (string)))
+    (exception
+      (case
+        (identifier)
+        (message
+          (string))))))
+
+================================================================================
+A line that is being typed does not disturb its neighbors
+================================================================================
+
+action login
+  input
+    email
+  succ
+  success
+    persist
+
+action next
+
+--------------------------------------------------------------------------------
+
+(document
+  (action
+    (identifier)
+    (input
+      (reference
+        (identifier)))
+    (ERROR
+      (identifier))
+    (success
+      (step
+        (step_name))))
+  (action
+    (identifier)))

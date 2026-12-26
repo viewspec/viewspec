@@ -1,0 +1,5 @@
+screen "Contribution History"
+
+uses "./contribution-history.vl"
+
+resource Contributions

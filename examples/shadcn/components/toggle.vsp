@@ -1,0 +1,9 @@
+screen "Toggle"
+
+uses "./toggle.vl"
+
+state
+  isBookmarked: boolean
+
+when "Bookmark" is pressed
+  update isBookmarked

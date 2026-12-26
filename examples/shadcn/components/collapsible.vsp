@@ -1,0 +1,6 @@
+screen "Collapsible"
+
+uses "./collapsible.vl"
+
+when "Toggle details" is pressed
+  toggle "Order details"

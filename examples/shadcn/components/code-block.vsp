@@ -1,0 +1,15 @@
+screen "Code Block"
+
+uses "./code-block.vl"
+
+state
+  wrapsLines: boolean
+
+when "Wrap lines" is pressed
+  update wrapsLines
+
+when "Download" is pressed
+  download the code as a file
+
+when "Copy" is pressed
+  copy the code

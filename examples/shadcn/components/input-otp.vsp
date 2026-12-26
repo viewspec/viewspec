@@ -1,0 +1,9 @@
+screen "Input OTP"
+
+uses "./input-otp.vl"
+
+state
+  oneTimePassword: text
+
+when "One-time password" changes
+  update oneTimePassword

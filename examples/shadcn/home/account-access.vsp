@@ -1,0 +1,18 @@
+screen "Account Access"
+
+uses "./account-access.vl"
+
+form CredentialsForm @updateSecurity
+  field emailAddress
+    label "Email Address"
+    type text
+    validation
+      email
+  field currentPassword
+    label "Current Password"
+    type password
+
+action updateSecurity
+  input
+    emailAddress
+    currentPassword

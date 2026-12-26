@@ -1,0 +1,59 @@
+screen "Create Product"
+
+uses "./create-product.vl"
+
+resource Products
+
+state
+  isSaving: boolean
+  errorMessage: optional text
+
+form CreateProductForm @createProduct
+  field productName
+    label "Product name"
+    type text
+    validation
+      required
+      max 120
+  field sku
+    label "SKU"
+    type text
+    validation
+      required
+  field price
+    label "Price"
+    type number
+    validation
+      required
+      min 0
+  field description
+    label "Description"
+    type textarea
+    validation
+      max 1000
+  field inventoryQuantity
+    label "Inventory quantity"
+    type number
+    validation
+      min 0
+
+when "Cancel" is pressed
+  transition "Product Catalog"
+
+action createProduct
+  input
+    productName
+    sku
+    price
+    description
+    inventoryQuantity
+  output
+    productId
+  success
+    invalidate Products
+    transition "Product Detail"
+  exception
+    duplicatedSku
+      message "A product with this SKU already exists"
+    network
+      message "Unable to save product"

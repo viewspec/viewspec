@@ -1,0 +1,28 @@
+screen "Operations Dashboard"
+
+uses "./operations-dashboard.vl"
+
+resource DashboardMetrics
+
+resource RecentActivity
+
+resource Alerts
+
+state
+  selectedAlertId: optional text
+  isAcknowledging: boolean
+
+show each item in RecentActivity like the samples in "Recent activity"
+
+when "Acknowledge Alert" is pressed
+  run acknowledgeAlert
+
+action acknowledgeAlert
+  input
+    selectedAlertId
+  success
+    invalidate Alerts
+    invalidate DashboardMetrics
+  exception
+    network
+      message "Unable to acknowledge alert"

@@ -1,0 +1,42 @@
+screen "Field"
+
+uses "./field.vl"
+
+form PaymentForm @submitPayment
+  field nameOnCard
+    label "Name on Card"
+    type text
+    validation
+      required
+  field cardNumber
+    label "Card Number"
+    type text
+    validation
+      required
+  field expiryMonth
+    label "Month"
+    type select
+  field expiryYear
+    label "Year"
+    type select
+  field cvv
+    label "CVV"
+    type text
+    validation
+      required
+  field usesShippingAddress
+    label "Same as shipping address"
+    type checkbox
+  field comments
+    label "Comments"
+    type textarea
+
+action submitPayment
+  input
+    nameOnCard
+    cardNumber
+    expiryMonth
+    expiryYear
+    cvv
+    usesShippingAddress
+    comments

@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import { parseViewLayout, parseViewSpec, validatePair } from "./index.js";
+
+const layout = parseViewLayout(`screen "Profile"
+
+View
+  Text "Profile"
+  Button "Edit"
+  Switch "Public profile"
+  Section "Details"
+    Text "Joined 2021"
+  Overlay "Edit profile" placement=center
+    Input "Name"
+`);
+
+function diagnoseAll(body: string) {
+  return validatePair(parseViewSpec(`screen "Profile"\n\nuses "./profile.vl"\n\n${body}`), layout);
+}
+
+function diagnose(body: string) {
+  return diagnoseAll(body).filter((diagnostic) => diagnostic.severity !== "warning");
+}
+
+describe("pairing a spec with its layout", () => {
+  it("accepts names that exist in the layout", () => {
+    expect(
+      diagnose(`form ProfileForm @save
+  field name
+    label "Name"
+    type text
+  field isPublic
+    label "Public profile"
+    type checkbox
+
+state
+  joined: text
+
+show joined in "Joined 2021"
+
+when "Edit" is pressed
+  open "Edit profile"
+  toggle "Details"
+
+action save
+  success
+    close "Edit profile"
+`),
+    ).toEqual([]);
+  });
+
+  it("points to a field label without a control and suggests the closest one", () => {
+    expect(
+      diagnose('form F @save\n  field name\n    label "Nmae"\n    type text\n\naction save\n'),
+    ).toMatchObject([
+      {
+        code: "vsp.field.unmatchedLabel",
+        line: 7,
+        column: 11,
+        length: 6,
+        fix: { column: 11, length: 6, text: '"Name"' },
+      },
+    ]);
+  });
+
+  it("does not accept plain text as the control of a field", () => {
+    expect(
+      diagnose('form F @save\n  field a\n    label "Profile"\n    type text\n\naction save\n').map(
+        (diagnostic) => diagnostic.code,
+      ),
+    ).toEqual(["vsp.field.unmatchedLabel"]);
+  });
+
+  it("reports every label whose element does not exist", () => {
+    expect(diagnose('when "Edit" or "Delete" is pressed\n  remove it\n')).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", line: 5, column: 16 },
+    ]);
+  });
+
+  it("matches only the named element when a line names one", () => {
+    expect(diagnose('when Section "Details" is pressed\n  show it\n')).toEqual([]);
+    expect(diagnose('when Link "Details" is pressed\n  show it\n')).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", line: 5, column: 11 },
+    ]);
+  });
+
+  it("does not repeat an error for an element that cannot be named", () => {
+    expect(diagnose('when Card "Edit" is pressed\n  show it\n')).toEqual([]);
+  });
+
+  it.each(["close", "toggle"])("does not let %s name a tab", (keyword) => {
+    const tabs = parseViewLayout('screen "T"\n\nView\n  Tabs\n    Tab "One"\n');
+    const spec = (outcome: string) =>
+      parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\naction a\n  success\n    ${outcome} "One"\n`);
+    expect(validatePair(spec("open"), tabs)).toEqual([]);
+    expect(validatePair(spec(keyword), tabs)).toMatchObject([{ code: "vsp.target.unmatched" }]);
+  });
+
+  it("reports an open target that is not an overlay, section, or tab", () => {
+    expect(diagnose('action edit\n  success\n    open "Edit"\n')).toMatchObject([
+      { code: "vsp.target.unmatched", line: 7, column: 10 },
+    ]);
+  });
+
+  it("warns about buttons and links that no line mentions", () => {
+    expect(diagnoseAll('when "Public profile" changes\n  save it\n')).toMatchObject([
+      {
+        code: "vsp.button.unused",
+        severity: "warning",
+        line: 3,
+        message: expect.stringContaining('"Edit"'),
+      },
+    ]);
+    expect(diagnoseAll('when "Edit" is pressed\n  open "Edit profile"\n')).toEqual([]);
+  });
+
+  it("does not warn about the button that submits a form", () => {
+    const form = parseViewLayout(
+      'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Cancel"\n    Button "Save"\n',
+    );
+    const spec = parseViewSpec(
+      'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n    type text\n\naction save\n',
+    );
+    const [warning, ...rest] = validatePair(spec, form);
+    expect(rest).toEqual([]);
+    expect(warning?.message).toContain('"Cancel"');
+    expect(warning?.message).not.toContain('"Save"');
+  });
+
+  it("counts only the button of the described form as its submit", () => {
+    const forms = parseViewLayout(
+      'screen "F"\n\nView\n  Form\n    Input "Name"\n    Button "Send" label=hidden\n  Form\n    Input "Code"\n    Button "Apply"\n',
+    );
+    const spec = parseViewSpec(
+      'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n    type text\n\naction login\n',
+    );
+    expect(validatePair(spec, forms).map(({ message }) => message)).toEqual([
+      'Nothing says what these buttons and links do: "Apply".',
+    ]);
+  });
+
+  it("warns about a quoted name in a description that the layout does not have", () => {
+    expect(diagnoseAll('when "Edit" is pressed\n  move to "Nmae"\n')).toMatchObject([
+      { code: "vsp.step.unmatchedText", severity: "warning", line: 6, fix: { text: '"Name"' } },
+    ]);
+  });
+
+  it("matches show lines with texts, and repeated items with a Table or a List", () => {
+    const list = parseViewLayout(
+      'screen "L"\n\nView\n  List "Items" label=hidden\n    Text "Mug"\n  Text "None"\n',
+    );
+    const check = (line: string) =>
+      validatePair(
+        parseViewSpec(`screen "L"\n\nuses "./l.vl"\n\nresource Items\n\n${line}\n`),
+        list,
+      ).map((diagnostic) => diagnostic.code);
+    expect(check('show each item in Items like the samples in "Items"')).toEqual([]);
+    expect(check('show each item in Items like the samples in "Mug"')).toEqual([
+      "vsp.show.unmatchedText",
+    ]);
+    expect(check('show "None" when Items is empty')).toEqual([]);
+    expect(check('show "Nothing" when Items is empty')).toEqual(["vsp.show.unmatchedText"]);
+  });
+
+  it("points to the region of a show line that the layout does not have", () => {
+    expect(diagnose('show "Edit" when "Details" is not at the end\n')).toEqual([]);
+    expect(diagnose('show "Edit" when "Detials" is at the end\n')).toMatchObject([
+      { code: "vsp.show.unmatchedText", column: 18, fix: { text: '"Details"' } },
+    ]);
+  });
+});

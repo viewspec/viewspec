@@ -1,0 +1,3 @@
+screen "Message"
+
+uses "./message.vl"

@@ -1,0 +1,171 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  draftViewSpec,
+  formatViewLayout,
+  formatViewSpec,
+  layoutTemplates,
+  parseViewLayout,
+  parseViewSpec,
+  toScreenName,
+  validatePair,
+} from "./index.js";
+
+const examples = fileURLToPath(new URL("../../../examples/", import.meta.url));
+const layouts = readdirSync(examples, { recursive: true, encoding: "utf8" }).filter((file) =>
+  file.endsWith(".vl"),
+);
+
+function draft(body: string): string {
+  return draftViewSpec(parseViewLayout(`screen "Sign in"\n\nView\n${body}\n`), "./sign-in.vl");
+}
+
+/** Lists what is wrong with a draft, on its own and with its layout. */
+function check(source: string): unknown[] {
+  const layout = parseViewLayout(source);
+  const text = draftViewSpec(layout, "./screen.vl");
+  const spec = parseViewSpec(text);
+  expect(formatViewSpec(text)).toBe(text);
+  return [...layout.diagnostics, ...spec.diagnostics, ...validatePair(spec, layout)];
+}
+
+describe("draftViewSpec", () => {
+  it("connects a form, its fields, and the other buttons and links", () => {
+    expect(
+      draft(`  Form
+    Input "Work email"
+    Input "Password"
+    Checkbox "Keep me signed in"
+    Stack row
+      Button "Cancel"
+      Button "Sign in"
+  Link "Create account"`),
+    ).toBe(`screen "Sign in"
+
+uses "./sign-in.vl"
+
+form SignInForm @signIn
+  field workEmail
+    label "Work email"
+    type text
+    validation
+      email
+  field password
+    label "Password"
+    type password
+  field keepMeSignedIn
+    label "Keep me signed in"
+    type checkbox
+
+when "Cancel" is pressed
+  describe what happens
+
+when "Create account" is pressed
+  transition "Create account"
+
+action signIn
+  input
+    workEmail
+    password
+    keepMeSignedIn
+`);
+  });
+
+  it.each([
+    ['Input "Name"', "type text"],
+    ['Input "Work email"', "type text\n    validation\n      email"],
+    ['Input "이메일"', "type text\n    validation\n      email"],
+    ['Input "Email code" slots=6', "type text"],
+    ['Input "New password"', "type password"],
+    ['TextArea "Message"', "type textarea"],
+    ['Select "Country"', "type select"],
+    ['Radio "Plan"', "type radio"],
+    ['Checkbox "Terms"', "type checkbox"],
+    ['Switch "Alerts"', "type checkbox"],
+    ['Slider "Volume"', "type number"],
+    ['Calendar "Start"', "type date"],
+  ])("guesses the type of %s", (control, type) => {
+    const text = draft(`  Form\n    ${control}\n    Button "Save"`);
+    expect(text.match(/ {4}type [^]*?(?=\n\n)/)?.[0].trim()).toBe(type);
+  });
+
+  it("submits with the first button that does not do something else", () => {
+    const others = ["Cancel", "취소", "Reset", "Show password"];
+    const buttons = others.map((label) => `    Button "${label}"\n`).join("");
+    const text = draft(
+      `  Form\n    Input "Name"\n    Button "Generate" label=hidden\n${buttons}    Button "Save"\n    Button "Save and close"`,
+    );
+    expect(text).toContain("form SignInForm @save\n");
+    expect(text.match(/^when .*$/gm)).toHaveLength(6);
+    expect(draft('  Form\n    Input "Name"\n    Button "Cancel"')).toContain("@submit\n");
+  });
+
+  it("gives a form inside a form its own fields and action", () => {
+    const text = draft(
+      '  Form\n    Input "Name"\n    Form\n      Input "Coupon"\n      Button "Apply"\n    Button "Order"',
+    );
+    expect(text).toContain(
+      'form SignInForm @order\n  field name\n    label "Name"\n    type text\n\n',
+    );
+    expect(text).toContain("form SignInForm2 @apply\n  field coupon\n");
+    expect(text).not.toContain("when");
+  });
+
+  it("numbers names when a label has no Latin letters", () => {
+    const text = draft('  Form\n    Input "이름"\n    Input "비밀번호"\n    Button "저장"');
+    expect(text).toContain('field field1\n    label "이름"\n    type text');
+    expect(text).toContain('field field2\n    label "비밀번호"\n    type password');
+    expect(text).toContain("form SignInForm @action1");
+  });
+
+  it("numbers names that would repeat", () => {
+    const form = (button: string) => `  Form\n    Input "Name"\n    Button "${button}"\n`;
+    const text = draft(["Save", "Save!", "2 more"].map(form).join(""));
+    expect(text.match(/^action \w+$/gm)).toEqual(["action save", "action save2", "action more"]);
+  });
+
+  it.each(layouts)("writes a valid spec for %s", (file) => {
+    expect(check(readFileSync(resolve(examples, file), "utf8"))).toEqual([]);
+  });
+});
+
+describe("toScreenName", () => {
+  it.each([
+    ["login", "Login"],
+    ["product-list_v2", "Product List V2"],
+    ["로그인", "로그인"],
+    ["-", "Screen"],
+  ])("turns %s into %s", (fileName, name) => {
+    expect(toScreenName(fileName)).toBe(name);
+  });
+});
+
+describe("layoutTemplates", () => {
+  it.each(layoutTemplates.map((template) => [template.name, template] as const))(
+    "%s is valid, formatted, and has a valid draft",
+    (_name, template) => {
+      const source = template.write('My "new" screen');
+      expect(formatViewLayout(source)).toBe(source);
+      expect(parseViewLayout(source).screen).toBe('My "new" screen');
+      expect(check(source)).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      "the last button of a field when the form has no other",
+      '    TextArea "Message"\n      Button "Add files" pin=bottom-left\n      Button "Send" label=hidden pin=bottom-right',
+      "@send",
+    ],
+    [
+      "the button beside a field that has its own",
+      '    Input "Card number"\n      Button "Scan" pin=right\n    Button "Pay now"',
+      "@payNow",
+    ],
+  ])("submits a form with %s", (_name, body, action) => {
+    const layout = parseViewLayout(`screen "Test"\n\nView\n  Form\n${body}\n`);
+    expect(draftViewSpec(layout, "./test.vl")).toContain(`Form ${action}\n`);
+  });
+});

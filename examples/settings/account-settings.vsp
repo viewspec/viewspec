@@ -1,0 +1,49 @@
+screen "Account Settings"
+
+uses "./account-settings.vl"
+
+shared AccountSettingsState
+  displayName: text
+  email: text
+  timezone: text
+  weeklySummaryEmail: boolean
+
+form AccountSettingsForm @saveAccountSettings
+  field displayName
+    label "Display name"
+    type text
+    validation
+      required
+      max 80
+  field email
+    label "Email"
+    type text
+    validation
+      required
+      email
+  field timezone
+    label "Timezone"
+    type select
+    validation
+      required
+  field weeklySummaryEmail
+    label "Weekly summary email"
+    type checkbox
+
+when "Delete account" is pressed
+  ask for confirmation, then delete the account
+
+action saveAccountSettings
+  input
+    displayName
+    email
+    timezone
+    weeklySummaryEmail
+  success
+    persist displayName
+    transition "Account Settings"
+  exception
+    validationFailed
+      message "Please review the highlighted settings"
+    network
+      message "Unable to save settings"

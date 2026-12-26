@@ -1,0 +1,14 @@
+screen "Chart"
+
+uses "./chart.vl"
+
+resource Visitors
+
+state
+  activeSeries: text
+
+when "Desktop" is pressed
+  update activeSeries
+
+when "Mobile" is pressed
+  update activeSeries

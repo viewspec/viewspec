@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ViewLayout",
+  "scopeName": "source.viewlayout",
+  "fileTypes": ["vl"],
+  "patterns": [
+    {
+      "name": "keyword.control.viewlayout",
+      "match": "^(screen|summary)\\b"
+    },
+    {
+      "name": "support.type.viewlayout",
+      "match": "^\\s*[A-Z][A-Za-z]*\\b"
+    },
+    {
+      "name": "string.quoted.double.viewlayout",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.viewlayout",
+          "match": "\\\\\""
+        }
+      ]
+    },
+    {
+      "name": "entity.other.attribute-name.viewlayout",
+      "match": "\\b[a-z][A-Za-z]*(?==)"
+    },
+    {
+      "name": "constant.language.viewlayout",
+      "match": "\\b[a-z0-9][A-Za-z0-9:-]*\\b"
+    }
+  ]
+}

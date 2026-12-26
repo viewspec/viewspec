@@ -1,0 +1,147 @@
+# AGENTS.md
+
+## Purpose
+
+This repository defines ViewLayout (`.vl`) and ViewSpec (`.vsp`), two platform-independent UI documentation formats.
+
+An agent working in this repository must treat `.vl` and `.vsp` files as design documents rather than executable source code.
+
+The agent's job is to interpret the documents, preserve their intent, and implement or visualize them using the platform, framework, and UI library selected by the human.
+
+Never select a target platform, framework, architecture, or UI library without explicit user direction or existing repository context.
+
+## Core distinction
+
+### ViewLayout (`.vl`)
+
+Describes only visible UI structure and placement:
+
+- visible elements,
+- hierarchy,
+- one-dimensional and two-dimensional layout,
+- overlap,
+- scrolling,
+- alignment,
+- spacing,
+- visible text.
+
+It must not contain:
+
+- state,
+- event handlers,
+- API calls,
+- variable references,
+- validation,
+- persistence,
+- exceptions,
+- framework-specific components.
+
+### ViewSpec (`.vsp`)
+
+Describes behavior and interaction intent:
+
+- forms and fields,
+- field validation,
+- state of the screen and state shared with other screens,
+- external resources,
+- actions,
+- action inputs and outputs,
+- success behavior,
+- exception behavior,
+- persistence,
+- resource invalidation,
+- transitions between views.
+
+It must not describe visual placement.
+
+## Interpretation order
+
+When both files exist:
+
+1. Read the `.vl` file first.
+2. Build a mental model of the visible hierarchy and layout.
+3. Read the `.vsp` file referenced by or paired with the same screen.
+4. Connect `.vsp` fields to `.vl` elements through visible labels.
+5. Connect a form annotation such as `@login` to the action named `login`, and a `when` line to the elements with its labels.
+6. Apply state, `show` lines, and action behavior without altering the layout unless necessary.
+7. Use the target platform, framework, and UI library specified by the human.
+8. Record any unavoidable assumptions.
+
+## Platform independence
+
+Do not introduce framework-specific language into `.vl` or `.vsp` files.
+
+Avoid terms such as:
+
+- React hook,
+- Context API,
+- Provider,
+- Redux,
+- Zustand,
+- TanStack Query,
+- ViewModel,
+- Widget,
+- DOM,
+- `div`,
+- CSS class,
+- SwiftUI EnvironmentObject,
+- Flutter Provider.
+
+Translate generic concepts only at implementation time.
+
+Examples:
+
+- `Stack column` may become CSS flex column, a React Native vertical View, a Flutter Column, a SwiftUI VStack, or a TUI vertical layout.
+- `shared ProductFilterState` may become any suitable shared-state mechanism chosen for the target.
+- `persist accessToken` must be mapped to a storage mechanism appropriate for the target and security requirements.
+
+## ViewLayout rules
+
+- File extension: `.vl`
+- `screen` is required.
+- `summary` is optional.
+- `View` is the single top-level visual root.
+- Indentation defines parent-child hierarchy.
+- Use two spaces per indentation level.
+- Tabs are not allowed.
+- User-visible strings must use double quotes.
+- Do not infer invisible state names from visible labels.
+- Use only the elements and attributes listed in `docs/viewlayout-spec.md`; anything else is an error.
+- `Overlay` describes on-demand content such as dialogs, menus, and tooltips. It is a direct child of `View`.
+- Keep the document concise enough to function as a wireframe.
+
+## ViewSpec rules
+
+- File extension: `.vsp`
+- `screen` is required.
+- `uses` links the paired `.vl` file.
+- Module/class/object-level identifiers use PascalCase.
+- Field, state property, action, output, and exception identifiers use camelCase.
+- `form FormName @actionName` links a form to an action.
+- Fields use camelCase identifiers and a quoted `label`.
+- `type text` is used for ordinary textual entry.
+- Validation uses nested rules inspired by Zod naming.
+- Use `match`, not `sameAs`.
+- `state` lists the values of the screen; `shared` names values used by several screens. Types are words: `text`, `list of text`, `optional number`.
+- `show` connects a value to a sample text, says when a text is visible, or repeats the samples of a `Table` or `List`.
+- `resource ResourceName` represents external/read-oriented data and remains intentionally minimal.
+- Resource invalidation belongs in an action's outcome, not inside the resource declaration.
+- `transition` is preferred over platform-specific navigation terminology.
+- `when "Label" is pressed` lists what happens on an interaction outside a form submission. Use only the interactions in `docs/viewspec-spec.md`.
+- A step that starts with an unknown word is a description. Keep it one short sentence.
+- Write an `action` only for a form, for work that can fail, or for reuse with `run`.
+- `open`, `close`, and `toggle` name an `Overlay` or `Section` of the paired `.vl` file; `open` can also name a `Tab`.
+- `exception` describes named failure outcomes and user-facing messages.
+
+## Rendering rules
+
+Derived outputs currently target:
+
+- SVG wireframes and relationship diagrams,
+- Markdown-compatible ASCII diagrams.
+
+`.vl` should primarily produce a wireframe.
+`.vsp` should primarily produce an interaction or relationship diagram.
+A combined rendering may annotate visual elements with linked actions and outcomes.
+
+Derived output must never replace the source `.vl` or `.vsp` documents.

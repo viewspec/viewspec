@@ -1,0 +1,91 @@
+# 해석 가이드
+
+이 문서는 사람과 AI 에이전트가 ViewLayout과 ViewSpec 문서를 읽는 순서를 설명합니다.
+
+## 1. ViewLayout 먼저 읽기
+
+`.vl` 파일에서 다음을 확인합니다.
+
+- screen name
+- optional summary
+- root `View`
+- nesting hierarchy
+- Stack direction
+- Grid structure
+- Layer overlap
+- Scroll region
+- visible label and text
+
+`.vl`만 보고 애플리케이션 상태나 동작을 추론하지 않습니다.
+
+## 2. 시각 구조 만들기
+
+primitive를 일반적인 의미로 해석합니다.
+
+- `View`: screen boundary
+- `Stack column`: vertical layout
+- `Stack row`: horizontal layout
+- `Grid`: two-dimensional layout
+- `Layer`: overlapping elements
+- `Scroll`: scrollable content. 옆에 있거나 안에서 `pin`을 쓴 요소는 움직이지 않습니다
+- `Overlay`: 필요할 때 화면 위에 나타나는 내용
+
+`sm`, `md`, `lg` 같은 spacing token은 상대적인 디자인 의도입니다.
+
+## 3. 연결된 ViewSpec 읽기
+
+`.vsp`의 `uses` 선언으로 연결된 `.vl` 파일을 찾습니다.
+
+추출할 내용:
+
+- forms
+- fields and validation
+- state와 shared state
+- resources
+- actions
+- action outcomes
+
+## 4. Field와 visible UI 연결
+
+ViewSpec field는 label을 통해 `Input`, `Select` 같은 ViewLayout 컨트롤과 연결됩니다.
+
+```vl
+Input "Email"
+```
+
+```vsp
+field email
+  label "Email"
+```
+
+## 5. Form과 action 연결
+
+```vsp
+form LoginForm @login
+```
+
+이 선언은 form을 제출하면 `login` action을 실행한다는 의미입니다. 특정 framework event handler API를 뜻하지 않습니다.
+
+다른 요소는 `when`이 텍스트로 가리키고, 일어나는 일을 아래에 적습니다.
+
+```vsp
+when "Edit profile" is pressed
+  open "Edit profile"
+```
+
+`show`는 값을 예시 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, `Table`과 `List`의 예시 항목을 반복합니다. 알려진 단계 이름으로 시작하지 않는 줄은 설명이며, 적힌 대로 구현합니다. `is pointed at or pressed` 같은 조작은 포인터가 없는 장치에서 쓸 방법까지 나타냅니다.
+
+`open`, `close`, `toggle`은 `Overlay`나 `Section`을 보이거나 숨기고, `open`은 `Tab`을 전환하기도 합니다. `Overlay`는 무언가가 열기 전까지 숨겨져 있습니다.
+
+## 6. 대상 플랫폼 적용
+
+사람이 platform, framework, UI library, design system, state solution, persistence mechanism을 선택합니다.
+
+AI 에이전트는 이 결정을 임의로 선택하지 않습니다.
+
+## 7. 파생 diagram
+
+- SVG: wireframe 또는 relationship diagram
+- ASCII: Markdown-compatible preview
+
+파생 산출물은 `.vl`과 `.vsp` 원본을 대체하지 않습니다.

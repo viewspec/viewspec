@@ -1,0 +1,17 @@
+screen "Toggle Group"
+
+uses "./toggle-group.vl"
+
+state
+  isBold: boolean
+  isItalic: boolean
+  isStruckThrough: boolean
+
+when "Toggle bold" is pressed
+  update isBold
+
+when "Toggle italic" is pressed
+  update isItalic
+
+when "Toggle strikethrough" is pressed
+  update isStruckThrough

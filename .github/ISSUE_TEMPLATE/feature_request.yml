@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a ViewSpec feature or documentation improvement
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user or maintainer problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: language_change
+    attributes:
+      label: Language impact
+      options:
+        - label: This changes `.vl` or `.vsp` syntax and needs an ADR.

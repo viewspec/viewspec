@@ -1,0 +1,32 @@
+screen "Project Board"
+
+uses "./board.vl"
+
+resource BoardTasks
+
+state
+  selectedTaskId: optional text
+  isAddingTask: boolean
+
+form QuickTaskForm @addTask
+  field taskTitle
+    label "Task title"
+    type text
+    validation
+      required
+      max 120
+  field assignee
+    label "Assignee"
+    type text
+
+action addTask
+  input
+    taskTitle
+    assignee
+  output
+    taskId
+  success
+    invalidate BoardTasks
+  exception
+    network
+      message "Unable to add task"

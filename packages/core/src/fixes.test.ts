@@ -1,0 +1,192 @@
+import { describe, expect, it } from "vitest";
+import {
+  parseViewLayout,
+  parseViewSpec,
+  validatePair,
+  type Diagnostic,
+  type Fix,
+  type ParseResult,
+} from "./index.js";
+
+const pairedLayout = parseViewLayout(
+  'screen "Test"\n\nView\n  Input "Email"\n  Button "Save"\n  Overlay "Details"\n    Text "A"\n',
+);
+
+function layout(body: string): string {
+  return `screen "Test"\n\nView\n${body}\n`;
+}
+
+function spec(body: string): string {
+  return `screen "Test"\n\nuses "./test.vl"\n\n${body}\n\naction save\n`;
+}
+
+function parseLayout(source: string): ParseResult {
+  return parseViewLayout(source);
+}
+
+function parsePairedSpec(source: string): ParseResult {
+  const result = parseViewSpec(source);
+  return { ...result, diagnostics: [...result.diagnostics, ...validatePair(result, pairedLayout)] };
+}
+
+function applyFix(source: string, fix: Fix): string {
+  const breaks = source.match(/\r\n?|\n/g) ?? [];
+  const lines = source.split(/\r\n?|\n/);
+  const line = lines[fix.line - 1] ?? "";
+  const start = fix.column - 1;
+  lines[fix.line - 1] = line.slice(0, start) + fix.text + line.slice(start + fix.length);
+  return lines.map((text, index) => text + (breaks[index] ?? "")).join("");
+}
+
+/** Applies the first fix until none is left, and returns what still is wrong. */
+function repair(source: string, parse: (source: string) => ParseResult): Diagnostic[] {
+  let text = source;
+  for (let round = 0; round < 5; round += 1) {
+    const { diagnostics } = parse(text);
+    const fix = diagnostics.find((diagnostic) => diagnostic.fix)?.fix;
+    if (fix === undefined) {
+      return diagnostics;
+    }
+    text = applyFix(text, fix);
+  }
+  throw new Error(`The fixes never end: ${text}`);
+}
+
+describe("applying a fix resolves the problem", () => {
+  it.each([
+    ["element name", '  Buton "Save"'],
+    ["attribute name", "  Stack column gpa=md"],
+    ["direction", "  Stack colum gap=md"],
+    ["unquoted text", "  Button Save now"],
+    ["closing quote", '  Button "Save'],
+    ["closing quote before an attribute", '  Button "Save width=full'],
+    ["closing quote before a quoted attribute", '  Input "Email placeholder="you"'],
+    ["closing quote of an empty attribute", '  Input "Email" placeholder="'],
+    ["closing quote after emoji", '  Button "저장 🎉'],
+    ["one tab", '\tText "A"'],
+    ["several tabs", '  Card\n\t\tText "A"'],
+    ["a space before a tab", ' \tText "A"'],
+    ["no-break spaces", '\u00a0\u00a0Text "A"'],
+    ["an ideographic space", '\u3000Text "A"'],
+    ["a tab between words", '  Text\t"A"'],
+  ])("in a layout: %s", (_name, body) => {
+    expect(parseLayout(layout(body)).diagnostics).not.toEqual([]);
+    expect(repair(layout(body), parseLayout)).toEqual([]);
+    expect(repair(layout(body).replaceAll("\n", "\r\n"), parseLayout)).toEqual([]);
+  });
+
+  it.each([
+    ["keyword", 'whn "Save" is pressed\n  run save'],
+    ["closing quote before an interaction", 'when "Save is pressed\n  run save'],
+    ["element of an interaction", 'when Buton "Save" is pressed\n  run save'],
+    ["action reference", 'when "Save" is pressed\n  run sav'],
+    ["label of an interaction", 'when "Svae" is pressed\n  run save'],
+    ["name case", "resource products"],
+    ["label of a field", 'form F @save\n  field a\n    label "Emial"\n    type text'],
+    ["target", 'when "Save" is pressed\n  open "Detials"'],
+  ])("in a spec: %s", (_name, body) => {
+    expect(parsePairedSpec(spec(body)).diagnostics).not.toEqual([]);
+    const remaining = repair(spec(body), parsePairedSpec);
+    expect(remaining.filter(({ severity }) => severity !== "warning")).toEqual([]);
+  });
+
+  it.each([
+    ["an account name", '  Text "Follow @shadcn', '  Text "Follow @shadcn"'],
+    ["an equation", '  Text "Total a=b', '  Text "Total a=b"'],
+    ["an attribute of another element", '  Text "Set gap=md', '  Text "Set gap=md"'],
+  ])("keeps %s in the text it closes", (_name, body, expected) => {
+    const [diagnostic] = parseLayout(layout(body)).diagnostics;
+    expect(diagnostic?.fix && applyFix(layout(body), diagnostic.fix)).toBe(layout(expected));
+  });
+
+  it.each([
+    ["  Divider labl=hidden", "  Divider label=hidden"],
+    ["  Button Save labl=hidden", '  Button "Save" labl=hidden'],
+    ["  Text https://x.com/?q=1", '  Text "https://x.com/?q=1"'],
+  ])("separates text and attributes in %s", (body, expected) => {
+    const [diagnostic] = parseLayout(layout(body)).diagnostics;
+    expect(diagnostic?.fix && applyFix(layout(body), diagnostic.fix)).toBe(layout(expected));
+  });
+
+  it("suggests an attribute name when the direction is missing", () => {
+    const { diagnostics } = parseLayout(layout("  Stack gpa=md"));
+    expect(diagnostics.map(({ code, fix }) => [code, fix?.text])).toEqual([
+      ["vl.stack.direction", undefined],
+      ["vl.attribute.unknown", "gap"],
+    ]);
+  });
+
+  it("keeps an account name in a label it closes", () => {
+    const body = 'form F @save\n  field a\n    label "Email @work\n    type text';
+    const fix = parseViewSpec(spec(body)).diagnostics.find((item) => item.fix)?.fix;
+    expect(fix && applyFix(spec(body), fix)).toBe(spec(body.replace("@work", '@work"')));
+  });
+
+  it("does not report a byte order mark", () => {
+    expect(parseLayout(`\ufeff${layout('  Text "A"')}`).diagnostics).toEqual([]);
+  });
+
+  it("in a document that starts with a byte order mark", () => {
+    expect(repair(`\ufeff${layout('  Text "A"').replace("screen", "scren")}`, parseLayout)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("no fix is offered", () => {
+  function fixes(source: string, parse: (source: string) => ParseResult): unknown[] {
+    const { diagnostics } = parse(source);
+    expect(diagnostics).not.toEqual([]);
+    return diagnostics.filter((diagnostic) => diagnostic.fix !== undefined);
+  }
+
+  it.each([
+    ["for text that ends with a backslash", '  Text "Save \\'],
+    ["for unquoted text that ends with a backslash", "  Text C:\\"],
+    ["for a quote without text", '  Button "'],
+    ["for an unknown attribute in place of the text", "  Button onClick=login"],
+    ["for an event name in place of the text", "  Button @click=login"],
+    ["for a name that is only similar to an element allowed elsewhere", '  Tag "New"'],
+    ["for a short word that is two letters away", '  Label "Email"'],
+  ])("%s", (_name, body) => {
+    expect(fixes(layout(body), parseLayout)).toEqual([]);
+  });
+
+  it.each(['  Button Save"', '  Button "Save""', '  Input Email" placeholder="you"'])(
+    "for the quotes of %s, which another one would not match",
+    (body) => {
+      expect(fixes(layout(body), parseLayout)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["저장", "삭제"],
+    ["OK", "No"],
+  ])("between the short labels %s and %s", (written, existing) => {
+    const other = parseViewLayout(layout(`  Button "${existing}"`));
+    const [diagnostic] = validatePair(
+      parseViewSpec(spec(`when "${written}" is pressed\n  run save`)),
+      other,
+    );
+    expect(diagnostic?.code).toBe("vsp.when.unmatchedLabel");
+    expect(diagnostic?.fix).toBeUndefined();
+  });
+
+  it("with a name that is not valid itself", () => {
+    const { diagnostics } = parseViewSpec(
+      'screen "Test"\n\nuses "./test.vl"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n',
+    );
+    expect(diagnostics.map(({ code, fix }) => [code, fix?.text])).toEqual([
+      ["vsp.action.name", "save"],
+      ["vsp.run.action", undefined],
+    ]);
+  });
+});
+
+it("compares long texts without slowing down", () => {
+  const long = "a".repeat(20_000);
+  const other = parseViewLayout(layout(`  Button "${long}b"`));
+  const started = performance.now();
+  validatePair(parseViewSpec(spec(`when "c${long}" is pressed\n  run save`)), other);
+  expect(performance.now() - started).toBeLessThan(1000);
+});

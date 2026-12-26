@@ -1,0 +1,12 @@
+screen "Carousel"
+
+uses "./carousel.vl"
+
+state
+  currentSlide: number
+
+when "Previous slide" is pressed
+  update currentSlide
+
+when "Next slide" is pressed
+  update currentSlide

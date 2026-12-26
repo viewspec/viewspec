@@ -1,0 +1,22 @@
+screen "Sheet"
+
+uses "./sheet.vl"
+
+form ProfileForm @saveProfile
+  field name
+    label "Name"
+    type text
+  field username
+    label "Username"
+    type text
+
+when "Open" is pressed
+  open "Edit profile"
+
+when "Close" is pressed
+  close "Edit profile"
+
+action saveProfile
+  input
+    name
+    username

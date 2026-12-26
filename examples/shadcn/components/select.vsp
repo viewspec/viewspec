@@ -1,0 +1,9 @@
+screen "Select"
+
+uses "./select.vl"
+
+state
+  fruit: text
+
+when "Fruits" changes
+  update fruit

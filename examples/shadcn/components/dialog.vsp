@@ -1,0 +1,22 @@
+screen "Dialog"
+
+uses "./dialog.vl"
+
+form ProfileForm @saveProfile
+  field name
+    label "Name"
+    type text
+  field username
+    label "Username"
+    type text
+
+when "Open Dialog" is pressed
+  open "Edit profile"
+
+when "Cancel" or "Close" is pressed
+  close "Edit profile"
+
+action saveProfile
+  input
+    name
+    username

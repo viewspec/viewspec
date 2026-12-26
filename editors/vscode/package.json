@@ -1,0 +1,121 @@
+{
+  "name": "viewspec-vscode",
+  "displayName": "ViewSpec",
+  "version": "2026.12.0",
+  "private": true,
+  "description": "Completion, diagnostics, quick fixes, and formatting for ViewLayout and ViewSpec documents.",
+  "categories": [
+    "Formatters",
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "documentation",
+    "dsl",
+    "ui",
+    "viewlayout",
+    "viewspec"
+  ],
+  "homepage": "https://github.com/viewspec/viewspec#readme",
+  "bugs": {
+    "url": "https://github.com/viewspec/viewspec/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viewspec/viewspec.git",
+    "directory": "editors/vscode"
+  },
+  "publisher": "viewspec",
+  "files": [
+    "dist/*.cjs",
+    "dist/THIRD_PARTY_LICENSES.txt",
+    "icon.png",
+    "LICENSE",
+    "language-configuration.json",
+    "syntaxes",
+    "README.md",
+    "package.json"
+  ],
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "tsc -b && rolldown --config",
+    "package": "pnpm run build && pnpm dlx @vscode/vsce@4.1.1 package --no-dependencies",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.100.0",
+    "@viewspec/core": "workspace:*",
+    "@viewspec/language-server": "workspace:*",
+    "rolldown": "^1.1.5",
+    "vscode-languageclient": "^12.0.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "viewlayout",
+        "aliases": [
+          "ViewLayout",
+          "vl"
+        ],
+        "extensions": [
+          ".vl"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "viewspec",
+        "aliases": [
+          "ViewSpec",
+          "vsp"
+        ],
+        "extensions": [
+          ".vsp"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "viewlayout",
+        "scopeName": "source.viewlayout",
+        "path": "./syntaxes/viewlayout.tmLanguage.json"
+      },
+      {
+        "language": "viewspec",
+        "scopeName": "source.viewspec",
+        "path": "./syntaxes/viewspec.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[viewlayout]": {
+        "editor.defaultFormatter": "viewspec.viewspec-vscode",
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "editor.wordBasedSuggestions": "off"
+      },
+      "[viewspec]": {
+        "editor.defaultFormatter": "viewspec.viewspec-vscode",
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "editor.wordBasedSuggestions": "off"
+      }
+    }
+  },
+  "activationEvents": [
+    "onLanguage:viewlayout",
+    "onLanguage:viewspec"
+  ],
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+name = "ViewSpec"
+grammar = "viewspec"
+path_suffixes = ["vsp"]
+tab_size = 2
+hard_tabs = false
+autoclose_before = " \n"
+brackets = [
+  { start = "\"", end = "\"", close = true, newline = false, not_in = ["string"] },
+]
+auto_indent_on_paste = false
+auto_indent_using_last_non_empty_line = false
+increase_indent_pattern = "^\\s*(form|field|validation|state|shared|when|action|input|output|success|exception)(\\s|$)"

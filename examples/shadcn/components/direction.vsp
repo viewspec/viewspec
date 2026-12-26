@@ -1,0 +1,21 @@
+screen "Direction"
+
+uses "./direction.vl"
+
+form LoginForm @login
+  field email
+    label "البريد الإلكتروني"
+    type text
+    validation
+      required
+      email
+  field password
+    label "كلمة المرور"
+    type password
+    validation
+      required
+
+action login
+  input
+    email
+    password

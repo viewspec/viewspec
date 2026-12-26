@@ -1,0 +1,9 @@
+screen "Native Select"
+
+uses "./native-select.vl"
+
+state
+  status: text
+
+when "Status" changes
+  update status

@@ -1,0 +1,34 @@
+screen "Mobile Onboarding"
+
+uses "./onboarding.vl"
+
+state
+  currentStep: number
+  isSubmitting: boolean
+
+form OnboardingForm @completeOnboarding
+  field workspaceName
+    label "Workspace name"
+    type text
+    validation
+      required
+      max 80
+  field role
+    label "Role"
+    type select
+    validation
+      required
+
+when "Skip for now" is pressed
+  transition "Home"
+
+action completeOnboarding
+  input
+    workspaceName
+    role
+  success
+    persist workspaceName
+    transition "Home"
+  exception
+    network
+      message "Unable to complete onboarding"

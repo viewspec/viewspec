@@ -1,0 +1,15 @@
+screen "Tabs"
+
+uses "./tabs.vl"
+
+when Tab "Overview" is pressed
+  open "Overview"
+
+when Tab "Analytics" is pressed
+  open "Analytics"
+
+when Tab "Reports" is pressed
+  open "Reports"
+
+when Tab "Settings" is pressed
+  open "Settings"

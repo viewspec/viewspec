@@ -1,0 +1,40 @@
+screen "Navigation Menu"
+
+uses "./navigation-menu.vl"
+
+resource Components
+
+when "Getting started" is pointed at or pressed
+  close "Components"
+  open "Getting started"
+
+when "Components" is pointed at or pressed
+  close "Getting started"
+  open "Components"
+
+when "Docs" or "Introduction" is pressed
+  transition "Docs"
+
+when "Installation" is pressed
+  transition "Installation"
+
+when "Typography" is pressed
+  transition "Typography"
+
+when "Alert Dialog" is pressed
+  transition "Alert Dialog"
+
+when "Hover Card" is pressed
+  transition "Hover Card"
+
+when "Progress" is pressed
+  transition "Progress"
+
+when "Scroll-area" is pressed
+  transition "Scroll-area"
+
+when "Tabs" is pressed
+  transition "Tabs"
+
+when "Tooltip" is pressed
+  transition "Tooltip"

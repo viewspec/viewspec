@@ -1,0 +1,8 @@
+{
+  "name": "@viewspec/mcp-server",
+  "version": "2026.12.0",
+  "private": true,
+  "description": "Planned MCP server for ViewSpec agent integration.",
+  "license": "MIT",
+  "type": "module"
+}

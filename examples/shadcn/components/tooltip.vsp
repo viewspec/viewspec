@@ -1,0 +1,6 @@
+screen "Tooltip"
+
+uses "./tooltip.vl"
+
+when "Hover" is pointed at or focused
+  open "Add to library"

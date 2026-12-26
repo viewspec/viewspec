@@ -1,0 +1,3 @@
+screen "Avatar"
+
+uses "./avatar.vl"

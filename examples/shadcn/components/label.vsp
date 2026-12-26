@@ -1,0 +1,9 @@
+screen "Label"
+
+uses "./label.vl"
+
+state
+  acceptsTerms: boolean
+
+when "Accept terms and conditions" changes
+  update acceptsTerms

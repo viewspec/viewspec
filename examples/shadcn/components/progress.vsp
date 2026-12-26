@@ -1,0 +1,8 @@
+screen "Progress"
+
+uses "./progress.vl"
+
+state
+  percent: number
+
+show percent in "Task progress"

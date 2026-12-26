@@ -1,0 +1,9 @@
+screen "Radio Group"
+
+uses "./radio-group.vl"
+
+state
+  density: text
+
+when "Density" changes
+  update density

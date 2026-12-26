@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+editors/neovim/parser/
+*.vsix
+editors/zed/target/
+editors/zed/grammars/
+editors/zed/extension.wasm

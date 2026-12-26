@@ -1,0 +1,6 @@
+screen "Hover Card"
+
+uses "./hover-card.vl"
+
+when "Hover Here" is pointed at or focused
+  open "@nextjs"

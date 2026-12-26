@@ -1,0 +1,9 @@
+screen "Switch"
+
+uses "./switch.vl"
+
+state
+  isAirplaneModeOn: boolean
+
+when "Airplane Mode" changes
+  update isAirplaneModeOn

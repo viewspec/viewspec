@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible ViewSpec problem
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include `.vl` or `.vsp` input and the command you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Did AI materially help create this report?
+      options:
+        - "No"
+        - "Yes, disclosed here"
+    validations:
+      required: true

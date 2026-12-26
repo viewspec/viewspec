@@ -1,0 +1,5 @@
+screen "QR Connect"
+
+uses "./qr-connect.vl"
+
+resource DeviceConnection

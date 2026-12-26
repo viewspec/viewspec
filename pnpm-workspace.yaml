@@ -1,0 +1,6 @@
+packages:
+  - "editors/*"
+  - "grammars/*"
+  - "packages/*"
+allowBuilds:
+  tree-sitter-cli: true

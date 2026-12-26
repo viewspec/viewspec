@@ -1,0 +1,64 @@
+# 릴리스와 배포
+
+ViewSpec은 공개 패키지 버전에 CalVer를 사용합니다.
+
+## 버전 형식
+
+형식:
+
+```text
+YYYY.M.PATCH
+```
+
+예:
+
+- `2026.7.0`
+- `2026.7.1`
+- `2026.8.0`
+
+`PATCH`는 해당 월의 첫 릴리스에서 `0`으로 시작하고, 같은 달 추가 릴리스마다 증가합니다.
+
+## 패키지 매니저
+
+pnpm을 사용합니다.
+
+```bash
+pnpm install
+pnpm run check
+```
+
+## 첫 릴리스 전에
+
+- GitHub 조직 `viewspec`과 npm 조직 `viewspec`이 프로젝트 소유입니다. 설치 안내가 두 곳의 코드를 실행하게 하기 때문입니다.
+- 저장소가 공개되어 있습니다. npm provenance에 필요합니다.
+- `viewspec/viewspec.nvim` 저장소가 있고 커밋이 하나 이상 있습니다.
+- 이 저장소에 secret 두 개가 있습니다. `NPM_TOKEN`은 `@viewspec`에 배포할 수 있고 **Bypass 2FA**를 켠 granular npm 토큰이고, `NEOVIM_DEPLOY_KEY`는 `viewspec.nvim`에 쓰기 권한이 있는 deploy key의 비밀 키입니다.
+- `editors/zed/extension.toml`의 `rev` 두 곳이 이 저장소의 커밋을 가리킵니다. 새 기록으로 시작한 저장소라면 첫 커밋을 가리키게 바꾸는 두 번째 커밋이 필요합니다.
+- [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage)와 [Open VSX](https://open-vsx.org)에 게시자 `viewspec`이 있습니다.
+
+npm은 배포 방식을 토큰에서 [trusted publishing](https://docs.npmjs.com/trusted-publishers)으로 옮기고 있고, 이 설정은 패키지마다 합니다. 첫 릴리스 뒤에 전환하고 토큰을 지웁니다. 그전까지는 릴리스마다 현재 규칙을 확인합니다.
+
+## 릴리스
+
+1. 문서를 뺀 모든 곳의 이전 버전을 새 버전으로 바꿉니다. `git grep -F "<이전 버전>"`으로 파일을 찾습니다. `pnpm-lock.yaml`은 바꾸지 않습니다. 파서에도 버전이 들어 있으므로 `pnpm --filter tree-sitter-common generate`를 실행합니다.
+2. [CHANGELOG.md](../../../CHANGELOG.md)의 항목을 새 버전 아래로 옮깁니다.
+3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
+4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.
+5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포한 뒤 Neovim 확장을 `viewspec.nvim`에 복사합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
+
+`"private": true`인 패키지는 배포하지 않습니다.
+
+## 에디터 확장
+
+**VS Code.** 확장 파일을 만들어 한 번 설치해 본 뒤, 같은 파일을 두 마켓에 올립니다. 토큰은 명령이 필요할 때 묻습니다.
+
+```bash
+pnpm --filter viewspec-vscode run package
+cd editors/vscode
+pnpm dlx @vscode/vsce@4.1.1 publish --packagePath viewspec-vscode-<버전>.vsix
+pnpm dlx ovsx publish viewspec-vscode-<버전>.vsix
+```
+
+**Neovim.** 워크플로가 처리합니다. `editors/neovim/assemble.sh <폴더>`를 실행하면 같은 파일을 로컬에서 만들 수 있습니다.
+
+**Zed.** [zed-industries/extensions](https://github.com/zed-industries/extensions)에 `path = "editors/zed"`로 `viewspec`을 추가하거나 갱신하는 pull request를 엽니다. 버전은 `extension.toml`과 같아야 합니다. [배포 안내](https://zed.dev/docs/extensions/developing-extensions)를 따릅니다. Zed가 검토합니다.

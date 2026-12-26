@@ -1,0 +1,51 @@
+{
+  "name": "viewspec",
+  "version": "2026.12.0",
+  "private": true,
+  "description": "Platform-independent text-based UI documentation using ViewLayout and ViewSpec.",
+  "keywords": [
+    "ai",
+    "documentation",
+    "dsl",
+    "ui",
+    "wireframe"
+  ],
+  "homepage": "https://github.com/viewspec/viewspec#readme",
+  "bugs": {
+    "url": "https://github.com/viewspec/viewspec/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viewspec/viewspec.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "tsc -b",
+    "lint:eslint": "eslint .",
+    "lint:oxlint": "oxlint --deny-warnings",
+    "lint:code": "pnpm run lint:oxlint && pnpm run lint:eslint",
+    "format:code": "oxfmt --write \"editors/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"grammars/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"packages/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"*.{ts,mts,cts,js,mjs,cjs,json,jsonc,yaml,yml}\" .oxfmtrc.json --no-error-on-unmatched-pattern",
+    "format:code:check": "oxfmt --check \"editors/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"grammars/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"packages/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}\" \"*.{ts,mts,cts,js,mjs,cjs,json,jsonc,yaml,yml}\" .oxfmtrc.json --no-error-on-unmatched-pattern",
+    "format:dsl": "pnpm run format:vl && pnpm run format:vsp",
+    "format:vl": "pnpm build && node packages/cli/dist/index.js format \"examples/**/*.vl\" --write",
+    "format:vsp": "pnpm build && node packages/cli/dist/index.js format \"examples/**/*.vsp\" --write",
+    "test": "tsc -b && vitest run",
+    "check:dsl": "pnpm build && node packages/cli/dist/index.js check \"examples/**/*.vl\" \"examples/**/*.vsp\"",
+    "check:code": "pnpm run format:code:check && pnpm run lint:code && pnpm run typecheck",
+    "check": "pnpm run check:code && pnpm run test && pnpm run check:dsl"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.1.1",
+    "eslint": "^10.7.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-oxlint": "^1.73.0",
+    "oxfmt": "^0.58.0",
+    "oxlint": "^1.73.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  },
+  "packageManager": "pnpm@11.11.0"
+}

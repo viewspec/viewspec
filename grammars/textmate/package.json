@@ -1,0 +1,38 @@
+{
+  "name": "@viewspec/syntax-textmate",
+  "version": "2026.12.0",
+  "description": "TextMate grammars for ViewLayout and ViewSpec syntax highlighting.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viewspec/viewspec.git",
+    "directory": "grammars/textmate"
+  },
+  "files": [
+    "dist",
+    "syntaxes",
+    "README.md",
+    "package.json"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./syntaxes/viewlayout": "./syntaxes/viewlayout.tmLanguage.json",
+    "./syntaxes/viewspec": "./syntaxes/viewspec.tmLanguage.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "devDependencies": {
+    "@viewspec/core": "workspace:*"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/language-server" },
+    { "path": "./packages/renderer-svg" },
+    { "path": "./packages/cli" },
+    { "path": "./grammars/textmate" },
+    { "path": "./editors/vscode" }
+  ]
+}

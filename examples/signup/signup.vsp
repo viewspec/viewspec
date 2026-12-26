@@ -1,0 +1,58 @@
+screen "Sign Up"
+
+uses "./signup.vl"
+
+state
+  isSubmitting: boolean
+  errorMessage: optional text
+
+form SignUpForm @signUp
+  field name
+    label "Name"
+    type text
+    validation
+      required
+  field email
+    label "Email"
+    type text
+    validation
+      required
+      email
+  field password
+    label "Password"
+    type password
+    validation
+      required
+      min 8
+      regex "[0-9]"
+      regex "[a-z]"
+      regex "[A-Z]"
+      regex "[!@#]"
+  field confirmPassword
+    label "Confirm Password"
+    type password
+    validation
+      required
+      match password
+
+when "Already have an account?" is pressed
+  transition "Login"
+
+action signUp
+  input
+    name
+    email
+    password
+  output
+    accessToken
+    refreshToken
+    userId
+  success
+    persist accessToken
+    persist refreshToken
+    transition "Home"
+  exception
+    duplicatedEmail
+      message "This email is already registered"
+    network
+      message "Please check your connection"

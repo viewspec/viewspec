@@ -1,0 +1,6 @@
+screen "Payments"
+
+uses "./payments.vl"
+
+when "Account options" is pressed
+  toggle "Account options"

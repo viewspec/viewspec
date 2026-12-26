@@ -1,0 +1,9 @@
+screen "Slider"
+
+uses "./slider.vl"
+
+state
+  amount: number
+
+when "Amount" changes
+  update amount

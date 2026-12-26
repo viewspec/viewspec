@@ -1,0 +1,33 @@
+screen "Product Catalog"
+
+uses "./product-list.vl"
+
+resource Products
+
+state
+  isFiltering: boolean
+
+shared ProductFilterState
+  searchProducts: text
+  category: optional text
+
+form ProductFilterForm @applyProductFilters
+  field searchProducts
+    label "Search products"
+    type text
+  field category
+    label "Category"
+    type select
+
+when "View Details" is pressed
+  transition "Product Detail"
+
+action applyProductFilters
+  input
+    searchProducts
+    category
+  success
+    invalidate Products
+  exception
+    network
+      message "Unable to refresh products"

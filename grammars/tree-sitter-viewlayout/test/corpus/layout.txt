@@ -1,0 +1,110 @@
+================================================================================
+Nested elements, blank lines, and two levels closed at once
+================================================================================
+
+screen "Login"
+
+summary "Lets a person \"sign in\""
+
+View
+  Stack column gap=md
+    Card
+
+      Text "In the card"
+  Text "After the stack"
+
+--------------------------------------------------------------------------------
+
+(document
+  (screen
+    (string))
+  (summary
+    (string))
+  (element
+    (element_name)
+    (children
+      (element
+        (element_name)
+        (attribute
+          (attribute_name))
+        (attribute
+          (attribute_name)
+          (value))
+        (children
+          (element
+            (element_name)
+            (children
+              (element
+                (element_name)
+                (string))))))
+      (element
+        (element_name)
+        (string)))))
+
+================================================================================
+Attributes with every kind of value
+================================================================================
+
+View
+  Grid columns=2 center
+  Image "Cover" ratio=16:9
+  Input "Email" label=hidden placeholder="name = you"
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (element_name)
+    (children
+      (element
+        (element_name)
+        (attribute
+          (attribute_name)
+          (value))
+        (attribute
+          (attribute_name)))
+      (element
+        (element_name)
+        (string)
+        (attribute
+          (attribute_name)
+          (value)))
+      (element
+        (element_name)
+        (string)
+        (attribute
+          (attribute_name)
+          (value))
+        (attribute
+          (attribute_name)
+          (string))))))
+
+================================================================================
+A line that is being typed does not disturb its neighbors
+================================================================================
+
+View
+  Text "Before"
+  Input "Email" gap=
+  butto
+  Text "After"
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (element_name)
+    (children
+      (element
+        (element_name)
+        (string))
+      (element
+        (element_name)
+        (string)
+        (attribute
+          (attribute_name)))
+      (ERROR
+        (attribute_name))
+      (element
+        (element_name)
+        (string)))))

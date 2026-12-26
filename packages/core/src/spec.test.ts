@@ -1,0 +1,231 @@
+import { describe, expect, it } from "vitest";
+import { parseViewSpec, type Diagnostic } from "./index.js";
+
+function diagnose(body: string): Diagnostic[] {
+  return parseViewSpec(`screen "Test"\n\nuses "./test.vl"\n\n${body}\n`).diagnostics;
+}
+
+const codesOf = (body: string) => diagnose(body).map((diagnostic) => diagnostic.code);
+
+describe("ViewSpec vocabulary", () => {
+  it.each([
+    'when "Open" is pressed\n  open "Menu"',
+    'when "Name" is pointed at or focused\n  toggle "Card"',
+    'when Section "Settings" is pressed\n  toggle "Settings"',
+    'when "Previous" or "Next" is pressed\n  copy the address of that page',
+    'when "A, or B", "C", or "D" changes\n  close "Menu"',
+    'state\n  goal: number\n\nshow goal in "350"\n\nwhen "Add" is pressed\n  update goal "10 more"',
+    'resource Items\n\nshow "None" when Items is empty\n\nshow each item in Items like the samples in "Items"',
+    "shared Cart\n  items: list of text\n  code: optional text\n  paid: boolean\n  due: optional list of date",
+    'show "Newest" when "Messages" is not at the end\n\nshow "Top" when "Messages" is at the start',
+    'when "Messages" is scrolled to the end\n  load more\n\nwhen Section "A" or "B" comes into view\n  mark it',
+    'when "Save" is pressed\n  run save\n\naction save\n  success\n    persist token\n    로그인 화면으로 돌아간다',
+  ])("accepts %s", (body) => {
+    expect(diagnose(body)).toEqual([]);
+  });
+
+  it.each([
+    ["when without an interaction", 'when "Open"\n  open "A"', "vsp.when.syntax"],
+    ["when without a step", 'when "Open" is pressed', "vsp.when.empty"],
+    ["when with an unknown element", 'when Panel "A" is pressed\n  open "A"', "vsp.when.syntax"],
+    ["labels without or", 'when "A" "B" is pressed\n  open "A"', "vsp.when.syntax"],
+    ["an interaction that needs a pointer", 'when "A" is hovered\n  open "A"', "vsp.when.syntax"],
+    ["an undeclared value", 'when "A" is pressed\n  update goal', "vsp.update.name"],
+    ["a missing action", 'when "A" is pressed\n  run save', "vsp.run.action"],
+    ["an unquoted target", 'when "A" is pressed\n  open Menu', "vsp.argument.value"],
+    [
+      "a note without quotes",
+      'state\n  a: text\n\nwhen "A" changes\n  update a more',
+      "vsp.argument.value",
+    ],
+    [
+      "a line below a step",
+      'when "A" is pressed\n  open "B"\n    close "C"',
+      "vsp.child.unexpected",
+    ],
+    [
+      "a line below a description",
+      'when "A" is pressed\n  copy it\n    close "C"',
+      "vsp.child.unexpected",
+    ],
+    ["show of an undeclared value", 'show goal in "350"', "vsp.show.name"],
+    ["a position without at the", 'show "Newest" when "Messages" is end', "vsp.show.syntax"],
+    ["a region of an unknown form", 'show Newest when "A" "B" is at the end', "vsp.show.syntax"],
+    ["show in another form", 'show "None" if Items is empty', "vsp.show.syntax"],
+    ["an unknown type", "state\n  a: money", "vsp.state.type"],
+    ["run under success", "action a\n  success\n    run b\n\naction b", "vsp.child.unexpected"],
+    ["a missing resource", 'when "A" is pressed\n  invalidate Items', "vsp.invalidate.resource"],
+    ["an object property as a keyword", "constructor", "vsp.keyword.topLevel"],
+    ["a list of an undeclared resource", "state\n  a: list of Items", "vsp.state.type"],
+    [
+      "a pattern that languages read differently",
+      'form F @a\n  field b\n    label "B"\n    type text\n    validation\n      regex "\\d+"\n\naction a',
+      "vsp.regex.portable",
+    ],
+    [
+      "a missing number",
+      'form F @a\n  field b\n    label "B"\n    type text\n    validation\n      min\n\naction a',
+      "vsp.argument.value",
+    ],
+    ["an extra argument", "action open\n  success now", "vsp.argument.value"],
+    [
+      "a line below an input",
+      "action open\n  input\n    email\n      required",
+      "vsp.child.unexpected",
+    ],
+  ])("rejects %s", (_name, body, code) => {
+    expect(codesOf(body)).toEqual([code]);
+  });
+
+  it.each([
+    ["top-level keyword", "acton save", { column: 1, length: 5, text: "action" }],
+    ["element", 'when Buton "A" is pressed\n  open "A"', { column: 6, length: 5, text: "Button" }],
+    [
+      "interaction",
+      'when "A" is presed\n  open "A"',
+      { column: 10, length: 9, text: "is pressed" },
+    ],
+    [
+      "action name",
+      'when "A" is pressed\n  run sav\n\naction save',
+      { column: 7, length: 3, text: "save" },
+    ],
+    [
+      "unquoted text",
+      'when "A" is pressed\n  transition Home',
+      { column: 14, length: 4, text: '"Home"' },
+    ],
+    ["type", "resource Songs\n\nstate\n  a: optional song", { column: 15, text: "Songs" }],
+    ["space in a type", "state\n  a:text", { column: 3, text: "a: text" }],
+    ["value", 'state\n  goal: number\n\nshow gaol in "3"', { column: 6, length: 4, text: "goal" }],
+  ])("suggests a replacement for a wrong %s", (_name, body, fix) => {
+    expect(diagnose(body).find((diagnostic) => diagnostic.fix)?.fix).toMatchObject(fix);
+  });
+
+  it.each(["validate the code", "choose the first file", "reopen the tab", "updates the list"])(
+    "accepts the description: %s",
+    (line) => {
+      expect(diagnose(`when "A" is pressed\n  ${line}`)).toEqual([]);
+    },
+  );
+
+  it.each(["A", '"A" and "B"', '"A","B"', '"A" or "B" or "C"'])(
+    "offers no useless fix for the labels %s",
+    (labels) => {
+      const [first] = diagnose(`when ${labels} is pressed\n  open "A"`);
+      expect(first?.code).toBe("vsp.when.syntax");
+      expect(first?.fix).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["quotes", `when "${'\\"'.repeat(50_000)}`],
+    ["quotes in show", `show "${'\\"'.repeat(50_000)}`],
+    ["spaces", `when "A${" ".repeat(50_000)}x`],
+  ])("reads a long unclosed line of %s quickly", (_name, line) => {
+    const start = performance.now();
+    diagnose(line);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it("warns about a description that looks like a misspelled step", () => {
+    expect(diagnose('when "A" is pressed\n  opne "B"\n  remove that item')).toMatchObject([
+      { code: "vsp.step.similar", severity: "warning", line: 6, fix: { text: "open" } },
+    ]);
+  });
+});
+
+describe("earlier notation", () => {
+  it.each([
+    ["trigger", 'trigger "Open" @open', undefined],
+    ["on", 'when "A" is pressed\n  open "B"\n\non hover', undefined],
+    ["local", "local LoginState\n  a: text", "state"],
+    ["string", "state\n  a: string", "text"],
+    ["string[]", "state\n  a: string[]", "list of text"],
+    ["?", "state\n  a?: number", "a: optional number"],
+  ])("says what replaces %s", (_name, body, text) => {
+    const [first, ...rest] = diagnose(body);
+    expect(rest).toEqual([]);
+    expect(first).toMatchObject({ code: "vsp.syntax.earlier" });
+    expect(first?.fix?.text).toBe(text);
+  });
+});
+
+describe("uses", () => {
+  const parse = (path: string) => parseViewSpec(`screen "S"\n\nuses ${JSON.stringify(path)}\n`);
+
+  it.each(["/etc/a.vl", "//host/share/a.vl", "\\\\host\\share\\a.vl", "C:\\a.vl"])(
+    "does not follow %s, which is not a path from the file",
+    (path) => {
+      const { diagnostics, uses } = parse(path);
+      expect(diagnostics).toMatchObject([{ code: "vsp.uses.absolute", line: 3, column: 6 }]);
+      expect(uses).toBeUndefined();
+    },
+  );
+
+  it.each(["./a.vl", "../a.vl", "a.vl"])("accepts %s", (path) => {
+    expect(parse(path)).toMatchObject({ diagnostics: [], uses: path });
+  });
+});
+
+describe("repeated lines", () => {
+  const header = 'screen "S"\n\nuses "./s.vl"\n\n';
+  const codes = (body: string) =>
+    parseViewSpec(`${header}${body}\n`).diagnostics.map((diagnostic) => diagnostic.code);
+
+  it.each([
+    ["state property", "state\n  x: text\n  x: number"],
+    ["input entry", "action a\n  input\n    x\n    x"],
+    ["output entry", "action a\n  output\n    x\n    x"],
+    [
+      "exception",
+      'action a\n  exception\n    network\n      message "A"\n    network\n      message "B"',
+    ],
+    ["states", "state\n  x: text\n\nstate\n  y: text"],
+    ["actions", "action a\n\naction a"],
+    ["forms with other actions", "form F @a\n\nform F @b\n\naction a\n\naction b"],
+    [
+      "fields",
+      'form F @a\n  field b\n    label "B"\n    type text\n  field b\n    label "C"\n    type text\n\naction a',
+    ],
+    ["messages", 'action a\n  exception\n    network\n      message "A"\n      message "B"'],
+  ])("rejects two %s", (_name, body) => {
+    expect(codes(body)).toEqual(["vsp.keyword.duplicate"]);
+  });
+
+  it("accepts several steps, patterns, and interactions for one label", () => {
+    expect(
+      codes(`when "A" is pressed
+  open "B"
+  open "C"
+
+when "A" is long-pressed
+  copy it
+  copy it`),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["state properties", "state\n  first-name: text\n  first-last: text"],
+    ["inputs", "action save\n  input\n    user.email\n    user.name"],
+    ["inputs with a colon", "action save\n  input\n    user:email\n    user:name"],
+    ["actions", "action save user\n\naction save item"],
+    ["actions without a name", "action @save\n\naction @load"],
+    ["fields with an @", "form F @a\n  field user@home\n  field user@work\n\naction a"],
+    ["fields", "form F @a\n  field first name\n  field first address\n\naction a"],
+    ["state properties without a name", "state\n  : text\n  : number"],
+    [
+      "exceptions",
+      'action save\n  exception\n    not found\n      message "A"\n    not allowed\n      message "B"',
+    ],
+  ])("does not take different invalid names for the same one: %s", (_name, body) => {
+    expect(codes(body)).not.toContain("vsp.keyword.duplicate");
+  });
+});
+
+it.each(["length -1", "length 2.5"])("rejects %s", (rule) => {
+  const { diagnostics } = parseViewSpec(
+    `screen "S"\n\nuses "./s.vl"\n\nform F @a\n  field b\n    label "B"\n    type text\n    validation\n      ${rule}\n\naction a\n`,
+  );
+  expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["vsp.argument.value"]);
+});

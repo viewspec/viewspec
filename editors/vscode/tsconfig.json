@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/vscode-types",
+    "emitDeclarationOnly": true,
+    "types": ["node", "vscode"],
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/vscode.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    {
+      "path": "../../packages/language-server"
+    }
+  ],
+  "exclude": ["src/**/*.test.ts"]
+}

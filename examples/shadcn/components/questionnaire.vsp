@@ -1,0 +1,51 @@
+screen "Questionnaire"
+
+uses "./questionnaire.vl"
+
+state
+  currentQuestion: number
+
+show currentQuestion in "Question 1 of 3"
+
+form AgentPlanForm @savePlan
+  field direction
+    label "Direction"
+    type radio
+  field otherDirection
+    label "Another agent feature"
+    type text
+  field includesProgress
+    label "Progress"
+    type checkbox
+  field includesDecisions
+    label "Decisions"
+    type checkbox
+  field includesRisks
+    label "Risks"
+    type checkbox
+  field includesNextStep
+    label "Next step"
+    type checkbox
+  field timing
+    label "Timing"
+    type radio
+    validation
+      required
+
+when "Previous" is pressed
+  update currentQuestion "1 less"
+
+when "Skip" or "Next" is pressed
+  update currentQuestion "1 more"
+
+action savePlan
+  input
+    direction
+    otherDirection
+    includesProgress
+    includesDecisions
+    includesRisks
+    includesNextStep
+    timing
+  success
+    open "Agent plan saved"

@@ -1,0 +1,17 @@
+screen "Button Group"
+
+uses "./button-group.vl"
+
+state
+  label: text
+
+when "More Options" is pressed
+  toggle "More Options"
+
+when "Label As..." is pointed at or pressed
+  open "Label As..."
+
+when "Label" changes
+  update label
+  close "Label As..."
+  close "More Options"

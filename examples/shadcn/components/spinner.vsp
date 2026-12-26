@@ -1,0 +1,5 @@
+screen "Spinner"
+
+uses "./spinner.vl"
+
+resource Payment

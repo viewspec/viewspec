@@ -1,0 +1,12 @@
+screen "Context Menu"
+
+uses "./context-menu.vl"
+
+when "Right click here" is secondary-pressed or long-pressed
+  open "Page actions"
+
+when "Long press here" is long-pressed
+  open "Page actions"
+
+when "More Tools" is pointed at or pressed
+  open "More Tools"

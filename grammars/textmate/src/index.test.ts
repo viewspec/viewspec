@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { keywords, stepNames } from "@viewspec/core";
+
+const packageRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
+
+interface Rule {
+  name?: string;
+  match?: string;
+  begin?: string;
+  beginCaptures?: Record<string, { name: string }>;
+  patterns?: Rule[];
+}
+
+function readGrammar(name: string): {
+  fileTypes: string[];
+  patterns: Rule[];
+  scopeName: string;
+} {
+  return JSON.parse(readFileSync(resolve(packageRoot, "syntaxes", name), "utf8")) as {
+    fileTypes: string[];
+    patterns: Rule[];
+    scopeName: string;
+  };
+}
+
+describe("TextMate grammars", () => {
+  it("registers ViewLayout files", () => {
+    const grammar = readGrammar("viewlayout.tmLanguage.json");
+
+    expect(grammar.scopeName).toBe("source.viewlayout");
+    expect(grammar.fileTypes).toContain("vl");
+    expect(grammar.patterns.length).toBeGreaterThan(0);
+  });
+
+  it("registers ViewSpec files", () => {
+    const grammar = readGrammar("viewspec.tmLanguage.json");
+
+    expect(grammar.scopeName).toBe("source.viewspec");
+    expect(grammar.fileTypes).toContain("vsp");
+    expect(grammar.patterns.length).toBeGreaterThan(0);
+  });
+
+  it("highlights every ViewSpec keyword", () => {
+    const patterns = readGrammar("viewspec.tmLanguage.json").patterns.flatMap(({ match, begin }) =>
+      [match ?? begin ?? ""].map((pattern) => new RegExp(pattern)),
+    );
+    const missing = keywords.filter(({ name, example }) => {
+      const line = example.split("\n")[0] ?? "";
+      return !patterns.some((pattern) => pattern.exec(line)?.[0].trim().startsWith(name));
+    });
+    expect(missing.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("gives steps their own color and leaves a misspelled one a description", () => {
+    for (const step of stepNames) {
+      expect(scopesOf(`  ${step} goal`)).toEqual({
+        [step]: "support.function.step.viewspec",
+        goal: "variable.other.property.viewspec",
+      });
+    }
+    for (const line of [
+      'opne "Menu"',
+      "copy the address",
+      "message the team",
+      "email the receipt",
+      '"Saved" appears',
+    ]) {
+      expect(Object.values(scopesOf(`  ${line}`))[0]).toBe("comment.line.description.viewspec");
+    }
+  });
+
+  it("gives values a color in the lines that name them", () => {
+    const value = "variable.other.property.viewspec";
+    expect(scopesOf('show goal in "350"')).toMatchObject({ goal: value });
+    expect(scopesOf('show "None" when isOpen is true')).toMatchObject({ isOpen: value });
+    expect(scopesOf('when "A" comes into view')).toEqual({
+      when: "keyword.control.viewspec",
+      '"A"': "string.quoted.double.viewspec",
+      "comes into view": "keyword.control.viewspec",
+    });
+    expect(scopesOf("      match password")).toMatchObject({ password: value });
+  });
+});
+
+/** Reads the scope of each colored part of a line, the way an editor applies the rules. */
+function scopesOf(line: string): Record<string, string | undefined> {
+  const { patterns } = readGrammar("viewspec.tmLanguage.json");
+  const scopes: Record<string, string | undefined> = {};
+  let rules = patterns;
+  let rest = 0;
+  while (rest < line.length) {
+    const [next] = rules
+      .flatMap((rule) => {
+        const pattern = new RegExp(rule.match ?? rule.begin ?? "", "g");
+        pattern.lastIndex = rest;
+        const match = pattern.exec(line);
+        return match === null ? [] : { rule, match };
+      })
+      .toSorted((a, b) => a.match.index - b.match.index);
+    if (next === undefined) {
+      return scopes;
+    }
+    const { rule, match } = next;
+    const isString = rule.begin === '"';
+    const text = isString ? line.slice(match.index).match(/"[^"]*"?/)?.[0] : match[0];
+    scopes[(text ?? "").trim() || line.trim()] = rule.name ?? rule.beginCaptures?.["1"]?.name;
+    rest = match.index + Math.max(text?.length ?? 0, 1);
+    if (rule.begin !== undefined && !isString) {
+      rules = rule.patterns ?? [];
+    }
+  }
+  return scopes;
+}

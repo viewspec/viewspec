@@ -1,0 +1,9 @@
+screen "Input"
+
+uses "./input.vl"
+
+state
+  apiKey: text
+
+when "API Key" changes
+  update apiKey

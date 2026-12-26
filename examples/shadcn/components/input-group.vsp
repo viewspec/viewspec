@@ -1,0 +1,9 @@
+screen "Input Group"
+
+uses "./input-group.vl"
+
+state
+  query: text
+
+when "Search" changes
+  update query

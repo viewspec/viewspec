@@ -1,0 +1,175 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+const cliPath = fileURLToPath(new URL("../dist/index.js", import.meta.url));
+const formatted = 'screen "Login"\n\nView\n  Text "Hello"\n';
+const unformatted = 'screen "Login"\nView\n  Text "Hello"\n';
+
+let directory: string;
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), "viewspec-cli-"));
+  writeFileSync(join(directory, "login.vl"), formatted);
+  writeFileSync(join(directory, "notes.txt"), "notes");
+});
+
+afterEach(() => {
+  rmSync(directory, { recursive: true, force: true });
+});
+
+function runCli(...args: string[]): { status: number | null; stderr: string } {
+  const { status, stderr } = spawnSync(process.execPath, [cliPath, ...args], {
+    cwd: directory,
+    encoding: "utf8",
+  });
+  return { status, stderr };
+}
+
+describe.each([["check"], ["format", "--check"]])("viewspec %s %s", (...command) => {
+  it.each(["login.vl", "./**/*.vl", "*.vl", "**/*.vl", "*.{vl,vsp}"])(
+    "passes when %s matches a valid file",
+    (pattern) => {
+      expect(runCli(...command, pattern)).toEqual({ status: 0, stderr: "" });
+    },
+  );
+
+  it.each(["nope.vl", "nope/**/*.vl", "notes.txt", "."])(
+    "fails when %s matches no files",
+    (pattern) => {
+      expect(runCli(...command, pattern)).toEqual({
+        status: 1,
+        stderr: `No files matched: ${pattern}\n`,
+      });
+    },
+  );
+
+  it("reports every unmatched argument alongside matched files", () => {
+    expect(runCli(...command, "login.vl", "nope.vl", "nope.vsp")).toEqual({
+      status: 1,
+      stderr: "No files matched: nope.vl\nNo files matched: nope.vsp\n",
+    });
+  });
+
+  it("prints usage and fails without file arguments", () => {
+    const { status, stderr } = runCli(...command);
+    expect(status).toBe(1);
+    expect(stderr).toContain("Usage: viewspec");
+  });
+});
+
+it("still checks matched files when another argument is unmatched", () => {
+  writeFileSync(join(directory, "broken.vl"), 'screen "Broken"\n');
+  const { status, stderr } = runCli("check", "broken.vl", "nope.vl");
+  expect(status).toBe(1);
+  expect(stderr).toContain("No files matched: nope.vl");
+  expect(stderr).toContain("vl.view.root");
+});
+
+it("still formats matched files when another argument is unmatched", () => {
+  const path = join(directory, "messy.vl");
+  writeFileSync(path, unformatted);
+  expect(runCli("format", "messy.vl", "nope.vl", "--write").status).toBe(1);
+  expect(readFileSync(path, "utf8")).toBe(formatted);
+});
+
+it("checks every extension in a brace pattern", () => {
+  writeFileSync(join(directory, "broken.vsp"), 'uses "./login.vl"\n');
+  const { status, stderr } = runCli("check", "*.{vl,vsp}");
+  expect(status).toBe(1);
+  expect(stderr).toContain("broken.vsp");
+});
+
+it("reads a path with glob characters as that file", () => {
+  writeFileSync(join(directory, "[id].vl"), formatted);
+  expect(runCli("check", "[id].vl")).toEqual({ status: 0, stderr: "" });
+});
+
+it("skips a link without a target", () => {
+  symlinkSync(join(directory, "nowhere"), join(directory, "broken.vl"));
+  symlinkSync(join(directory, "loop.vl"), join(directory, "loop.vl"));
+  expect(runCli("check", "*.vl")).toEqual({ status: 0, stderr: "" });
+});
+
+it("checks the files in a linked folder", () => {
+  mkdirSync(join(directory, "shared"));
+  writeFileSync(join(directory, "shared", "broken.vl"), 'screen "Broken"\n');
+  mkdirSync(join(directory, "screens"));
+  symlinkSync(join(directory, "shared"), join(directory, "screens", "linked"));
+  symlinkSync(join(directory, "screens"), join(directory, "screens", "loop"));
+  const { status, stderr } = runCli("check", "screens/**/*.vl");
+  expect(status).toBe(1);
+  expect(stderr).toContain("vl.view.root");
+});
+
+it("reads a linked folder as the folder it points to", () => {
+  mkdirSync(join(directory, "shared", "specs"), { recursive: true });
+  writeFileSync(join(directory, "shared", "a.vl"), 'screen "A"\n\nView\n  Buton "B"\n');
+  writeFileSync(join(directory, "shared", "specs", "a.vsp"), 'screen "A"\n\nuses "../a.vl"\n');
+  symlinkSync(join(directory, "shared", "specs"), join(directory, "linked"));
+  symlinkSync(join(directory, "shared"), join(directory, "other"));
+  expect(runCli("check", "linked/**/*.vsp")).toEqual({ status: 0, stderr: "" });
+  expect(runCli("check", "**/*.vl").stderr.match(/vl\.keyword\.unknown/g)).toHaveLength(1);
+});
+
+it("skips installed packages", () => {
+  mkdirSync(join(directory, "node_modules"));
+  writeFileSync(join(directory, "node_modules", "broken.vl"), "broken");
+  expect(runCli("check", "**/*.vl")).toEqual({ status: 0, stderr: "" });
+
+  mkdirSync(join(directory, "old_node_modules", "node_modules"), { recursive: true });
+  writeFileSync(join(directory, "old_node_modules", "a.vl"), 'screen "A"\n\nView\n');
+  writeFileSync(join(directory, "old_node_modules", "node_modules", "broken.vl"), "broken");
+  expect(runCli("check", "old_node_modules/**/*.vl")).toEqual({ status: 0, stderr: "" });
+});
+
+it.each(["node_modules/*.vl", "{src,node_modules}/*.vl", "@(src|node_modules)/*.vl"])(
+  "reads installed packages that %s names",
+  (pattern) => {
+    mkdirSync(join(directory, "node_modules"));
+    writeFileSync(join(directory, "node_modules", "broken.vl"), "broken");
+    expect(runCli("check", pattern).stderr).toContain("broken.vl:1:1");
+  },
+);
+
+describe("viewspec check on a paired spec", () => {
+  const spec = 'screen "Login"\n\nuses "./login.vl"\n\nwhen "Helo" is pressed\n  open "Menu"\n';
+
+  it("compares a spec with its layout even when only the spec is given", () => {
+    writeFileSync(join(directory, "login.vsp"), spec);
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("login.vsp:5:6 vsp.when.unmatchedLabel");
+  });
+
+  it("fails when the spec names another spec", () => {
+    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./login.vsp"));
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("login.vsp:3:6 vsp.uses.missing");
+  });
+
+  it("fails when the layout does not exist", () => {
+    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./missing.vl"));
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("login.vsp:3:6 vsp.uses.missing");
+  });
+
+  it("fails when the layout is a link that points at itself", () => {
+    symlinkSync(join(directory, "loop.vl"), join(directory, "loop.vl"));
+    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./loop.vl"));
+    expect(runCli("check", "login.vsp").stderr).toContain("login.vsp:3:6 vsp.uses.missing");
+  });
+
+  it("prints warnings but succeeds", () => {
+    writeFileSync(join(directory, "login.vl"), 'screen "Login"\n\nView\n  Button "Help"\n');
+    writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');
+    const { status, stderr } = runCli("check", "login.vsp");
+    expect(status).toBe(0);
+    expect(stderr).toContain("login.vsp:3:1 warning vsp.button.unused");
+  });
+});

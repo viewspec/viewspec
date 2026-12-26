@@ -1,0 +1,839 @@
+# Architecture Decision Records
+
+This file records design decisions for ViewSpec and ViewLayout.
+
+README.md describes the current result. This file describes how and why major language decisions were made.
+
+## ADR-001: Keep `.vl` and `.vsp` as the source of truth
+
+Status: Accepted
+
+### Context
+
+ViewSpec is intended to document UI intent in a platform-independent way. Generated previews and implementations may be useful, but they can drift from the human-authored design.
+
+### Decision
+
+Only `.vl` and `.vsp` files are canonical source documents.
+
+ASCII diagrams, SVG wireframes, Excalidraw files, Figma artifacts, and platform implementations are generated outputs.
+
+### Consequences
+
+- Generated artifacts must not become editable source files.
+- Renderers and implementation generators must preserve the intent of the source documents.
+- Reviews should focus first on `.vl` and `.vsp` changes.
+
+## ADR-002: Split visual layout from behavior
+
+Status: Accepted
+
+### Context
+
+UI documentation needs to describe both what appears on screen and how the screen behaves. Mixing layout, state, validation, and actions in one language would make the format harder to read and easier to turn into a programming language.
+
+### Decision
+
+Use two DSLs:
+
+- ViewLayout (`.vl`) describes visual hierarchy, layout, spacing, positioning, and visible components.
+- ViewSpec (`.vsp`) describes forms, fields, validation, client state, resources, actions, transitions, and exceptions.
+
+### Consequences
+
+- `.vl` must not contain state, actions, validation, persistence, API details, or implementation concepts.
+- `.vsp` must not describe visual placement.
+- AI agents should read `.vl` first, then connect `.vsp` behavior through visible labels and annotations.
+
+## ADR-003: Stay platform and framework independent
+
+Status: Accepted
+
+### Context
+
+The same UI intent should be usable for React, React Native, Flutter, SwiftUI, native mobile, desktop, and TUI implementations. Framework-specific concepts would bias the language toward one implementation model.
+
+### Decision
+
+The DSL must describe intent, not implementation.
+
+Framework-specific terms are excluded from the language, including React hooks, Context API, Redux, Zustand, Provider, React Query, TanStack Query, HTML, and CSS.
+
+### Consequences
+
+- Humans choose the implementation technology outside the DSL.
+- Agents must not choose a target framework automatically.
+- Language terms should remain generic even when a target platform has a familiar equivalent.
+
+## ADR-004: Use `transition` instead of `navigate`
+
+Status: Accepted
+
+### Context
+
+Screen movement needs to be represented in `.vsp`, but `navigate` is commonly associated with web routing and mobile navigation APIs.
+
+### Decision
+
+Use `transition "Target"` for movement to another view.
+
+### Consequences
+
+- The language stays neutral across web, mobile, desktop, and TUI targets.
+- Implementations may map `transition` to routing, navigation stacks, scene changes, or another platform-specific mechanism.
+
+## ADR-005: Use `match` instead of `sameAs`
+
+Status: Accepted
+
+### Context
+
+Field validation needs a rule for comparing one field with another, such as confirming a password. The name should be short and validation-oriented.
+
+### Decision
+
+Use `match fieldName` for field-to-field equality validation.
+
+### Consequences
+
+- `sameAs` is not part of the language.
+- Example: `match password` is the expected rule for confirm-password validation.
+
+## ADR-006: Use `text` instead of `input` as a field type
+
+Status: Accepted
+
+### Context
+
+The field type for ordinary text entry needs a generic name. `input` is strongly associated with HTML and can also mean user input in a broader behavioral sense.
+
+### Decision
+
+Use `type text` for ordinary textual entry.
+
+### Consequences
+
+- `input` remains available as an action section keyword in `.vsp`.
+- Field types avoid HTML-oriented naming.
+- Initial field types include `text`, `password`, `number`, `select`, `date`, `datetime`, `checkbox`, `radio`, `textarea`, and `file`.
+
+## ADR-007: Keep resources intentionally minimal
+
+Status: Accepted
+
+### Context
+
+Screens often depend on external data, but HTTP methods, URLs, response schemas, DTOs, and caching behavior belong to API or implementation documentation.
+
+### Decision
+
+Represent external read-oriented data with a minimal declaration:
+
+```vsp
+resource Products
+```
+
+Do not include HTTP methods, URLs, response schemas, or cache-library details in resource declarations.
+
+### Consequences
+
+- `.vsp` can express that a view depends on external data without becoming an API specification.
+- Implementation details are supplied by the selected target platform and application architecture.
+- Resource invalidation is expressed from actions, not inside resources.
+
+## ADR-008: Put `invalidate` inside action outcomes
+
+Status: Accepted
+
+### Context
+
+Invalidation happens as a consequence of successful actions such as creating, updating, or deleting data. Placing invalidation inside a resource would make it unclear what event causes the resource to become stale.
+
+### Decision
+
+Use `invalidate ResourceName` inside an action's `success` block.
+
+```vsp
+action createProduct
+  success
+    invalidate Products
+```
+
+### Consequences
+
+- Resource declarations remain simple.
+- Action outcomes clearly describe which resources become stale after success.
+- Cache behavior remains implementation-specific.
+
+## ADR-009: Actions are commands, not resource methods
+
+Status: Accepted
+
+### Context
+
+Actions represent user or application intent. Names such as `AuthResource.login` would couple actions to resource ownership and API structure.
+
+### Decision
+
+Use command-style camelCase action names such as `login`, `signUp`, and `createProduct`.
+
+### Consequences
+
+- Actions stay independent from API resources and implementation architecture.
+- The DSL avoids object-method modeling.
+- Agents map actions to platform code only after the human chooses a target implementation.
+
+## ADR-010: Do not add `global` state scope for now
+
+Status: Accepted
+
+### Context
+
+Client state needs basic scope, but a `global` keyword can imply a specific application architecture or broad shared ownership.
+
+### Decision
+
+Use only:
+
+- `local` for state used inside one screen or module.
+- `shared` for state shared across more than one screen or module.
+
+### Consequences
+
+- `global` is not part of the initial language.
+- Implementations may still map shared state to any target-specific mechanism.
+
+## ADR-011: Reserve `@` for metadata annotations
+
+Status: Accepted
+
+### Context
+
+The language needs a compact way to attach metadata, such as linking a form to an action. Using `@` as a general keyword prefix would make the syntax noisier and less consistent.
+
+### Decision
+
+Reserve `@` for metadata annotations.
+
+Current usage:
+
+```vsp
+form LoginForm @login
+```
+
+### Consequences
+
+- `@login` links a form to the `login` action.
+- New keywords should not be introduced as `@keyword`.
+- Future metadata annotations can reuse the same visual convention.
+
+## ADR-012: Remove framework-oriented modeling concepts
+
+Status: Accepted
+
+### Context
+
+Early language discussions included concepts such as `model`, `owns`, `controller`, `context`, `provider`, and `hook`. These terms either resemble implementation architecture or framework-specific patterns.
+
+### Decision
+
+Remove these concepts from the language.
+
+### Consequences
+
+- ViewSpec remains a UI documentation format, not an application architecture language.
+- Agents should not infer framework structures from the DSL.
+- State, resources, and actions remain intentionally small and generic.
+
+## ADR-013: Delay Tree-sitter until real examples validate the DSL
+
+Status: Superseded by ADR-030
+
+### Context
+
+Editor support is useful, but structural parser work can prematurely harden language details before the DSL has been tested with enough real-world examples.
+
+### Decision
+
+Start editor support with lightweight syntax highlighting. Add automatic indentation, formatting, and snippets after the grammar stabilizes.
+
+Tree-sitter remains optional and should not be implemented before the DSL is validated with real examples.
+
+### Consequences
+
+- Initial editor work should use a lightweight TextMate-style grammar.
+- Parser investment should follow example coverage and renderer needs.
+- The project avoids overbuilding editor infrastructure too early.
+
+## ADR-014: First version targets documentation, not a compiler or runtime
+
+Status: Accepted
+
+### Context
+
+ViewSpec can eventually support generated UI implementations, but turning v0.1 into a compiler or runtime would push the project toward programming-language design.
+
+### Decision
+
+The first version targets documentation:
+
+```text
+.vl + .vsp
+    -> AI agent
+    -> generated UI or documentation artifact
+```
+
+### Consequences
+
+- The immediate work is grammar, examples, ASCII rendering, SVG rendering, and editor support.
+- The project should not introduce executable runtime semantics in v0.1.
+- Generated implementation code remains downstream from human-selected target technology.
+
+## ADR-015: Use modern TypeScript and separate code formatting from DSL formatting
+
+Status: Accepted
+
+### Context
+
+The repository will need implementation code for parsers, validators, renderers, and editor tooling. That implementation code has different formatting requirements from ViewLayout (`.vl`) and ViewSpec (`.vsp`) source documents.
+
+Using one formatter for both project code and DSL documents would blur the distinction between implementation tooling and the DSL's own formatting rules.
+
+### Decision
+
+Write repository implementation code in modern TypeScript, using the current Go-native TypeScript toolchain as the compiler/typechecker.
+
+Use ESLint as the baseline linting layer, then add Oxlint on top for fast supported checks and duplicate-rule suppression through `eslint-plugin-oxlint`.
+
+Use Oxfmt as the repository implementation-code formatter.
+
+Keep ViewLayout and ViewSpec formatting as a separate DSL formatter with separate commands.
+
+### Consequences
+
+- `format:code` and `format:code:check` are reserved for TypeScript/JavaScript and project configuration files handled by Oxfmt.
+- `lint:eslint` is the baseline ESLint layer.
+- `lint:oxlint` runs Oxlint before ESLint, following the `eslint-plugin-oxlint` adoption pattern.
+- `lint:code` runs `lint:oxlint` and then `lint:eslint`.
+- `format:vl` and `format:vsp` are reserved for future DSL-specific formatters.
+- Oxfmt must not be treated as the formatter for `.vl` or `.vsp` documents.
+- The DSL formatter must preserve ViewSpec-specific semantics such as declaration order, quoted visible text, indentation-defined hierarchy, and field/action grouping.
+
+## ADR-016: Split implementation into pnpm workspace packages by role
+
+Status: Accepted
+
+### Context
+
+ViewSpec needs distinct implementation surfaces: language parsing and formatting, command-line checks, and editor syntax highlighting. Keeping all implementation code in one package would make package boundaries less clear as renderers and editor integrations grow.
+
+### Decision
+
+Use a pnpm monorepo and split implementation code by role:
+
+- `@viewspec/core` owns `.vl` and `.vsp` parsing and formatting.
+- `@viewspec/cli` owns command-line checking and formatting commands.
+- `@viewspec/syntax-textmate` owns TextMate grammars for syntax highlighting.
+- `@viewspec/renderer-ascii` owns Markdown-compatible preview rendering.
+- `@viewspec/renderer-svg` owns SVG preview rendering.
+
+Use Vitest for package tests.
+
+Do not introduce Turborepo yet. pnpm recursive scripts are sufficient until the repository needs build caching, remote cache, or more complex task dependency orchestration.
+
+### Consequences
+
+- `package-lock.json` is not used; `pnpm-lock.yaml` is the package-manager lockfile.
+- Root scripts orchestrate workspace package builds, tests, and checks.
+- Parsing, formatting, and syntax highlighting can evolve independently while sharing the same language decisions.
+- Future editor integrations should be added as separate role packages rather than mixed into `core`.
+- Turborepo can be reconsidered when package count, build time, or dependency graph complexity makes pnpm orchestration insufficient.
+
+## ADR-017: Use MIT licensing and maintainer-led open source governance
+
+Status: Accepted
+
+### Context
+
+ViewSpec is intended to be free and open source for long-term public use. The project needs clear contribution rules, conduct expectations, security reporting guidance, and governance before accepting outside contributions.
+
+### Decision
+
+Use the MIT License and maintainer-led governance.
+
+Add public project documents:
+
+- `LICENSE`
+- `docs/community/contributing.md` and `docs/ko/community/contributing.md`
+- `docs/community/code-of-conduct.md` and `docs/ko/community/code-of-conduct.md`
+- `docs/community/security.md` and `docs/ko/community/security.md`
+- `docs/community/support.md` and `docs/ko/community/support.md`
+- `docs/community/governance.md` and `docs/ko/community/governance.md`
+
+### Consequences
+
+- The project remains free to use, copy, modify, publish, and distribute under the MIT License.
+- Maintainers remain responsible for preserving the platform-independent DSL boundary.
+- Korean-language project guidance is maintained alongside English guidance.
+
+## ADR-018: Allow AI-assisted contributions only with disclosure and human responsibility
+
+Status: Accepted
+
+### Context
+
+The project is designed for humans and AI agents, but accepting unrestricted AI-generated contributions can create review, licensing, quality, and authorship risks.
+
+### Decision
+
+Allow AI-assisted contributions only when contributors disclose meaningful AI assistance, review every submitted change, keep the change reviewable, and accept responsibility for licensing and correctness.
+
+Undisclosed AI-generated pull requests, generated bulk rewrites without an approved plan, and license-unclear generated content are not accepted.
+
+### Consequences
+
+- Pull requests include AI assistance disclosure.
+- Maintainers can close AI-generated contributions that are not reviewable or policy-compliant.
+- AI usage is treated as assistance, not as a replacement for contributor responsibility.
+
+## ADR-019: Use CalVer and npm provenance-ready public packages
+
+Status: Accepted
+
+### Context
+
+ViewSpec packages should be easy to publish and consume from npm. The user selected CalVer for versioning.
+
+### Decision
+
+Use CalVer format `YYYY.M.PATCH`.
+
+Publishable packages are:
+
+- `@viewspec/core`
+- `@viewspec/cli`
+- `@viewspec/syntax-textmate`
+
+Renderer packages remain private placeholders until they contain implementation code.
+
+Use npm public access and provenance-capable publishing when available.
+
+### Consequences
+
+- Package versions move from `0.1.0` to CalVer such as `2026.7.0`.
+- Public packages declare `files`, `exports` where applicable, `license`, and `publishConfig.access`.
+- Release steps are documented in `docs/release/release.md` and `docs/ko/release/release.md`.
+
+## ADR-020: Keep root documentation minimal
+
+Status: Accepted
+
+### Context
+
+Open source projects need contributor, governance, security, support, AI contribution, and release documents. Keeping all of those files at the repository root makes the root harder to scan and blurs the difference between project entry points and operational policy.
+
+Mermaid's repository and documentation structure influenced this decision: the root should stay focused on entry points and package metadata, while detailed community and release material can live under documentation directories.
+
+### Decision
+
+Keep only high-value entry point and repository metadata documents at the root:
+
+- `README.md`
+- `docs/ko/README.md`
+- `DECISIONS.md`
+- `LICENSE`
+- `CHANGELOG.md`
+- `AGENTS.md`
+
+Move community and release policy documents under `docs/community/` and `docs/release/`.
+
+### Consequences
+
+- The root directory is easier to scan.
+- README can link to detailed policy documents without duplicating their content.
+- Korean guide documents can live next to their English counterparts.
+- GitHub-specific templates remain under `.github/`.
+
+## ADR-021: Treat ASCII and SVG as human previews, not the primary product
+
+Status: Accepted
+
+### Context
+
+ASCII and SVG renderers are useful because they help humans confirm that `.vl` and `.vsp` files describe the intended UI. However, the original reason for ViewSpec is to give coding agents a compact, structured UI contract that is easier to follow than free-form natural language.
+
+### Decision
+
+Define ASCII and SVG output as derived preview artifacts.
+
+The primary product is the `.vl` and `.vsp` source contract read by humans and coding agents.
+
+### Consequences
+
+- Renderer packages remain secondary to parser, formatter, validation, examples, and agent-facing documentation.
+- Rendered previews must never become editable source.
+- Roadmap and documentation should explain how agents interpret `.vl` and `.vsp`, not only how humans preview them.
+
+## ADR-022: Add an agent integration surface before framework-specific generation
+
+Status: Accepted
+
+### Context
+
+If agents consume `.vl` and `.vsp` files through ad hoc prompt instructions only, behavior can vary across tools. A guide document and a future MCP server can provide a stable interpretation contract without turning ViewSpec into a runtime or framework-specific generator.
+
+### Decision
+
+Add `docs/agents/` for agent-facing interpretation guidance and MCP planning.
+
+Add a private placeholder package:
+
+```text
+@viewspec/mcp-server
+```
+
+The MCP server should expose parsing, validation, formatting, relationship extraction, and preview generation. It must not choose frameworks or generate implementation code by default.
+
+### Consequences
+
+- Agents get a dedicated guide for reading `.vl` before `.vsp`.
+- MCP work can evolve behind a private package until the tool contract is validated.
+- Framework-specific code generation remains outside the initial scope.
+
+## ADR-023: Prefer shared language metadata and LSP for editor autocomplete
+
+Status: Accepted; ADR-030 supersedes the deferral of Tree-sitter, and ADR-031 the editor snippets
+
+### Context
+
+ViewSpec needs autocomplete in VS Code, Zed, WebStorm, and Neovim. Each editor has a different native extension model, but most can consume language intelligence from snippets, shared metadata, or a language server.
+
+The project already has TextMate grammars for syntax highlighting. That is not enough for context-aware autocomplete.
+
+### Decision
+
+Start autocomplete support by exporting shared language metadata from `@viewspec/core` and adding editor snippets.
+
+For richer behavior, prefer a common Language Server Protocol implementation that can serve completion, diagnostics, hover, and formatting to editors that support LSP.
+
+Evaluate WebStorm separately because native JetBrains completion is implemented through IntelliJ Platform plugin APIs such as `CompletionContributor`.
+
+### Consequences
+
+- VS Code, Zed, and Neovim can share most future language intelligence through one language server.
+- WebStorm may need a native plugin or an LSP bridge depending on user experience.
+- Tree-sitter remains deferred until real-world examples prove that TextMate plus LSP is insufficient.
+
+## ADR-024: Keep Korean translations under `docs/ko`
+
+Status: Accepted
+
+### Context
+
+Maintaining Korean translations next to every English document makes each documentation directory harder to scan. It also mixes source documents and translations in the same listing.
+
+### Decision
+
+Move Korean translation documents under `docs/ko/`, mirroring the English documentation structure where needed.
+
+English source documents link to their Korean translation near the top of each file.
+
+### Consequences
+
+- English documentation directories stay focused on source documents.
+- Korean translations are easier to browse from one location.
+- Translation links are explicit from each original document.
+
+## ADR-025: Start editor tooling with a VS Code extension package
+
+Status: Accepted; ADR-031 supersedes the folder, the direct use of `@viewspec/core`, the snippets, the CommonJS loader, and the avoidance of bundlers
+
+### Context
+
+ViewSpec needs fast authoring feedback for `.vl` and `.vsp` files. The repository already has parser, formatter, and TextMate grammar packages, so the smallest useful editor integration can reuse those assets.
+
+VS Code supports declarative language features such as TextMate grammars, snippets, and language configuration, plus programmatic formatting providers.
+
+### Decision
+
+Add a private `viewspec-vscode` workspace package under `packages/vscode`.
+
+The package provides file associations, TextMate syntax highlighting, snippets, parser diagnostics, and document formatting by reusing `@viewspec/core`.
+
+Use a small CommonJS loader for VS Code activation and keep the TypeScript extension implementation as ESM output. Avoid bundlers for now so the package does not require dependency build-script approval.
+
+### Consequences
+
+- VS Code becomes the first supported editor integration.
+- The implementation reuses existing parser and formatter behavior instead of adding a separate editor formatter.
+- LSP, Tree-sitter, Zed, Neovim, and JetBrains integrations remain later phases.
+
+## ADR-026: Define the vocabulary once and reject everything outside it
+
+Status: Accepted
+
+### Context
+
+The first eight UI elements could not describe common screens. A switch, a table, or a dialog had to be written as an `Input` or a `Card`, so two different screens produced the same document. Attributes were not checked at all: `Stack column gpa=md` passed `viewspec check`.
+
+The specification listed attributes as "may include", so tools could not tell a typo from an extension.
+
+### Decision
+
+Define every element, attribute, and keyword in `packages/core/src/language.ts`, with a one-sentence meaning and an example. The parser, completion, hover, and documentation tests all read this definition.
+
+Anything outside the definition is an error, with a suggestion when a similar name exists.
+
+Add an element only when the visible shape cannot be described with the existing ones. The additions were chosen by writing every shadcn/ui component example in ViewLayout.
+
+Appearance that belongs to a design system, such as button variants and colors, stays outside the language. So does current state, such as checked or disabled.
+
+### Alternatives
+
+- Approximate with the first eight elements: rejected because different screens become indistinguishable.
+- Report unknown attributes as warnings: rejected because a typo would still pass in continuous integration.
+- One element per component, such as `Dialog`, `Sheet`, `Menu`, and `Tooltip`: rejected because they differ only in placement and in what opens them. `Overlay` with `placement` covers them.
+
+### Consequences
+
+- A document that used an undeclared attribute now fails `viewspec check`.
+- A new word needs a change in one place, and tests fail until the documentation and highlighting cover it.
+- `\"` is the only escape sequence in strings; every other backslash is kept, so `regex "\d"` still works.
+
+## ADR-027: Connect elements to actions with `trigger`
+
+Status: Superseded by ADR-032
+
+### Context
+
+Only a form could name its action. A button outside a form had no connection to an action, and nothing could say that a button opens a dialog.
+
+### Decision
+
+Add `trigger "Label" @actionName` to `.vsp`, with an optional `on` line for interactions other than a press.
+
+Add `open`, `close`, and `toggle` as action outcomes. They name an `Overlay` or `Section` by its text; `open` can also name a `Tab`.
+
+`viewspec check` compares these names with the paired `.vl` file.
+
+### Alternatives
+
+- An attribute in `.vl`, such as `Button "Edit" action=edit`: rejected because ADR-002 keeps behavior out of layout.
+- Event names such as `onClick`: rejected because ADR-003 excludes platform terms.
+- Identifiers for elements: rejected because labels already connect fields, and a second naming scheme would have to be learned.
+
+### Consequences
+
+- Elements with the same label share a trigger. When a `Section` and a `Link` share a label, the trigger can name the element: `trigger Section "Settings" @toggleSettings`.
+- Renaming visible text requires the same change in `.vsp`; `viewspec check` reports the mismatch and suggests the closest label.
+
+## ADR-028: Preview the layout in a browser with an estimated SVG wireframe
+
+Status: Accepted
+
+### Context
+
+A writer could not see whether a `.vl` file describes the intended screen. Editors differ in what they can display, so a preview built into one editor would leave out the others.
+
+### Decision
+
+`@viewspec/renderer-svg` turns a valid `.vl` document into one SVG string without a browser or a layout engine. It estimates text width from character classes.
+
+`viewspec preview <file.vl>` serves that SVG on `127.0.0.1` and pushes a new one on every save. While the document has problems, the page lists them and keeps the last wireframe.
+
+Content that is hidden at first, an `Overlay` or a `Tab` after the first, is drawn below the screen instead of on top of it, so one picture shows the whole document.
+
+### Alternatives
+
+- HTML and CSS output: rejected because the result cannot be placed in documents and pull requests, and it invites styling.
+- A preview panel in each editor: postponed. It can reuse the same renderer.
+- Measuring text with real fonts: rejected because it needs a browser or a font file, and a wireframe does not promise exact sizes.
+
+### Consequences
+
+- `@viewspec/renderer-svg` is now a public package, because the CLI depends on it.
+- The release command publishes every package that is not private, so a new public package does not need a change there.
+- A long text can be drawn slightly wider or narrower than its frame suggests.
+
+## ADR-029: Serve every editor from one language server in the CLI
+
+Status: Accepted
+
+### Context
+
+ADR-023 chose the Language Server Protocol for completion. It left open how an editor finds the server and how a writer who does not know the syntax starts a document.
+
+### Decision
+
+`@viewspec/language-server` answers from the vocabulary in `@viewspec/core` and has no rules of its own. Editors start it with `viewspec lsp`, so a writer installs one package for the command line and for every editor.
+
+Completion reads the text around the cursor instead of the syntax tree, because a line that is being typed is not valid yet. In `.vsp` it offers the labels of the paired layout and the names declared in the document.
+
+A new document starts from a whole-document suggestion in an empty file or from `viewspec init`. Both use the same templates, and both draft a `.vsp` from an existing `.vl` with `draftViewSpec`. A draft contains only what the layout shows: fields, triggers, and actions without outcomes, except that a link leads to a view with its name.
+
+### Alternatives
+
+- Completion data in each editor extension: rejected because the copies would drift apart.
+- A separate `viewspec-language-server` command: rejected because it is a second thing to install and to keep at the same version.
+- Asking a language model to write the draft: rejected because the result would differ on every run and need a network connection.
+
+### Consequences
+
+- Editors without snippet support receive the same suggestions as plain text.
+- The code action that creates a `.vsp` appears only in editors that can create files from a server edit. The other two ways work everywhere.
+- Labels without Latin letters become numbered names, such as `field1`, because identifiers are ASCII. The writer renames them.
+
+## ADR-030: Add Tree-sitter grammars next to the TextMate grammars
+
+Status: Accepted
+
+### Context
+
+ADR-013 delayed Tree-sitter until real examples had tested the language. There are now 90 examples of each format. Neovim and Zed highlight through Tree-sitter, and Zed supports nothing else.
+
+### Decision
+
+Keep one grammar per format in `grammars/tree-sitter-viewlayout` and `grammars/tree-sitter-viewspec`. VS Code keeps the TextMate grammars, because it does not read Tree-sitter grammars.
+
+A Tree-sitter grammar describes the shape of a line and accepts names it does not know. `@viewspec/core` stays the only place that decides whether a name is valid.
+
+Indentation is read by a small C scanner that both grammars share. The generated parser is committed, because Zed and Neovim compile it from the repository.
+
+### Alternatives
+
+- Semantic tokens from the language server only: rejected because Zed needs a grammar before it recognizes a language, and a file would have no colors until the server starts.
+- One grammar for both formats: rejected because the formats share only strings and indentation.
+- The full vocabulary in the grammar: rejected because every new element would have to be added twice.
+
+### Consequences
+
+- A new element or attribute needs no grammar change. A new structural keyword in `.vsp` does, and a test fails until it is highlighted.
+- Contributors who change a grammar run a generator and commit its output.
+- The highlight queries are copied into two editor folders, because each editor reads only its own extension. A test compares the copies.
+
+## ADR-031: Connect each editor with a thin extension
+
+Status: Accepted
+
+### Context
+
+ADR-029 gives every editor one language server. The VS Code extension from ADR-025 still had its own diagnostics, formatting, and snippets, and Neovim and Zed had no extension.
+
+### Decision
+
+An editor extension contains only what the server cannot provide: file types, highlighting, indentation while typing, and how to start the server.
+
+Extensions live in `editors/` and grammars in `grammars/`, so that `packages/` holds only what other programs import or run. `packages/vscode` and `packages/syntax-textmate` moved there; the npm name `@viewspec/syntax-textmate` stays.
+
+Editors indent only the line that Enter starts. They do not indent lines that are moved or pasted, because indentation is the hierarchy and a silent change would still be a valid document.
+
+The VS Code extension bundles the server, because its users expect an extension to work right after installing it. The Neovim and Zed extensions start the `viewspec` command that is installed on the machine, because their users already manage such commands themselves.
+
+The VS Code bundle is made with rolldown, which is already in the workspace through Vitest and needs no build script. This replaces the CommonJS loader. The static snippets are removed, because the server offers the same text where it is valid.
+
+### Alternatives
+
+- VS Code also starts the installed command: rejected because a missing command would be the first thing a new user sees.
+- Zed and Neovim download the server: rejected until the package is on npm. It also hides which version runs.
+- Neovim starts `node_modules/.bin/viewspec` when it exists: rejected as a default, because opening a file in an untrusted project would run its code. The README shows how to choose it.
+
+### Consequences
+
+- A change in the server reaches Neovim and Zed when `@viewspec/cli` is updated, and VS Code when the extension is released.
+- The names of the lines that indent the next one are repeated in three extensions. A test compares them with the vocabulary.
+- JetBrains IDEs still need a separate evaluation.
+
+## ADR-032: Write interactions as sentences
+
+Status: Accepted
+
+### Context
+
+A trigger named an action, and the action listed the outcome, so every button needed two blocks and a name. State used the type notation of TypeScript, and `on hover` assumed a pointer. The notation could not say which value a text shows, that table rows are samples, or when a text such as "No results." is visible.
+
+Claude Haiku 5.5 read and wrote four notations, five times each: sentences, sentences with a marker in the layout, Gherkin, and pseudo code. Sentences were read best (66 of 70 answers, 70 of 70 after rewording the repeated items). In the writing task, wording varied most in Gherkin. The questions were written by the author of the notations, so this shows a direction and not a proof.
+
+### Decision
+
+`when "Label" is pressed` lists its steps directly. `action` stays for forms, for work that can fail, and for reuse through `run`.
+
+Types are words: `text`, `list of text`, `optional number`. The name of a resource is also a type.
+
+Interactions are a closed list, and the ones that need a pointer name the alternative, such as `is pointed at or pressed`.
+
+`show` connects values, conditions, and repeated items to the layout. The layout document stays free of them. `List` can have a text, because `show` needs a name to point to.
+
+A step that starts with an unknown word is a description. `check` warns when that word resembles a step. Warnings do not fail `check`.
+
+One line holds one statement, without continuation lines.
+
+`regex` accepts only patterns that programming languages read alike.
+
+### Alternatives
+
+- Gherkin: rejected because it was the longest, and its free sentences leave nothing to check or complete. A tool could still generate Gherkin from a spec.
+- Pseudo code (`on press`, `for each`): rejected because it looks like a programming language and was read worst.
+- A `sample` marker in the layout: rejected because it did not help the reader.
+- Formulas such as `goal + 10`: rejected because they lead to a programming language. `update goal "10 more"` tells the reader.
+- Rejecting unknown steps: rejected because every screen has something the list lacks, such as copying text.
+- Accepting the earlier notation as well: rejected because nothing has been published. The errors say what to write.
+
+### Consequences
+
+- Every spec document written before this decision must change.
+- The first words of steps are listed in the vocabulary and in both highlighting grammars. Tests compare them.
+- `Grid` and cards have no text, so repeated cards cannot be named yet.
+
+## ADR-033: Say what stays in place with one word
+
+Status: Accepted
+
+### Context
+
+People explain to an agent, again and again, that a send button stays at the bottom right of its field, or that a header stays while a table scrolls. The language had `Scroll`, but no word for what does not move, how tall a region gets, or what scrolling causes. Ten common patterns from shadcn/ui, React Aria, Starlight, NN/g, and MDN were written down. Nine of them needed something the language lacked.
+
+### Decision
+
+`pin` names the side at which an element stays, relative to the closest region that moves in that direction. It covers sticky headers, frozen columns, floating buttons, and buttons inside a field.
+
+`Input` and `TextArea` can contain buttons, icons, and texts, which must have a `pin`.
+
+`lines` limits text, `height` limits a `Scroll`, and `follow`, `snap`, and `peek` say how a `Scroll` behaves. A value that fits only one element, such as `width=anchor`, is an error elsewhere.
+
+What scrolling causes belongs to the spec document: `is scrolled to the end`, `comes into view`, and `show "Latest messages" when "Messages" is not at the end`.
+
+### Alternatives
+
+- Separate words for sticky, fixed, and absolute: rejected because they describe how the web implements it, and the difference follows from where the element is written.
+- A `Footer` or `Header` element: rejected because the layout has no reserved names for parts of a page, and they cannot place a button in a corner.
+- Height for an `Overlay`: rejected because a `Scroll` inside it says the same.
+- Exact sizes and distances: rejected because the design system decides them.
+
+### Consequences
+
+- The wireframe marks a pinned element with a thick line, because a still picture cannot show what moves.
+- Pinch, swipe, voice, and other input that scrolling does not cover still has no word. Neither has something that happens without the user, such as a timer.
+
+## ADR-034: Release the Neovim extension from its own repository
+
+Status: Accepted
+
+### Context
+
+Neovim plugin managers expect a plugin at the root of a repository. The extension lives in `editors/neovim`, and its parsers are built from `grammars/`. Installing it needed several lines of setup and a clone of everything.
+
+### Decision
+
+Development stays in this repository. Each release copies the extension, the generated parsers, and the license to `viewspec/viewspec.nvim`. Nothing is edited there.
+
+The tests run the assembled copy, not the source folder.
+
+### Alternatives
+
+- Moving the editor extensions to repositories of their own: rejected because a new word in the language changes the grammar, the queries, and the server together, and one test run checks that they agree.
+- Copying on every change to `main`: rejected because the grammar would then be ahead of the released `viewspec` command.
+- Keeping only the subfolder: rejected because lazy.nvim does not load `plugin/` from a subfolder without extra setup.
+
+### Consequences
+
+- The copy needs a deploy key, and problems reported there belong here.
