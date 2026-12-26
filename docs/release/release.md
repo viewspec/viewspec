@@ -37,6 +37,8 @@ pnpm run check
 - The secret `NEOVIM_DEPLOY_KEY` of this repository is set. It is the private half of a deploy key with write access to `viewspec.nvim`.
 - Both `rev` values in `editors/zed/extension.toml` name a commit of this repository. A repository that starts with a new history needs a second commit that sets them to the first one.
 - The publisher `viewspec` exists on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/manage) and on [Open VSX](https://open-vsx.org).
+- The Visual Studio Marketplace has a trusted publishing policy for the workflow. Open the [publisher management page](https://marketplace.visualstudio.com/manage), open the publisher `viewspec`, select **Trusted Publishing**, then **Create**. Set **Policy name** to any descriptive name, **Repository owner** to `viewspec`, **Repository** to `viewspec`, and **Workflow** to `publish.yml`. Leave **Environment** empty, then select **Create**.
+- The secret `OVSX_PAT` of this repository is set. It is an [Open VSX access token](https://open-vsx.org/user-settings/tokens) of an account that may publish to the `viewspec` namespace.
 
 ## npm access
 
@@ -59,19 +61,24 @@ A new package must exist on npm before it can trust the workflow, so publish its
 2. Move the entries of [CHANGELOG.md](../../CHANGELOG.md) under the new version.
 3. Run `pnpm run check` and `pnpm -r publish --dry-run --access public --no-git-checks`, and merge to `main`.
 4. If a grammar changed, set both `rev` values in `editors/zed/extension.toml` to a commit on `main` that contains the change. Zed downloads the Tree-sitter grammars from that commit.
-5. Start the **Publish** workflow on `main`. It publishes the npm packages, creates the tag and the GitHub release with the entries of `CHANGELOG.md`, and copies the Neovim extension to `viewspec.nvim`. It can be started again after a failure, because it skips what is already published.
+5. Start the **Publish** workflow on `main`. It publishes the npm packages, creates the tag and the GitHub release with the entries of `CHANGELOG.md`, copies the Neovim extension to `viewspec.nvim`, and publishes the VS Code extension to the Visual Studio Marketplace and Open VSX. It can be started again after a failure, because it skips what is already published.
 
 Packages with `"private": true` are not published.
 
 ## Editor extensions
 
-**VS Code.** Create the package, install it once to try it, and publish the same file to both marketplaces. Each command asks for its token when it needs one.
+**VS Code.** The workflow does it. It builds the `.vsix` once, keeps it as the run's artifact `vsix`, and publishes that file to both stores. The two store jobs do not depend on each other, and the npm packages, the release, and the Neovim copy do not depend on them. A failed job can be run again, because a published version is skipped.
+
+To publish by hand, download the artifact, or create the file in `editors/vscode`:
 
 ```bash
 pnpm --filter viewspec-vscode run package
-cd editors/vscode
-pnpm dlx @vscode/vsce@4.1.1 publish --packagePath viewspec-vscode-<version>.vsix
-pnpm dlx ovsx publish viewspec-vscode-<version>.vsix
+```
+
+Install it once to try it. For the Visual Studio Marketplace, upload the file on the [publisher management page](https://marketplace.visualstudio.com/manage). For Open VSX, run this command, which asks for the token:
+
+```bash
+pnpm dlx ovsx@1.5.0 publish <path to the .vsix>
 ```
 
 **Neovim.** The workflow does it. `editors/neovim/assemble.sh <folder>` creates the same files locally.
