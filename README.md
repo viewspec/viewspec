@@ -3,10 +3,10 @@
   <h1>ViewSpec</h1>
   <p>Describe a screen in plain text, once, for every platform.<br>People can review it, and AI coding agents can build from it.</p>
   <p>
-    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=2443ff" alt="npm version"></a>
+    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=111111" alt="npm version"></a>
     <a href="https://github.com/viewspec/viewspec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/viewspec/viewspec/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
-    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=2443ff" alt="Supported Node.js versions"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2443ff" alt="MIT license"></a>
+    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=111111" alt="Supported Node.js versions"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
   </p>
   <p><a href="docs/ko/README.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#editors">Editors</a> · <a href="#documentation">Documentation</a></p>
 </div>
