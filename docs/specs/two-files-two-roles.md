@@ -64,4 +64,4 @@
 | 2 | `feat/strict-steps-layout-types` | 역할 구분과 `type` | B5–B8, B11, B12 |
 | 3 | `feat/strict-steps-check-format` | `check`와 `format`의 빈틈 | B9–B11 |
 
-이미 배포한 `2026.12.0`의 문서 일부는 새 오류를 낸다. 배포 직후라 사용자가 적은 지금 바꾼다. 오류가 고치는 방법을 알려 주므로 옛 표기를 함께 받지 않는다. 변경 기록은 `CHANGELOG.md`의 `## Unreleased`에 적는다.
+이미 배포한 `2026.12.1`까지의 문서 일부는 새 오류를 낸다. 배포 직후라 사용자가 적은 지금 바꾼다. 오류가 고치는 방법을 알려 주므로 옛 표기를 함께 받지 않는다. 변경 기록은 `CHANGELOG.md`의 `## Unreleased`에 적는다.

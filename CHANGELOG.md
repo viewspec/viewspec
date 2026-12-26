@@ -9,8 +9,12 @@ This project uses CalVer: `YYYY.M.PATCH`.
 - Add `do` to ViewSpec, which starts a step written in free words.
 - Make a step that starts with an unknown word an error. Fix a misspelled step word, or start a description with `do`; `viewspec check` suggests the fix.
 - Make a `do` line that quotes a text missing from the layout an error instead of a warning. Spell the text as in the `.vl`, or remove the quotes.
-- Add a skill that teaches AI agents to write, change, and build from both formats.
 - Make a `.vsp` `screen` name that differs from the one in its `.vl` an error. Use the `.vl` name; the editor's quick fix does it.
+
+## 2026.12.1
+
+- Add a skill that teaches AI agents to write, change, and build from both formats.
+- Make the `viewspec` command the first install step in the Neovim README. Without it, only highlighting works.
 
 ## 2026.12.0
 
