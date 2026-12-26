@@ -210,7 +210,7 @@ action save
           line: 8,
           column: 10,
           length: 8,
-          message: expect.stringContaining(element),
+          message: expect.stringContaining(`${element} in ./t.vl`),
           fix: { title: "Remove this line", text: "", removesLine: true },
         },
       ]);
@@ -219,7 +219,7 @@ action save
     },
   );
 
-  it.each(["password", "number", "date", "datetime", "file"])(
+  it.each(["number", "date", "datetime", "file"])(
     "does not let a field of a Checkbox say type %s",
     (type) => {
       expect(diagnoseType('  Checkbox "Agree"', type)).toMatchObject([
@@ -230,6 +230,25 @@ action save
 
   it("lets a field say its type when an Input has its label, next to another control", () => {
     expect(diagnoseType('  Checkbox "Agree"\n  Input "Agree"', "password")).toEqual([]);
+  });
+
+  it("names every control that has the label of a typed field", () => {
+    const [diagnostic] = diagnoseType('  Checkbox "Agree"\n  Switch "Agree"', "password");
+    expect(diagnostic?.message).toContain("Checkbox");
+    expect(diagnostic?.message).toContain("Switch");
+  });
+
+  it.each([
+    [
+      "a type line outside a field",
+      'type password\n\nform F @save\n  field a\n    label "Public profile"',
+    ],
+    [
+      "a misspelled line in a field",
+      'form F @save\n  field a\n    label "Public profile"\n    typ password',
+    ],
+  ])("adds no error of its own to %s", (_name, body) => {
+    expect(diagnose(`${body}\n\naction save\n`)).toEqual([]);
   });
 
   it("does not add an error to an earlier type value", () => {
@@ -257,7 +276,7 @@ action save
         line: 1,
         column: 8,
         length: 9,
-        message: expect.stringContaining("Login"),
+        message: expect.stringContaining('"Login" in ./t.vl'),
         fix: { title: 'Change to "Login"', line: 1, column: 8, length: 9, text: '"Login"' },
       },
     ]);

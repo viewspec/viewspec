@@ -77,6 +77,7 @@ action signIn
     ['Input "이메일"', "validation\n      email"],
     ['Input "Email code" slots=6', ""],
     ['Input "New password"', "type password"],
+    ['Input "Email password"', "type password"],
     ['TextArea "Message"', ""],
     ['Select "Country"', ""],
     ['Select "Email frequency"', ""],
