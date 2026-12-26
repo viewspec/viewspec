@@ -1,6 +1,6 @@
 {
   "name": "viewspec",
-  "version": "2026.12.0",
+  "version": "2026.12.1",
   "private": true,
   "description": "Platform-independent text-based UI documentation using ViewLayout and ViewSpec.",
   "keywords": [
