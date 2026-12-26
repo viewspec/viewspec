@@ -1,6 +1,9 @@
 /// <reference types="tree-sitter-cli/dsl" />
 
-/** First words of a step; a line that starts with another word is highlighted as a comment. */
+/**
+ * First words of the steps with a fixed form. A line that starts with another word is a
+ * `description`, highlighted as a comment; `do` starts one, so do not add it to this array.
+ */
 const steps = ["persist", "invalidate", "transition", "open", "close", "toggle", "update", "run"];
 
 /** Rules, field types, and events are not listed here: `@viewspec/core` checks them. */

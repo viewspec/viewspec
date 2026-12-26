@@ -112,6 +112,26 @@ describe("applying a fix resolves the problem", () => {
     }
   });
 
+  it.each([
+    ['open"Menu"', 'open "Menu"'],
+    ['do"Rows"', 'do "Rows"'],
+  ])("adds the missing space to %s under when and success", (line, expected) => {
+    const bodies = [
+      (step: string) => `when "Save" is pressed\n  ${step}`,
+      (step: string) => `when "Save" is pressed\n  run save\n\naction load\n  success\n    ${step}`,
+    ];
+    for (const body of bodies) {
+      const source = spec(body(line));
+      const { diagnostics } = parseViewSpec(source);
+      expect(diagnostics).toMatchObject([
+        { code: "vsp.step.unknown", message: expect.stringMatching(/space/i) },
+      ]);
+      const fix = diagnostics[0]?.fix;
+      expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
+      expect(parseViewSpec(spec(body(expected))).diagnostics).toEqual([]);
+    }
+  });
+
   it("turns a word like run under success into do, where run cannot be written", () => {
     const body = (step: string) => `action load\n  success\n    ${step}`;
     const source = spec(body("rnu save"));

@@ -300,6 +300,18 @@ function validateUnknownStep(
       `"${node.keyword}" can only be written under when.`,
     );
   } else if (!reportUnterminated(result, node)) {
+    const glued = steps.find(({ name }) => node.keyword.startsWith(`${name}"`))?.name;
+    if (glued !== undefined) {
+      report(result, keywordRange(node), "vsp.step.unknown", `Add a space after "${glued}".`, {
+        line: node.line,
+        column: node.column + glued.length,
+        length: 0,
+        title: "Add a space",
+        text: " ",
+      });
+      rejectChildren(result, node);
+      return;
+    }
     const similar = suggest(
       keywordRange(node),
       node.keyword,
