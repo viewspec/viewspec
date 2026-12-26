@@ -135,6 +135,28 @@ viewspec check "screens/**/*.{vl,vsp}"
 
 `check` points at each mistake, and at names in the `.vsp` that do not exist in the `.vl`.
 
+### Let an AI agent install it
+
+Paste this into your coding agent:
+
+```text
+Install ViewSpec for me.
+
+1. Check that Node.js 22 or later is installed, then run: npm install --global @viewspec/cli
+2. Ask me which editor I use and set it up:
+   - VS Code: install the extension viewspec.viewspec-vscode
+   - Neovim: follow https://raw.githubusercontent.com/viewspec/viewspec/main/editors/neovim/README.md
+   - Zed: clone https://github.com/viewspec/viewspec, follow https://raw.githubusercontent.com/viewspec/viewspec/main/editors/zed/README.md
+     and tell me the step that I have to do in Zed
+   - another editor: follow https://raw.githubusercontent.com/viewspec/viewspec/main/docs/editor-support.md
+3. In a new temporary folder, run: viewspec init login --template form
+   Then run: viewspec check login.vl login.vsp
+   It prints nothing when the files are correct.
+4. Tell me what you installed, what you changed, and the result of the check.
+
+Ask me before you change a settings file or install anything else.
+```
+
 ### Build it with an AI agent
 
 Give your coding agent both files, the guide, and your platform:
