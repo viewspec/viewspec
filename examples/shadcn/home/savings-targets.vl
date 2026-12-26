@@ -6,7 +6,7 @@ View
   Card
     Text "Savings Targets" size=lg
     Text "Active milestones for 2024 across your portfolio. Monitor how close you are to each savings goal." size=sm
-    List
+    List "Savings goals" label=hidden
       Card
         Text "Retirement" size=sm
         Text "$420,000" size=xl

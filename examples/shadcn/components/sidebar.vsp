@@ -4,12 +4,8 @@ uses "./sidebar.vl"
 
 resource Teams
 
-resource Projects
-
 state
   activeTeam: Teams
-
-show Projects in "Design Engineering"
 
 when "Toggle Sidebar" is pressed
   toggle "Sidebar"

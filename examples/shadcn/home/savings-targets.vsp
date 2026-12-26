@@ -4,4 +4,4 @@ uses "./savings-targets.vl"
 
 resource SavingsTargets
 
-show SavingsTargets in "$420,000"
+show each item in SavingsTargets like the samples in "Savings goals"

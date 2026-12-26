@@ -4,4 +4,4 @@ uses "./dividend-income.vl"
 
 resource Holdings
 
-show Holdings in "Vanguard"
+show each item in Holdings like the samples in "Holdings"
