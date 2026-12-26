@@ -50,7 +50,7 @@ export interface ParseResult {
   diagnostics: Diagnostic[];
 }
 
-const tokenPattern = /(?:[^\s"]|"(?:[^"\\]|\\.)*(?:"|\\?$))+/g;
+const tokenPattern = /(?:[^\s"]|"(?:[^"\\]|\\.)*(?:"|\\?$))+/gs;
 const quotedPattern = /^"((?:[^"\\]|\\.)*)"$/;
 /** Matches a word whose double-quoted strings are all closed. */
 export const completeWordPattern = /^(?:[^"]|"(?:[^"\\]|\\.)*")*$/;

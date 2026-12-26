@@ -48,34 +48,23 @@ describe.each([
       'View\n  Stack row\n    Text   "a    b\n    Text "c  d"\n',
     );
   });
+
+  it("keeps an unclosed line byte for byte when a backslash precedes U+2028", () => {
+    const source = 'View\n  Text "a\\\u2028b\n';
+
+    expect(format(source)).toBe(source);
+  });
 });
 
 /** Doubles each space between two words that is outside quotes, leaving indentation alone. */
 function doubleSpaces(source: string): string {
   return source
     .split("\n")
-    .map((line) => {
-      let result = "";
-      let quoted = false;
-      for (let index = 0; index < line.length; index += 1) {
-        const character = line.charAt(index);
-        if (quoted && character === "\\") {
-          result += line.slice(index, index + 2);
-          index += 1;
-          continue;
-        }
-        if (character === '"') {
-          quoted = !quoted;
-        }
-        const betweenWords =
-          !quoted &&
-          character === " " &&
-          result.trim() !== "" &&
-          line.slice(index + 1).trim() !== "";
-        result += betweenWords ? "  " : character;
-      }
-      return result;
-    })
+    .map((line) =>
+      line.replaceAll(/"(?:[^"\\]|\\.)*"| /g, (match, index: number) =>
+        match === " " && line.slice(0, index).trim() !== "" ? "  " : match,
+      ),
+    )
     .join("\n");
 }
 
