@@ -1182,9 +1182,15 @@ function buildInput(node: SyntaxNode, width: number, context: Context): Box {
   if (slots === undefined) {
     return field(node, width, controlHeight, context);
   }
-  const box = buildPinned(node, width, context, (inner) => buildSlots(node, slots, inner, context));
-  const slotsWidth = slots * slotSize(slots, width) + (slots - 1) * 8;
-  context.fields.push(node.children.length === 0 ? slotsWidth : box.width);
+  let room = width;
+  const box = buildPinned(node, width, context, (inner) => {
+    room = inner;
+    return buildSlots(node, slots, inner, context);
+  });
+  const start = context.isRtl ? "right" : "left";
+  const endsAtSlots = node.children.every((child) => sidesOf(child).includes(start));
+  const slotsWidth = slots * slotSize(slots, room) + (slots - 1) * 8;
+  context.fields.push(endsAtSlots ? box.width - Math.max(0, room - slotsWidth) : box.width);
   return box;
 }
 
