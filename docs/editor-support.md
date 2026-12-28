@@ -31,6 +31,8 @@ npm install --global @viewspec/cli
 
 To use the version in a clone of this repository instead, run `pnpm install` and `pnpm build`, and then `npm link` in `packages/cli`.
 
+If an editor marks new syntax as a mistake, the command may be old: compare `viewspec --version` with the [latest release](https://github.com/viewspec/viewspec/releases/latest), and update with `npm install --global @viewspec/cli@latest`. A command that prints its usage instead of a version is old, too.
+
 ## Other editors
 
 Install [the `viewspec` command](#the-viewspec-command) and register the server:

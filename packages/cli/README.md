@@ -15,6 +15,7 @@ viewspec check "examples/**/*.vl" "examples/**/*.vsp"
 viewspec format "examples/**/*.vl" --write
 viewspec preview examples/login/login.vl
 viewspec lsp
+viewspec --version
 ```
 
 `init` creates `<name>.vl` from a template (`blank`, `form`, `list`, or `dialog`) and a first `<name>.vsp` with its forms and interactions. When `<name>.vl` already exists, only the spec is written for it. It never overwrites a file.
