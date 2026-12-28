@@ -1031,4 +1031,4 @@ Three AI models read the line five times each. In 14 or 15 of the 15 readings it
 
 - Read-only and two conditions joined by "and" still have no word. For the latter, declare one value for both.
 - `check` does not require the screen to show why something is disabled. The specification advises it.
-- `disable` does not say what a button does, so the warning about a button that nothing mentions stays.
+- `disable` does not say what a button does, so the warning about a button that no `when` line mentions stays.
