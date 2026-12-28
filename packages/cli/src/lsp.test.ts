@@ -557,6 +557,41 @@ describe("completion in a spec", () => {
     ]);
   });
 
+  it("leads through a when line about the screen or a value", async () => {
+    const declared = `${spec}\nstate\n  goal: number\n\nshared Cart\n  picked: text\n\n`;
+    const text = `${declared}when `;
+    const screens = ["the screen opens", "the screen closes"];
+    const names = ["goal", "picked", "Sessions"];
+    expect(await complete(`${text}|`)).toEqual(
+      expect.arrayContaining([...screens, ...names, '"Sign in"', "Section"]),
+    );
+    expect(await client.accept("login.vsp", `${text}|`, "the screen opens")).toBe(
+      `${text}the screen opens`,
+    );
+    expect((await complete(`${text}the |`)).toSorted()).toEqual(["screen closes", "screen opens"]);
+    expect((await complete(`${text}the screen |`)).toSorted()).toEqual(["closes", "opens"]);
+    const conditions = ["empty", "not empty", "true", "false"];
+    for (const name of names) {
+      expect((await complete(`${text}${name} |`)).toSorted()).toEqual(
+        conditions.map((condition) => `becomes ${condition}`).toSorted(),
+      );
+    }
+    expect((await complete(`${text}goal becomes |`)).toSorted()).toEqual(conditions.toSorted());
+    expect(await complete(`${text}goal becomes not |`)).toEqual(["empty"]);
+    for (const element of [`${text}Link |`, `${text}"Help" |`]) {
+      const labels = await complete(element);
+      for (const subject of [...screens, ...names]) {
+        expect(labels).not.toContain(subject);
+      }
+    }
+    expect(await complete(`${text}Link |`)).toEqual(['"Create account"']);
+    expect(await complete(`${text}"Help" |`)).toContain("is pressed");
+    const unpaired = 'screen "Login"\n\nstate\n  goal: number\n\nwhen |';
+    expect(await client.labels("nothing.vsp", unpaired)).toEqual(
+      expect.arrayContaining([...screens, "goal"]),
+    );
+  });
+
   it("offers names that the document declares", async () => {
     expect(await complete(`${spec}\nform OtherForm @|`)).toEqual(["@login"]);
     expect(await complete(`${spec}    invalidate |`)).toEqual(["Sessions"]);
@@ -810,6 +845,11 @@ describe("hover", () => {
   it("explains do", async () => {
     const step = `${spec}\nwhen "Help" is pressed\n  d|o copy the code\n`;
     expect(await hoverText("login.vsp", step)).toContain("do copy the code");
+  });
+
+  it("explains when on a line about the screen", async () => {
+    const line = `${spec}\nw|hen the screen opens\n  invalidate Sessions\n`;
+    expect(await hoverText("login.vsp", line)).toContain("screen");
   });
 
   it("explains elements, attributes, and keywords", async () => {

@@ -17,9 +17,11 @@ import {
   quote,
   repeatedElements,
   revealElements,
+  screenEvents,
   stepNames,
   textElements,
   toScreenName,
+  valueChanges,
   valueTypes,
   type AttributeDefinition,
   type ElementDefinition,
@@ -508,12 +510,41 @@ function suggestWhen(
 ): Suggestion[] {
   const texts = (): Suggestion[] => suggestQuoted(suggestTexts(document, before, ancestors));
   if (!hasText(before)) {
-    return [...texts(), ...(before.trim() === "when" ? suggestInteractiveElements() : [])];
+    return suggestWhenSubject(document, before, texts);
   }
   if (/"\s*(?:,|(?:,\s*)?\bor)\s+$/.test(before)) {
     return texts();
   }
   return suggestRest(before.match(/"\s+([^"]*)$/)?.[1] ?? "", events);
+}
+
+/** Completes a `when` line before any label: what it is about. */
+function suggestWhenSubject(
+  { result }: DocumentContext,
+  before: string,
+  texts: () => Suggestion[],
+): Suggestion[] {
+  const written = before.trimStart().replace(/^when\s+/, "");
+  const [, first, rest = ""] = written.match(/^(\S+)\s+(.*)$/) ?? [];
+  if (first === undefined) {
+    return [
+      ...texts(),
+      ...suggestInteractiveElements(),
+      ...suggestRest("", screenEvents),
+      ...suggestNames(listValues(result), "State"),
+      ...suggestNames(listDeclarations(result, "resource"), "Resource"),
+    ];
+  }
+  if (interactiveElements.has(first)) {
+    return texts();
+  }
+  const screen = suggestRest(written, screenEvents);
+  return screen.length > 0
+    ? screen
+    : suggestRest(
+        rest,
+        valueChanges.map((name) => ({ name })),
+      );
 }
 
 /** Lists what is left of the phrases that start with the words before the cursor. */
