@@ -101,6 +101,26 @@ describe("ViewSpec vocabulary", () => {
       'state\n  done: boolean\n\ndisable "A" when done is true\n  do stop',
       "vsp.child.unexpected",
     ],
+    [
+      "a repeated disable",
+      'state\n  done: boolean\n\ndisable disable "A" when done is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "words after the condition of disable",
+      'state\n  done: boolean\n\ndisable "A" when done is true now',
+      "vsp.disable.syntax",
+    ],
+    [
+      "a text as the value of disable",
+      'state\n  done: boolean\n\ndisable "A" when "B" is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "disable below a when line, without a second error for its value",
+      'when "A" is pressed\n  disable "B" when nope is true',
+      "vsp.step.unknown",
+    ],
     ["an unknown type", "state\n  a: money", "vsp.state.type"],
     ["run under success", "action a\n  success\n    run b\n\naction b", "vsp.child.unexpected"],
     ["a missing resource", 'when "A" is pressed\n  invalidate Items', "vsp.invalidate.resource"],
@@ -164,6 +184,28 @@ describe("ViewSpec vocabulary", () => {
       expect(first?.fix).toBeUndefined();
     },
   );
+
+  it.each([
+    "disable A when done is flase",
+    "disable Button when done is flase",
+    'disable "A" when "B" is true',
+    'disable "A" when is_done is flase',
+    'disable "A" when done is ready',
+    'disable "A" if done is flase',
+    'disable "A" when "B" is flase',
+    'disable "A"  when done is flase',
+  ])("offers no fix that would leave %s wrong", (line) => {
+    const diagnostics = diagnose(`state\n  done: boolean\n\n${line}`);
+    expect(diagnostics).toMatchObject([{ code: "vsp.disable.syntax" }]);
+    expect(diagnostics[0]?.fix).toBeUndefined();
+  });
+
+  it("names the four conditions for an unknown condition of disable", () => {
+    const [first] = diagnose('state\n  done: boolean\n\ndisable "A" when done is ready');
+    for (const condition of ["is true", "is false", "is empty", "is not empty"]) {
+      expect(first?.message).toContain(condition);
+    }
+  });
 
   it.each([
     ["quotes", `when "${'\\"'.repeat(50_000)}`],

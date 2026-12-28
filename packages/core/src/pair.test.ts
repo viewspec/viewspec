@@ -142,6 +142,12 @@ when isDriving becomes true
     ]);
   });
 
+  it("reports only the syntax of a wrong disable line, whatever its text", () => {
+    const spec = parse('state\n  done: boolean\n\ndisable "Nope" when done is ready\n');
+    const errors = validatePair(spec, layout).filter(({ severity }) => severity !== "warning");
+    expect(errors).toEqual([]);
+  });
+
   it("still warns about a button that only a disable line mentions", () => {
     const body = 'state\n  done: boolean\n\ndisable "Edit" when done is false\n';
     expect(diagnoseAll(body)).toMatchObject([

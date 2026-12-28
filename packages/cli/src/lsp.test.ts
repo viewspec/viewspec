@@ -509,6 +509,13 @@ describe("completion in a spec", () => {
     });
   });
 
+  it("writes a disable line with its text, value, and condition", async () => {
+    const items = await client.complete("login.vsp", `${start}|`);
+    expect(items.find(({ label }) => label === "disable")?.textEdit).toMatchObject({
+      newText: expect.stringMatching(/^disable ".*" when .+ is /),
+    });
+  });
+
   it("leads through a show line and a type", async () => {
     const text = `${spec}\nstate\n  goal: number\n\nshow `;
     expect(await complete(`${text}|`)).toEqual(
@@ -625,6 +632,7 @@ View
       names.map((name) => `"${name}"`),
     );
     expect(await client.labels("disable/controls.vsp", `${text}"|"`)).toEqual(names);
+    expect(await client.labels("disable/controls.vsp", `${text}"Send" when "|"`)).toEqual([]);
   });
 
   it("leads through a disable line after its text", async () => {
@@ -638,6 +646,7 @@ View
     expect((await complete(`${text}when goal is n|`)).toSorted()).toEqual(rests);
     expect((await complete(`${text}when  goal  is  |`)).toSorted()).toEqual(rests);
     expect(await complete(`${text}when goal is not |`)).toEqual(["empty"]);
+    expect(await complete(`${text}when "Sign in" |`)).toEqual([]);
   });
 
   it("offers the changes of a value that is named like an element", async () => {
