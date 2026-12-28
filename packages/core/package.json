@@ -1,6 +1,6 @@
 {
   "name": "@viewspec/core",
-  "version": "2026.12.2",
+  "version": "0.1.0",
   "description": "Core parser and formatter for ViewLayout and ViewSpec documents.",
   "license": "MIT",
   "repository": {
