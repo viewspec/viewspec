@@ -152,7 +152,7 @@ ViewSpec을 설치해 줘.
 3. 네가 파일을 작성할 수 있도록 ViewSpec 스킬을 설치해 줘: npx skills add viewspec/viewspec
 4. 새 임시 폴더에서 실행해 줘: viewspec init login --template form
    이어서 실행해 줘: viewspec check login.vl login.vsp
-   파일에 문제가 없으면 아무것도 출력하지 않아.
+   파일에 문제가 없으면 오류 없이 0으로 끝나.
 5. 설치한 것, 바꾼 것, 검사 결과를 알려 줘.
 
 설정 파일을 바꾸거나 다른 것을 설치하기 전에는 먼저 물어봐 줘.

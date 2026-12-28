@@ -33,7 +33,7 @@ Pick the job, then read only what it needs:
    viewspec check login.vl login.vsp
    ```
 
-   Name every layout of the screen. No output means no mistakes. If the command is missing, use `npx --yes @viewspec/cli` in its place.
+   Name every layout of the screen. `check` prints each pair; exit 0 with no error or warning means no mistakes. If the command is missing, use `npx --yes @viewspec/cli` in its place.
 5. Go through the list from step 1 again. `check` finds grammar mistakes, not a forgotten request.
 6. Tell the user what you assumed and what the languages could not express. `viewspec preview login.vl` shows them the wireframe.
 

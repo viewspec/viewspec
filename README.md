@@ -152,7 +152,7 @@ Install ViewSpec for me.
 3. Install the ViewSpec skill for this agent, so that you can write the files: npx skills add viewspec/viewspec
 4. In a new temporary folder, run: viewspec init login --template form
    Then run: viewspec check login.vl login.vsp
-   It prints nothing when the files are correct.
+   It exits with 0 and reports no error when the files are correct.
 5. Tell me what you installed, what you changed, and the result of the check.
 
 Ask me before you change a settings file or install anything else.
