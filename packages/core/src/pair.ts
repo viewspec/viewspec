@@ -389,7 +389,8 @@ function listNarrowings(spec: ParseResult, line: SyntaxNode, text: string): Narr
 /**
  * Warns about the places of buttons and links that no `when` line reaches and that
  * submit no form. A text that a line with `in` names is written with an area of the place:
- * the innermost one that holds no reached place of that text, when there is one.
+ * the innermost one where a new line would be less narrow than the lines that reach
+ * other places of that text there, when there is one.
  */
 function warnAboutUnused(
   result: ParseResult,
@@ -407,14 +408,19 @@ function warnAboutUnused(
   const narrowed = new Set(
     whens.flatMap((when) => (when.area ? when.labels.map((label) => label.quoted) : [])),
   );
-  const isReached = (place: LayoutPlace): boolean =>
-    whens.some(
-      (when) =>
-        (when.element === undefined || when.element.text === place.element) &&
-        (when.area === undefined || place.areas.includes(when.area.quoted ?? "")) &&
-        when.labels.some((label) => label.quoted === place.text),
-    );
-  const reached = places.filter(isReached);
+  const listDepths = (place: LayoutPlace): number[] =>
+    whens
+      .filter(
+        (when) =>
+          (when.element === undefined || when.element.text === place.element) &&
+          (when.area === undefined || place.areas.includes(when.area.quoted ?? "")) &&
+          when.labels.some((label) => label.quoted === place.text),
+      )
+      .map((when) => (when.area ? place.areas.lastIndexOf(when.area.quoted ?? "") : -1));
+  const reached = places.flatMap((place) => {
+    const depths = listDepths(place);
+    return depths.length === 0 ? [] : [{ ...place, depth: Math.max(...depths) }];
+  });
   const unused = ["Button", "Link"].flatMap((element) =>
     places
       .filter(
@@ -422,11 +428,17 @@ function warnAboutUnused(
           place.element === element &&
           !submits.includes(place.text) &&
           !actions.includes(place.text.replaceAll(/[^\p{L}\p{N}]/gu, "").toLowerCase()) &&
-          !isReached(place),
+          listDepths(place).length === 0,
       )
       .map(({ text, areas }) => {
         const free = areas.findLast(
-          (name) => !reached.some((place) => place.text === text && place.areas.includes(name)),
+          (name) =>
+            !reached.some(
+              (place) =>
+                place.text === text &&
+                place.areas.includes(name) &&
+                place.areas.lastIndexOf(name) >= place.depth,
+            ),
         );
         const area = free ?? areas.at(-1);
         return area !== undefined && narrowed.has(text)

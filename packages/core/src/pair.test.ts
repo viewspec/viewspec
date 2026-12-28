@@ -1023,6 +1023,19 @@ describe("buttons and links that no line reaches", () => {
     expect(warned(when('"Cancel" in "Footer"'), nested)).toEqual(['"Cancel" in "B"']);
   });
 
+  it("skips an inner area whose line would take over a place another line reaches", () => {
+    const footers = `  Overlay "Delete"
+    Section "Footer"
+      Button "Cancel"
+  Overlay "Edit"
+    Section "Header"
+      Button "Cancel"
+    Section "Footer"
+      Button "Cancel"`;
+    const lines = `${when('"Cancel" in "Delete"')}\n\n${when('"Cancel" in "Header"')}`;
+    expect(warned(lines, footers)).toEqual(['"Cancel" in "Edit"']);
+  });
+
   it("names only the text of a place outside every area", () => {
     const filters = '  Button "Clear"\n  Section "Filters"\n    Button "Clear"';
     expect(warned(when('"Clear" in "Filters"'), filters)).toEqual(['"Clear"']);
