@@ -2,7 +2,7 @@
 
 This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
 
-## Unreleased
+## 0.1.2
 
 - Add `viewspec --version`, which prints the version of the command.
 - Make `viewspec lsp` report its version to the editor, so that the editor can show it; in Neovim, run `:checkhealth vim.lsp`.
