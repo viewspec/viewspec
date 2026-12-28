@@ -28,6 +28,7 @@ import { readDisabled, readShow, readStrings, readWhen } from "./spec.js";
 
 /** A text in a layout document, with the element that has it and the areas around that element. */
 export interface LayoutPlace {
+  node: SyntaxNode;
   element: string;
   text: string;
   /** The texts of the area elements the element is inside, outermost first. */
@@ -44,10 +45,11 @@ export function listPlaces(layout: ParseResult): LayoutPlace[] {
     areas: readonly string[],
     overlay?: string,
   ): void => {
-    for (const { keyword: element, tokens, children } of nodes) {
+    for (const node of nodes) {
+      const { keyword: element, tokens, children } = node;
       const text = tokens[0]?.quoted;
       if (text !== undefined) {
-        places.push({ element, text, areas, ...(overlay === undefined ? {} : { overlay }) });
+        places.push({ node, element, text, areas, ...(overlay === undefined ? {} : { overlay }) });
       }
       visit(
         children,

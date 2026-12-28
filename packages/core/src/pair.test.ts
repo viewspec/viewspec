@@ -881,6 +881,46 @@ describe("a text in two or more Overlays", () => {
     expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line }]);
   });
 
+  it("counts only elements that can be disabled for a disable line", () => {
+    const mixed = screenLayout(
+      '  Overlay "A"\n    Button "Reason"\n  Overlay "B"\n    Section "Reason"\n      Text "Why"',
+    );
+    const layouts = [{ fileName: "orders.vl", result: mixed }];
+    expect(diagnose(`${state}${disable('"Reason"')}`, layouts)).toEqual([]);
+  });
+
+  it("is not satisfied by a disable line with in about another text", () => {
+    const body = `${state}${disable('"Close" in "Delete order"')}\n${disable('"Cancel"')}`;
+    expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line: 7 }]);
+  });
+
+  it("leaves to the plain line the elements that a when Button line with in does not name", () => {
+    const mixed = screenLayout(
+      '  Overlay "A"\n    Button "Alerts"\n    Switch "Alerts"\n  Overlay "B"\n    Button "Alerts"',
+    );
+    const body = `${when('Button "Alerts" in "A"')}\n\n${when('"Alerts"')}`;
+    expect(diagnose(body, [{ fileName: "orders.vl", result: mixed }])).toMatchObject([
+      { code: "vsp.area.required", line: 6 },
+    ]);
+  });
+
+  const three = ["A", "B", "C"]
+    .map((title) => `  Overlay "${title}"\n    Button "Cancel"`)
+    .join("\n");
+
+  it("does not ask for in on a disable line that has it", () => {
+    const layouts = [{ fileName: "orders.vl", result: screenLayout(three) }];
+    expect(diagnose(`${state}${disable('"Cancel" in "A"')}`, layouts)).toEqual([]);
+  });
+
+  it("reports a text once when two layouts have it in two Overlays", () => {
+    const layouts = [
+      { fileName: "orders.vl", result: dialogs },
+      { fileName: "orders.mobile.vl", result: dialogs },
+    ];
+    expect(diagnose(when('"Cancel"'), layouts)).toMatchObject([{ code: "vsp.area.required" }]);
+  });
+
   it("counts only Buttons for a when Button line", () => {
     expect(diagnose(when('Button "Help"'))).toEqual([]);
     expect(diagnose(when('"Help"'))).toMatchObject([{ code: "vsp.area.required" }]);

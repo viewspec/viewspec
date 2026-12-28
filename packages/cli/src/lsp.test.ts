@@ -949,6 +949,34 @@ View
     expect(await labels('when "Cancel" in "Delete order" is |')).toContain("pressed");
   });
 
+  it("does not offer in once the interaction has begun", async () => {
+    expect(await labels('when "Cancel" is |')).not.toContain("in");
+  });
+
+  it.each(["when", "disable"])(
+    "does not offer in again after the area of a %s line, even when a button has its name",
+    async (keyword) => {
+      client.save(
+        "twice/orders.vl",
+        `screen "Orders"
+
+View
+  Section "Toolbar"
+    Button "Cancel"
+    Button "Delete order"
+  Overlay "Delete order"
+    Button "Cancel"
+`,
+      );
+      expect(
+        await client.labels(
+          "twice/orders.vsp",
+          `screen "Orders"\n\n${keyword} "Cancel" in "Delete order" |`,
+        ),
+      ).not.toContain("in");
+    },
+  );
+
   it("leads through a disable line after its area", async () => {
     const line = 'disable "Cancel" in "Delete order" ';
     expect(await labels(`${line}|`)).toEqual(["when"]);
@@ -1232,6 +1260,20 @@ describe("hover", () => {
   ])("says nothing about in on a %s line", async (_, marked) => {
     expect(await hoverText("login.vsp", `${spec}\n${marked}\n`)).toBeUndefined();
   });
+
+  it("says nothing about in on a show line that puts an area after its text", async () => {
+    const line = `${spec}\nshow "Write to us" i|n "Help"\n`;
+    expect(await hoverText("login.vsp", line)).toBeUndefined();
+  });
+
+  it.each(["when in becomes true", 'disable "Sign in" when in is true'])(
+    "says nothing about a value named in, as in %s",
+    async (written) => {
+      const line = written.replace(" in ", " i|n ");
+      const declared = `${spec}\nstate\n  in: boolean\n\n${line}\n`;
+      expect(await hoverText("login.vsp", declared)).toBeUndefined();
+    },
+  );
 
   it("explains elements, attributes, and keywords", async () => {
     const line = (marked: string): Promise<string | undefined> =>

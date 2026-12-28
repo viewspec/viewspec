@@ -36,7 +36,6 @@ export function hover({ kind, result }: DocumentContext, position: Position): Ho
     }
     const isAreaWord =
       kind === "vsp" &&
-      parent === undefined &&
       (node.keyword === "when" || node.keyword === "disable") &&
       token.text === areaWord.name &&
       node.tokens[index - 1]?.quoted !== undefined;

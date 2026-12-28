@@ -22,8 +22,10 @@ export function draftViewSpec(layout: ParseResult): string {
   const actions: string[] = [];
   const handled = new Set<string>();
   const places = listPlaces(layout);
+  const unsubmitting = new Set<SyntaxNode>();
 
   draftNodes(layout.nodes);
+  unsubmitting.forEach(addInteraction);
 
   return `${[
     `screen ${quote(layout.screen ?? "Screen")}`,
@@ -37,7 +39,7 @@ export function draftViewSpec(layout: ParseResult): string {
       if (node.keyword === "Form") {
         draftForm(node);
       } else if (submit === undefined || labelOf(node) !== submit) {
-        addInteraction(node);
+        unsubmitting.add(node);
       }
     });
   }
@@ -67,7 +69,10 @@ export function draftViewSpec(layout: ParseResult): string {
       return;
     }
     const pressable = places.filter(
-      ({ element, text }) => text === label && ["Button", "Link"].includes(element),
+      (place) =>
+        unsubmitting.has(place.node) &&
+        place.text === label &&
+        ["Button", "Link"].includes(place.element),
     );
     const inOverlays = new Map(
       pressable.flatMap(({ element, overlay }) =>

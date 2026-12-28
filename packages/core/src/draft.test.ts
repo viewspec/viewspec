@@ -182,6 +182,36 @@ action signIn
     expect(whens(draft(body))).toEqual(['when "Cancel" is pressed']);
   });
 
+  const save = overlay("A", 'Button "Save"');
+  const saveForm = overlay("B", 'Form\n      Input "Title"\n      Button "Save"');
+
+  it.each([
+    ["after", [save, saveForm]],
+    ["before", [saveForm, save]],
+  ])(
+    "writes no line for a submit button in an Overlay %s another with its text",
+    (_name, parts) => {
+      const body = parts.join("\n");
+      expect(whens(draft(body))).toEqual(['when "Save" in "A" is pressed']);
+      expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+    },
+  );
+
+  it("writes one plain line for a Button and a Link outside the Overlays that have the text", () => {
+    const body = [
+      '  Button "Cancel"',
+      '  Link "Cancel"',
+      overlay("Delete order", 'Button "Cancel"'),
+      overlay("Edit order", 'Button "Cancel"'),
+    ].join("\n");
+    expect(whens(draft(body))).toEqual([
+      'when "Cancel" in "Delete order" is pressed',
+      'when "Cancel" in "Edit order" is pressed',
+      'when "Cancel" is pressed',
+    ]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
   it.each(layouts)("writes a valid spec for %s", (file) => {
     expect(check(readFileSync(resolve(examples, file), "utf8"))).toEqual([]);
   });

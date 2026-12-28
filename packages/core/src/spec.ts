@@ -198,10 +198,9 @@ export interface DisableParts {
 
 /** Splits a `disable` line into its text, its optional area, and its value. */
 export function readDisabled(node: SyntaxNode): DisableParts | undefined {
-  const [text, area, ...others] = readStrings(node);
+  const [text, area] = readStrings(node);
   if (
     text === undefined ||
-    others.length > 0 ||
     (area !== undefined && textBetween(node, endOf(text), area.column) !== " in ")
   ) {
     return undefined;

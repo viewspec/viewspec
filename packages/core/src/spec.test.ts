@@ -294,6 +294,10 @@ describe("in after the labels", () => {
     expect(codesOf(body)).toEqual([code]);
   });
 
+  it("does not read another word that contains in as in", () => {
+    expect(codesOf('when "A" into "B" is pressed\n  do stop')).toEqual(["vsp.when.syntax"]);
+  });
+
   it("says that in comes once, after the last text, when it stands before it", () => {
     const diagnostics = diagnose('when "A" in "X" or "B" is pressed\n  do stop');
     expect(diagnostics).toMatchObject([{ code: "vsp.when.syntax" }]);
