@@ -2,6 +2,7 @@
   "name": "@viewspec/syntax-textmate",
   "version": "0.1.1",
   "description": "TextMate grammars for ViewLayout and ViewSpec syntax highlighting.",
+  "homepage": "https://viewspec.github.io",
   "license": "MIT",
   "repository": {
     "type": "git",
