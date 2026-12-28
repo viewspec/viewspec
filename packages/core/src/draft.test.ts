@@ -158,9 +158,10 @@ action signIn
     expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
   });
 
-  it("names Button on the plain line when two other Overlays have the text on another element", () => {
+  it("names each element on the plain lines when two other Overlays have the text on another element", () => {
     const body = [
       '  Button "Remember"',
+      '  Link "Remember"',
       overlay("Sign up", 'Button "Remember"'),
       overlay("Settings", 'Checkbox "Remember"'),
       overlay("Privacy", 'Checkbox "Remember"'),
@@ -168,6 +169,7 @@ action signIn
     expect(whens(draft(body))).toEqual([
       'when "Remember" in "Sign up" is pressed',
       'when Button "Remember" is pressed',
+      'when Link "Remember" is pressed',
     ]);
     expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
   });

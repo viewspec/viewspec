@@ -298,7 +298,7 @@ describe("in after the labels", () => {
     expect(codesOf('when "A" into "B" is pressed\n  do stop')).toEqual(["vsp.when.syntax"]);
   });
 
-  it("says that in comes once, after the last text, when it stands before it", () => {
+  it("says that in comes once, after the last text, when a text follows the area", () => {
     const diagnostics = diagnose('when "A" in "X" or "B" is pressed\n  do stop');
     expect(diagnostics).toMatchObject([{ code: "vsp.when.syntax" }]);
     expect(diagnostics[0]?.message).toMatch(/\bonce\b/);

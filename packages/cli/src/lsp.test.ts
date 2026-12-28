@@ -1250,20 +1250,15 @@ describe("hover", () => {
   ])("explains in on a %s line", async (_, marked) => {
     const text = (await hoverText("login.vsp", `${spec}\n${marked}\n`)) ?? "";
     for (const area of ["Overlay", "Section", "Tab", "List", "Table"]) {
-      expect(text).toContain(area);
+      expect(text).toMatch(new RegExp(`\\b${area}\\b`));
     }
   });
 
   it.each([
-    ["do", 'when "Help" is pressed\n  do write i|n the log'],
-    ["show", 'state\n  goal: number\n\nshow goal i|n "Write to us"'],
+    ["do", 'when "Help" is pressed\n  do write "Saved" i|n the log'],
+    ["show", 'show "Write to us" i|n "Help"'],
   ])("says nothing about in on a %s line", async (_, marked) => {
     expect(await hoverText("login.vsp", `${spec}\n${marked}\n`)).toBeUndefined();
-  });
-
-  it("says nothing about in on a show line that puts an area after its text", async () => {
-    const line = `${spec}\nshow "Write to us" i|n "Help"\n`;
-    expect(await hoverText("login.vsp", line)).toBeUndefined();
   });
 
   it.each(["when in becomes true", 'disable "Sign in" when in is true'])(

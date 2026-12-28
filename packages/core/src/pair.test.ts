@@ -36,6 +36,10 @@ function diagnose(body: string) {
   return diagnoseAll(body).filter((diagnostic) => diagnostic.severity !== "warning");
 }
 
+function screenLayout(body: string, screen = 'screen "Orders"') {
+  return parseViewLayout(`${screen}\n\nView\n${body}\n`);
+}
+
 describe("pairing a spec with its layout", () => {
   it("accepts names that exist in the layout", () => {
     expect(
@@ -439,10 +443,6 @@ describe("a file name written with composed or decomposed characters", () => {
 });
 
 describe("pairing a spec with several layouts", () => {
-  function screenLayout(body: string, screen = 'screen "Orders"') {
-    return parseViewLayout(`${screen}\n\nView\n${body}\n`);
-  }
-
   function diagnose(body: string, base: string, mobile: string) {
     return validatePair(parseViewSpec(`screen "Orders"\n\n${body}`), "orders.vsp", [
       { fileName: "orders.vl", result: screenLayout(base) },
@@ -609,10 +609,6 @@ action save
 });
 
 describe("in an area", () => {
-  function screenLayout(body: string) {
-    return parseViewLayout(`screen "Orders"\n\nView\n${body}\n`);
-  }
-
   const areas = screenLayout(`  Button "Archive"
   Button "Help"
   Text "Summary"
@@ -746,10 +742,6 @@ describe("in an area", () => {
 });
 
 describe("a text in two or more Overlays", () => {
-  function screenLayout(body: string) {
-    return parseViewLayout(`screen "Orders"\n\nView\n${body}\n`);
-  }
-
   const dialogs = screenLayout(`  Button "Save"
   Overlay "Delete order"
     Section "Reason"
@@ -842,14 +834,19 @@ describe("a text in two or more Overlays", () => {
       `${when('"Cancel" in "Reason"')}\n\n${when('"Cancel"')}`,
     ],
     ["disable", `${state}${disable('"Cancel" in "Delete order"')}\n${disable('"Cancel"')}`],
+    [
+      "when, with a list of texts,",
+      `${when('"Close" or "Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`,
+    ],
   ])("does not count an Overlay that another %s line names with in", (_name, body) => {
     expect(diagnose(body)).toEqual([]);
   });
 
+  const three = screenLayout(
+    ["A", "B", "C"].map((title) => `  Overlay "${title}"\n    Button "Cancel"`).join("\n"),
+  );
+
   it("still needs in when two Overlays are left unnamed", () => {
-    const three = screenLayout(
-      ["A", "B", "C"].map((title) => `  Overlay "${title}"\n    Button "Cancel"`).join("\n"),
-    );
     const body = `${when('"Cancel" in "A"')}\n\n${when('"Cancel"')}`;
     expect(diagnose(body, [{ fileName: "orders.vl", result: three }])).toMatchObject([
       { code: "vsp.area.required", line: 6 },
@@ -877,6 +874,11 @@ describe("a text in two or more Overlays", () => {
       `${when('"Close" in "Delete order"')}\n\n${when('"Cancel"')}`,
       6,
     ],
+    [
+      "a disable line with in about another text",
+      `${state}${disable('"Close" in "Delete order"')}\n${disable('"Cancel"')}`,
+      7,
+    ],
   ])("is not satisfied by %s", (_name, body, line) => {
     expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line }]);
   });
@@ -889,11 +891,6 @@ describe("a text in two or more Overlays", () => {
     expect(diagnose(`${state}${disable('"Reason"')}`, layouts)).toEqual([]);
   });
 
-  it("is not satisfied by a disable line with in about another text", () => {
-    const body = `${state}${disable('"Close" in "Delete order"')}\n${disable('"Cancel"')}`;
-    expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line: 7 }]);
-  });
-
   it("leaves to the plain line the elements that a when Button line with in does not name", () => {
     const mixed = screenLayout(
       '  Overlay "A"\n    Button "Alerts"\n    Switch "Alerts"\n  Overlay "B"\n    Button "Alerts"',
@@ -904,12 +901,8 @@ describe("a text in two or more Overlays", () => {
     ]);
   });
 
-  const three = ["A", "B", "C"]
-    .map((title) => `  Overlay "${title}"\n    Button "Cancel"`)
-    .join("\n");
-
   it("does not ask for in on a disable line that has it", () => {
-    const layouts = [{ fileName: "orders.vl", result: screenLayout(three) }];
+    const layouts = [{ fileName: "orders.vl", result: three }];
     expect(diagnose(`${state}${disable('"Cancel" in "A"')}`, layouts)).toEqual([]);
   });
 
@@ -928,10 +921,6 @@ describe("a text in two or more Overlays", () => {
 });
 
 describe("buttons and links that no line reaches", () => {
-  function screenLayout(body: string) {
-    return parseViewLayout(`screen "Orders"\n\nView\n${body}\n`);
-  }
-
   const cancel = `  Overlay "Delete order"
     Button "Cancel"
   Overlay "Edit order"
@@ -963,6 +952,19 @@ describe("buttons and links that no line reaches", () => {
   it("names the area of the place that an in line leaves out", () => {
     expect(warned(when('"Cancel" in "Delete order"'), cancel)).toEqual([
       '"Cancel" in "Edit order"',
+    ]);
+  });
+
+  it("names the area of each text that an in line with a list leaves out", () => {
+    const both = `  Overlay "Delete order"
+    Button "Close"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Close"
+    Button "Cancel"`;
+    expect(warned(when('"Close" or "Cancel" in "Delete order"'), both)).toEqual([
+      '"Cancel" in "Edit order"',
+      '"Close" in "Edit order"',
     ]);
   });
 
