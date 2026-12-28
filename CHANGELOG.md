@@ -7,6 +7,8 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 - Add `viewspec --version`, which prints the version of the command.
 - Make `viewspec lsp` report its version to the editor, so that the editor can show it; in Neovim, run `:checkhealth vim.lsp`.
 - Make the Neovim plugin say once why highlighting is off and how to rebuild the parsers, instead of showing no colors without a word.
+- Draw an `Overlay` with `width=anchor` as wide as the field in the wireframe when there is only one `Input`, `TextArea`, or `Select`. It could be drawn narrower than the field.
+- Set the npm homepage of the public packages to <https://viewspec.github.io>.
 
 ## 0.1.1
 

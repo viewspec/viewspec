@@ -59,6 +59,10 @@ interface Context {
   isMenu: boolean;
   /** Panels that are hidden at first, drawn below the screen. */
   hidden: SyntaxNode[];
+  /** The frame widths of the fields drawn so far. */
+  fields: number[];
+  /** The frame width of the only field of the screen, for `width=anchor`. */
+  anchor?: number | undefined;
 }
 
 /**
@@ -76,23 +80,13 @@ export function renderWireframe(layout: ParseResult): string {
     );
   }
 
-  const context: Context = {
-    isRtl: attribute(view, "reading") === "rtl",
-    isMenu: false,
-    hidden: [],
-  };
-  const children = view.children.filter((node) => node.keyword !== "Overlay");
-  context.hidden.push(...view.children.filter((node) => node.keyword === "Overlay"));
-
-  const width = clamp(preferredStack(children, context), 312, 912);
-  const screen = framed(buildColumn(children, width, 16, undefined, context), margin, { rx: 12 });
-  const panels = [caption(layout.screen ?? "", screen, context)];
-  while (context.hidden.length > 0) {
-    const node = context.hidden.shift();
-    if (node !== undefined) {
-      panels.push(buildPanel(node, context));
-    }
-  }
+  const first = buildPanels(view, layout.screen ?? "", undefined);
+  const [only, ...others] = first.fields;
+  const isAnchored = view.children.some((node) => attribute(node, "width") === "anchor");
+  const { panels } =
+    !isAnchored || only === undefined || others.length > 0
+      ? first
+      : buildPanels(view, layout.screen ?? "", only);
 
   const content = column(
     panels,
@@ -112,6 +106,34 @@ export function renderWireframe(layout: ParseResult): string {
   ].join("");
 }
 
+/** Draws the screen and then its hidden panels, noting the width of each field. */
+function buildPanels(
+  view: SyntaxNode,
+  screenName: string,
+  anchor: number | undefined,
+): { panels: Box[]; fields: readonly number[] } {
+  const context: Context = {
+    isRtl: attribute(view, "reading") === "rtl",
+    isMenu: false,
+    hidden: [],
+    fields: [],
+    anchor,
+  };
+  const children = view.children.filter((node) => node.keyword !== "Overlay");
+  context.hidden.push(...view.children.filter((node) => node.keyword === "Overlay"));
+
+  const width = clamp(preferredStack(children, context), 312, 912);
+  const screen = framed(buildColumn(children, width, 16, undefined, context), margin, { rx: 12 });
+  const panels = [caption(screenName, screen, context)];
+  while (context.hidden.length > 0) {
+    const node = context.hidden.shift();
+    if (node !== undefined) {
+      panels.push(buildPanel(node, context));
+    }
+  }
+  return { panels, fields: context.fields };
+}
+
 function buildPanel(node: SyntaxNode, context: Context): Box {
   const isOverlay = node.keyword === "Overlay";
   const placement = attribute(node, "placement") ?? "center";
@@ -127,7 +149,10 @@ function buildPanel(node: SyntaxNode, context: Context): Box {
     560,
   );
   const size = isOverlay ? attribute(node, "width") : undefined;
-  const width = size === "anchor" ? 240 : size === "full" ? 560 : (widths[size ?? ""] ?? natural);
+  const anchored =
+    context.anchor === undefined || holdsField(node) ? 240 : context.anchor - cardPadding * 2;
+  const width =
+    size === "anchor" ? anchored : size === "full" ? 560 : (widths[size ?? ""] ?? natural);
   const body = buildColumn(node.children, width, isMenu ? 4 : 12, undefined, inner);
   const heading =
     title === undefined
@@ -146,6 +171,10 @@ function buildPanel(node: SyntaxNode, context: Context): Box {
     framed(content, cardPadding, { rx: 10, "stroke-dasharray": "6 4" }),
     context,
   );
+}
+
+function holdsField(node: SyntaxNode): boolean {
+  return ["Input", "TextArea", "Select"].includes(node.keyword) || node.children.some(holdsField);
 }
 
 function caption(text: string, box: Box, context: Context): Box {
@@ -1119,7 +1148,7 @@ function withLabel(mark: Box, node: SyntaxNode, width: number, context: Context)
 
 function field(node: SyntaxNode, width: number, height: number, context: Context): Box {
   const placeholder = attribute(node, "placeholder");
-  return buildPinned(
+  const box = buildPinned(
     node,
     width,
     context,
@@ -1139,6 +1168,8 @@ function field(node: SyntaxNode, width: number, height: number, context: Context
     },
     rectangle,
   );
+  context.fields.push(box.width);
+  return box;
 }
 
 function buildTextArea(node: SyntaxNode, width: number, context: Context): Box {
@@ -1148,9 +1179,12 @@ function buildTextArea(node: SyntaxNode, width: number, context: Context): Box {
 
 function buildInput(node: SyntaxNode, width: number, context: Context): Box {
   const slots = numberOf(node, "slots");
-  return slots === undefined
-    ? field(node, width, controlHeight, context)
-    : buildPinned(node, width, context, (inner) => buildSlots(node, slots, inner, context));
+  if (slots === undefined) {
+    return field(node, width, controlHeight, context);
+  }
+  const box = buildPinned(node, width, context, (inner) => buildSlots(node, slots, inner, context));
+  context.fields.push(box.width);
+  return box;
 }
 
 function buildSlots(node: SyntaxNode, slots: number, width: number, context: Context): Box {
