@@ -15,7 +15,6 @@ import {
   areaElements,
   controlElements,
   disableElements,
-  events,
   fieldTypes,
   interactiveElements,
   repeatedElements,
@@ -25,7 +24,7 @@ import {
 } from "./language.js";
 import { findSubmits } from "./layout.js";
 import { closest } from "./similarity.js";
-import { readDisabled, readShow, readStrings, readWhen } from "./spec.js";
+import { isInteraction, readDisabled, readShow, readStrings, readWhen } from "./spec.js";
 
 /** A text in a layout document, with the element that has it and the areas around that element. */
 export interface LayoutPlace {
@@ -197,8 +196,8 @@ export function validatePair(
       checkType(node, parent);
     }
     if (node.keyword === "when" && parent === undefined) {
-      const { element, labels, area, event, isList } = readWhen(node);
-      const isParsed = isList && events.some(({ name }) => name === event?.text);
+      const parts = readWhen(node);
+      const { element, labels, area } = parts;
       if (checkArea(area)) {
         for (const label of labels) {
           if (element === undefined) {
@@ -206,7 +205,7 @@ export function validatePair(
           } else if (interactiveElements.has(element.text)) {
             check(label, [element.text], "vsp.when.unmatchedLabel", element.text, area);
           }
-          if (area === undefined && isParsed) {
+          if (area === undefined && isInteraction(parts)) {
             requireArea(node, label, element?.text);
           }
         }

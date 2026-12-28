@@ -124,6 +124,15 @@ export function readWhen(node: SyntaxNode): WhenParts {
   };
 }
 
+/** Whether a `when` line about labels reads as written, ending in an interaction. */
+export function isInteraction({ element, event, isList }: WhenParts): boolean {
+  return (
+    isList &&
+    (element === undefined || interactiveElements.has(element.text)) &&
+    events.some(({ name }) => name === event?.text)
+  );
+}
+
 function isValueName(text: string): boolean {
   return camelCasePattern.test(text) || pascalCasePattern.test(text);
 }
@@ -623,18 +632,14 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
         (second === undefined || second.quoted !== undefined)
       );
     case "when": {
-      const { element, labels, event, isList } = readWhen(node);
-      if (labels.length === 0) {
+      const parts = readWhen(node);
+      if (parts.labels.length === 0) {
         return (
           screenEvents.some(({ name }) => name === node.args) ||
           readChangedValue(node) !== undefined
         );
       }
-      return (
-        isList &&
-        (element === undefined || interactiveElements.has(element.text)) &&
-        events.some(({ name }) => name === event?.text)
-      );
+      return isInteraction(parts);
     }
   }
 }
