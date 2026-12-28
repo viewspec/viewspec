@@ -83,7 +83,7 @@ export function draftViewSpec(layout: ParseResult): string {
         listOpenOverlays(places, label, new Set([element]), narrow(inOverlays)).length > 1,
     );
     if (isStillOpen) {
-      inOverlays = mapOverlays(pressable);
+      inOverlays = new Map([...mapOverlays(pressable), ...inOverlays]);
     }
     for (const [overlay, element] of inOverlays) {
       addWhen(element, label, `${quote(label)} in ${quote(overlay)}`);

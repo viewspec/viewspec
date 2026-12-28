@@ -213,6 +213,18 @@ action signIn
     expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
   });
 
+  it("keeps the line of a Link that a submit Button with its text follows in an Overlay", () => {
+    const form = (field: string) => `Form\n      Input "${field}"\n      Button "Save"`;
+    const body = [
+      '  Button "Save"',
+      overlay("A", `Link "Save"\n    ${form("Title")}`),
+      overlay("B", form("Name")),
+      overlay("C", form("Note")),
+    ].join("\n");
+    expect(draft(body)).toContain('when "Save" in "A" is pressed\n  transition "Save"\n');
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
   it("writes one plain line for a Button and a Link outside the Overlays that have the text", () => {
     const body = [
       '  Button "Cancel"',
