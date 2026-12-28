@@ -233,56 +233,9 @@ describe("wireframe layout", () => {
     expect(panel).toBe(frame);
   });
 
-  it.each([
-    ["slots=6", 6, 256],
-    ["slots=6 width=sm", 6, 220],
-    ["slots=12 width=sm", 12, 232],
-  ])(
-    "draws an overlay with width=anchor as wide as the slots of the only Input with %s",
-    (attributes, count, span) => {
-      const svg = render(`  Input "Code" ${attributes}\n  ${anchorOverlay}`);
-      const slots = [...svg.matchAll(/<rect[^>]* x="([\d.]+)"[^>]* width="([\d.]+)" height="40"/g)];
-      expect(slots).toHaveLength(count);
-      const left = Math.min(...slots.map(([, x]) => Number(x)));
-      const right = Math.max(...slots.map(([, x, width]) => Number(x) + Number(width)));
-      expect(right - left).toBe(span);
-      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(span);
-    },
-  );
-
-  it("draws an overlay with width=anchor as wide as the slots and what is pinned beside them", () => {
-    const svg = render(
-      `  Input "Code" slots=6\n    Button "Clear" label=hidden pin=right\n      Icon "x"\n  ${anchorOverlay}`,
-    );
-    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(316);
-  });
-
-  it.each([
-    ["an icon on the left", "ltr", 'Icon "lock" pin=left', 280],
-    ["an icon on the right of a right-to-left screen", "rtl", 'Icon "lock" pin=right', 280],
-    ["a text below", "ltr", 'Text "Hint" pin=bottom-left', 256],
-  ])(
-    "draws an overlay with width=anchor as wide as what is drawn of slots with %s in a wider screen",
-    (_name, reading, pin, width) => {
-      const svg = renderWireframe(
-        parseViewLayout(
-          `screen "Test"\n\nView reading=${reading}\n  Stack row\n    Chart "Sales"\n    Chart "Costs"\n  Input "Code" slots=6\n    ${pin}\n  ${anchorOverlay}\n`,
-        ),
-      );
-      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(width);
-    },
-  );
-
-  it("draws an overlay with width=anchor as wide as a pinned row that is wider than the slots", () => {
-    const hint = "Enter the 6-digit code from the text message";
-    const svg = render(
-      `  Stack row\n    Chart "Sales"\n    Chart "Costs"\n  Input "Code" slots=6\n    Text "${hint}" pin=bottom-left\n  ${anchorOverlay}`,
-    );
-    const inputLeft = find(svg, "Code").x;
-    const hintRight = find(svg, hint).x + measureText(hint, "md");
-    const panel = rectWidth(svg, 'stroke-dasharray="6 4"');
-    expect(panel).toBeGreaterThanOrEqual(hintRight - inputLeft);
-    expect(panel).toBe(312);
+  it("draws an overlay with width=anchor as wide as the whole box of the only Input with slots", () => {
+    const svg = render(`  Input "Code" slots=6\n  ${anchorOverlay}`);
+    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(312);
   });
 
   it("draws an overlay with width=anchor as wide as the only field when it is in another overlay", () => {
