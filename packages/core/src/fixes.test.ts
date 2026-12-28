@@ -149,6 +149,9 @@ describe("applying a fix resolves the problem", () => {
     ["vsp.when.syntax", "when isDriving is true", "when isDriving becomes true"],
     ["vsp.when.syntax", "when Trips is not empty", "when Trips becomes not empty"],
     ["vsp.when.syntax", "when isDriving become true", "when isDriving becomes true"],
+    ["vsp.when.syntax", "when Trips  becomes empty", "when Trips becomes empty"],
+    ["vsp.when.syntax", "when Trips is  empty", "when Trips becomes empty"],
+    ["vsp.when.syntax", "when the  screen opens", "when the screen opens"],
   ])("reports %s for %s and writes %s", (code, line, expected) => {
     const body = (when: string) =>
       `state\n  isDriving: boolean\n\nresource Trips\n\n${when}\n  run save`;
@@ -305,11 +308,14 @@ describe("no fix is offered", () => {
     },
   );
 
-  it("for an element without its label", () => {
+  it("for an element without its label, and lists what can be written without one", () => {
     const diagnostics = withoutUnused(parseViewSpec(spec("when Button is pressed\n  run save")));
     expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
       ["vsp.when.syntax", undefined],
     ]);
+    for (const subject of ["the screen opens", "the screen closes"]) {
+      expect(diagnostics[0]?.message).toContain(subject);
+    }
   });
 
   it("with a name that is not valid itself", () => {

@@ -31,6 +31,7 @@ import {
   type KeywordDefinition,
   earlierFieldTypes,
 } from "./language.js";
+import { closest } from "./similarity.js";
 
 const pascalCasePattern = /^[A-Z][A-Za-z0-9]*$/;
 const camelCasePattern = /^[a-z][A-Za-z0-9]*$/;
@@ -664,22 +665,18 @@ function suggestArgument(
 
 /** Fixes a `when` line without a label, about the screen or a value. */
 function suggestSubject(range: Range, node: SyntaxNode): Fix | undefined {
+  const words = node.tokens.map(({ text }) => text);
   const screenFix = suggest(
     range,
-    node.args,
+    words.join(" "),
     screenEvents.map(({ name }) => name),
   );
-  const [value, verb] = node.tokens;
-  if (screenFix !== undefined || verb === undefined || !isValueName(value?.text ?? "")) {
+  const [value = "", ...rest] = words;
+  if (screenFix !== undefined || !isValueName(value)) {
     return screenFix;
   }
-  const words = sliceLine(node, verb.column, range.column + range.length);
-  if (words === undefined) {
-    return undefined;
-  }
-  return verb.text === "is" && valueChanges.includes(words.text.replace(/^is/, "becomes"))
-    ? replaceWith(verb, "becomes")
-    : suggest(words, words.text, valueChanges);
+  const change = closest(rest.join(" ").replace(/^is /, "becomes "), valueChanges);
+  return change === undefined ? undefined : replaceWith(range, `${value} ${change}`);
 }
 
 function changeFirstLetter(range: Range, value: string, pattern: RegExp): Fix | undefined {
