@@ -233,10 +233,16 @@ describe("wireframe layout", () => {
     expect(panel).toBe(frame);
   });
 
-  it("draws an overlay with width=anchor as wide as the whole box of the only Input with slots", () => {
-    const svg = render(`  Input "Code" slots=6\n  ${anchorOverlay}`);
-    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(312);
-  });
+  it.each([
+    ["slots=6", 312],
+    ["slots=12 width=sm", 232],
+  ])(
+    "draws an overlay with width=anchor as wide as the whole box of the only Input with %s",
+    (attributes, width) => {
+      const svg = render(`  Input "Code" ${attributes}\n  ${anchorOverlay}`);
+      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(width);
+    },
+  );
 
   it("draws an overlay with width=anchor as wide as the only field when it is in another overlay", () => {
     const svg = render(
