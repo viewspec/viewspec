@@ -20,6 +20,7 @@ export type {
 } from "./language.js";
 export {
   attributes,
+  conditions,
   controlElements,
   elements,
   events,

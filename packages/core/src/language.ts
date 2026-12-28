@@ -579,6 +579,9 @@ export const textElements: ReadonlySet<string> = new Set(
 /** Elements whose content a `show each` line can repeat. */
 export const repeatedElements: readonly string[] = ["Table", "List"];
 
+/** Conditions a value can meet, as in `show "None" when Items is empty`. */
+export const conditions: readonly string[] = ["empty", "not empty", "true", "false"];
+
 /** What a value can hold, besides one item of a resource. */
 export const valueTypes: readonly string[] = ["text", "number", "boolean", "date"];
 

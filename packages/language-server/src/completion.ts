@@ -1,5 +1,6 @@
 import {
   attributes,
+  conditions,
   controlElements,
   draftViewSpec,
   elements,
@@ -548,13 +549,13 @@ function suggestShow(
     .replaceAll(/\s+/g, " ");
   const [, subject, written = ""] = line.match(/^show "" when (""|[^"\s]+) (.*)$/) ?? [];
   if (subject !== undefined) {
-    const conditions =
+    const phrases =
       subject === '""'
         ? ["is at the end", "is not at the end", "is at the start", "is not at the start"]
-        : ["is empty", "is not empty", "is true", "is false"];
+        : conditions.map((condition) => `is ${condition}`);
     return suggestRest(
       written,
-      conditions.map((name) => ({ name })),
+      phrases.map((name) => ({ name })),
     );
   }
   const next: Array<[RegExp, () => Suggestion[]]> = [

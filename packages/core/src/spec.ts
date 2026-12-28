@@ -19,6 +19,7 @@ import {
   type Token,
 } from "./document.js";
 import {
+  conditions,
   events,
   findKeywords,
   interactiveElements,
@@ -161,7 +162,7 @@ export function readShow(node: SyntaxNode): ShowParts | undefined {
     [
       ["each", /^show each item in (\S+) like the samples in ""$/],
       ["value", /^show (\S+) in ""$/],
-      ["condition", /^show "" when (\S+) is (?:(?:not )?empty|true|false)$/],
+      ["condition", new RegExp(`^show "" when (\\S+) is (?:${conditions.join("|")})$`)],
     ] as const
   ).find(([, item]) => item.test(pattern));
   const word = form === undefined ? undefined : pattern.match(form[1])?.[1];
