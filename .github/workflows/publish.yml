@@ -24,7 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
-      - run: pnpm -r publish --access public --provenance --no-git-checks
+      - run: pnpm -r publish --access public --provenance --no-git-checks --tag latest
 
   release:
     needs: publish
@@ -44,7 +44,7 @@ jobs:
           fi
           awk -v version="$version" '/^## / { found = ($2 == version); next } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           grep --quiet . "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no entries for $version."; exit 1; }
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --latest --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"
 
   neovim:
     needs: publish

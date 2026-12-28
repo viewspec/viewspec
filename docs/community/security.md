@@ -6,7 +6,7 @@ ViewSpec is currently a documentation language and tooling project. It is not an
 
 ## Supported versions
 
-Security fixes target the latest released CalVer version.
+Security fixes target the latest released version.
 
 ## Reporting a vulnerability
 

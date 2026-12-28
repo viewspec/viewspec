@@ -16,4 +16,4 @@ ViewSpec은 maintainer 주도 거버넌스를 사용합니다.
 
 ## 릴리스 권한
 
-npm publish 권한이 있는 maintainer만 패키지를 배포할 수 있습니다. 릴리스는 [release.md](../release/release.md)의 CalVer 정책을 따릅니다.
+npm publish 권한이 있는 maintainer만 패키지를 배포할 수 있습니다. 릴리스는 [release.md](../release/release.md)의 버전 정책을 따릅니다.
