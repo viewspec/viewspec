@@ -1,5 +1,6 @@
 import {
   attributes,
+  conditions,
   controlElements,
   draftViewSpec,
   elements,
@@ -16,9 +17,11 @@ import {
   quote,
   repeatedElements,
   revealElements,
+  screenEvents,
   stepNames,
   textElements,
   toScreenName,
+  valueChanges,
   valueTypes,
   type AttributeDefinition,
   type ElementDefinition,
@@ -507,12 +510,46 @@ function suggestWhen(
 ): Suggestion[] {
   const texts = (): Suggestion[] => suggestQuoted(suggestTexts(document, before, ancestors));
   if (!hasText(before)) {
-    return [...texts(), ...(before.trim() === "when" ? suggestInteractiveElements() : [])];
+    return suggestWhenSubject(document, before, texts);
   }
   if (/"\s*(?:,|(?:,\s*)?\bor)\s+$/.test(before)) {
     return texts();
   }
   return suggestRest(before.match(/"\s+([^"]*)$/)?.[1] ?? "", events);
+}
+
+/** Completes a `when` line before any label: what it is about. */
+function suggestWhenSubject(
+  { result }: DocumentContext,
+  before: string,
+  texts: () => Suggestion[],
+): Suggestion[] {
+  const written = before
+    .trimStart()
+    .replace(/^when\s+/, "")
+    .replaceAll(/\s+/g, " ");
+  const [, first, rest = ""] = written.match(/^(\S+)\s+(.*)$/) ?? [];
+  const changes = valueChanges.map((name) => ({ name }));
+  if (first === undefined) {
+    return [
+      ...texts(),
+      ...suggestInteractiveElements(),
+      ...suggestRest("", screenEvents),
+      ...suggestNames(listValues(result), "State"),
+      ...suggestNames(listDeclarations(result, "resource"), "Resource"),
+    ];
+  }
+  if (interactiveElements.has(first)) {
+    const isValue = [...listValues(result), ...listDeclarations(result, "resource")].includes(
+      first,
+    );
+    return [
+      ...(rest.startsWith("becomes") ? [] : texts()),
+      ...(isValue ? suggestRest(rest, changes) : []),
+    ];
+  }
+  const screen = suggestRest(written, screenEvents);
+  return screen.length > 0 ? screen : suggestRest(rest, changes);
 }
 
 /** Lists what is left of the phrases that start with the words before the cursor. */
@@ -548,13 +585,13 @@ function suggestShow(
     .replaceAll(/\s+/g, " ");
   const [, subject, written = ""] = line.match(/^show "" when (""|[^"\s]+) (.*)$/) ?? [];
   if (subject !== undefined) {
-    const conditions =
+    const phrases =
       subject === '""'
         ? ["is at the end", "is not at the end", "is at the start", "is not at the start"]
-        : ["is empty", "is not empty", "is true", "is false"];
+        : conditions.map((condition) => `is ${condition}`);
     return suggestRest(
       written,
-      conditions.map((name) => ({ name })),
+      phrases.map((name) => ({ name })),
     );
   }
   const next: Array<[RegExp, () => Suggestion[]]> = [

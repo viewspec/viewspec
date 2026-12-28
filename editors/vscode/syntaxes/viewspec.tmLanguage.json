@@ -54,7 +54,7 @@
         },
         {
           "name": "keyword.control.viewspec",
-          "match": "(?<=\\s)(is [a-z][a-z -]*|changes|comes into view|in|when|each item in|like the samples in|or)(?=\\s|$)"
+          "match": "(?<=\\s)(is [a-z][a-z -]*|changes|comes into view|the screen opens|the screen closes|becomes (?:not )?(?:true|false|empty)|in|when|each item in|like the samples in|or)(?=\\s|$)"
         },
         {
           "name": "entity.name.type.viewspec",

@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   attributes,
+  conditions,
   elements,
   events,
   findAttribute,
   findElement,
   keywords,
   parseViewLayout,
+  screenEvents,
   type AttributeValue,
   type KeywordArgument,
 } from "./index.js";
@@ -147,14 +149,28 @@ describe("language definition", () => {
     const rows = readRows(path).filter((row) => row.length === 4);
     expect(rows.map((row) => row.slice(0, 3))).toEqual(expected);
     const eventRows = readRows(path).filter((row) => row.length === 2);
-    expect(eventRows.map((row) => row[0])).toEqual(events.map(({ name }) => `\`${name}\``));
+    expect(eventRows.map((row) => row[0])).toEqual(
+      [...events, ...screenEvents].map(({ name }) => `\`${name}\``),
+    );
+  });
+
+  it.each([
+    ["viewspec-spec.md", "### Without the user"],
+    ["ko/viewspec-spec.md", "### 사용자 없이 시작되는 일"],
+  ])("%s names every way a value can change", (path, heading) => {
+    const section = readDoc(path).split(`\n${heading}\n`)[1]?.split("\n## ")[0];
+    for (const word of ["becomes", ...conditions]) {
+      expect(section).toContain(`\`${word}\``);
+    }
   });
 
   it("has the same meanings in the English specs", () => {
     const rows = [...readRows("viewlayout-spec.md"), ...readRows("viewspec-spec.md")];
     const meanings = rows.map((row) => row[row.length === 5 ? 1 : row.length - 1]);
     expect(meanings).toEqual(
-      [...elements, ...attributes, ...events, ...keywords].map((item) => item.summary),
+      [...elements, ...attributes, ...events, ...screenEvents, ...keywords].map(
+        (item) => item.summary,
+      ),
     );
   });
 

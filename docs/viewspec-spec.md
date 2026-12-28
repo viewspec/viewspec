@@ -156,7 +156,7 @@ show each item in Payments like the samples in "Payments"
 
 ## Interactions
 
-A `when` line names one or more elements by their text and lists below it what happens.
+A `when` line names one or more elements by their text and lists below it what happens. It can also [start without the user](#without-the-user).
 
 ```vsp
 when "Edit profile" is pressed
@@ -187,7 +187,28 @@ The interactions need no particular device:
 
 `check` warns about buttons and links that no line mentions and that do not submit a form of the document.
 
-`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
+`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `when … becomes`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
+
+### Without the user
+
+A `when` line can also name the screen or a value.
+
+```vsp
+when the screen opens
+  invalidate Trips
+
+when isDriving becomes true
+  close "Choose a destination"
+```
+
+| Line | Meaning |
+| --- | --- |
+| `the screen opens` | Moving to the screen shows it, for the first time or again. |
+| `the screen closes` | Moving away leaves the screen. It may not run when the app is forced to end, so do not save anything there. |
+
+Coming back from another screen opens it, and a system back action closes it. An `Overlay` on top, switching to another app, and the display turning off are neither.
+
+`becomes` follows a value of `state` or `shared`, or a `resource`, and takes `true`, `false`, `empty`, or `not empty`. The line runs once at the change while the screen is open, and not when the value is already so as the screen opens. In `show`, `is` means for as long as the value is so.
 
 ## Steps
 
@@ -291,7 +312,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `shared` | top level | PascalCase name | Values shared with other screens. |
 | `resource` | top level | PascalCase name | External data the screen reads. |
 | `show` | top level | `name in "Text"` | Connects a value to a text of the layout document, says when a text is visible, or repeats the samples of a Table or List. |
-| `when` | top level | `"Label" is pressed` | Lists what happens when the user interacts with the elements that have these labels. Name the element, as in `when Link`, when different elements share a label. |
+| `when` | top level | `"Label" is pressed` | Lists what happens when the user interacts with the elements that have these labels, when the screen opens or closes, or when a value becomes true, false, empty, or not empty. Name the element, as in `when Link`, when different elements share a label. |
 | `action` | top level | camelCase name | Steps with a name: for submitting a form, for work that can fail, or for reuse. |
 | `field` | `form` | camelCase name | One value the form collects. |
 | `label` | `field` | double-quoted text | The text of the matching control in the layout document. |

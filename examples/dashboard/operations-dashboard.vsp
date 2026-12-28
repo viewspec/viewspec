@@ -13,6 +13,11 @@ state
 
 show each item in RecentActivity like the samples in "Recent activity"
 
+when the screen opens
+  invalidate DashboardMetrics
+  invalidate RecentActivity
+  invalidate Alerts
+
 when "Acknowledge Alert" is pressed
   run acknowledgeAlert
 

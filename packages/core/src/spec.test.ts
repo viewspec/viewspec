@@ -51,6 +51,12 @@ describe("ViewSpec vocabulary", () => {
     ["when with an unknown element", 'when Panel "A" is pressed\n  open "A"', "vsp.when.syntax"],
     ["labels without or", 'when "A" "B" is pressed\n  open "A"', "vsp.when.syntax"],
     ["an interaction that needs a pointer", 'when "A" is hovered\n  open "A"', "vsp.when.syntax"],
+    ["words after a screen line", 'when the screen opens now\n  open "A"', "vsp.when.syntax"],
+    [
+      "words after a condition",
+      'resource Items\n\nwhen Items becomes empty now\n  open "A"',
+      "vsp.when.syntax",
+    ],
     ["an undeclared value", 'when "A" is pressed\n  update goal', "vsp.update.name"],
     ["a missing action", 'when "A" is pressed\n  run save', "vsp.run.action"],
     ["an unquoted target", 'when "A" is pressed\n  open Menu', "vsp.argument.value"],
@@ -189,6 +195,27 @@ describe("ViewSpec vocabulary", () => {
       expect(accepted).toEqual([]);
     },
   );
+});
+
+describe("when lines that start without the user", () => {
+  const declared = "state\n  isDriving: boolean\n\nresource Trips\n\naction save";
+  const subjects = [
+    "when isDriving becomes true",
+    "when isDriving becomes false",
+    "when Trips becomes empty",
+    "when Trips becomes not empty",
+    "when the screen opens",
+    "when the screen closes",
+  ];
+
+  it.each(subjects)("accepts %s followed by steps", (line) => {
+    const steps = '  close "Menu"\n  run save\n  do stop the guidance';
+    expect(codesOf(`${declared}\n\n${line}\n${steps}`)).toEqual([]);
+  });
+
+  it.each(subjects)("reports only the missing step of %s", (line) => {
+    expect(codesOf(`${declared}\n\n${line}`)).toEqual(["vsp.when.empty"]);
+  });
 });
 
 describe("earlier notation", () => {
@@ -363,6 +390,8 @@ describe("unused names", () => {
     ["show of a state value", 'state\n  goal: number\n\nshow goal in "350"'],
     ["show of a resource", 'resource Items\n\nshow "350" when Items is empty'],
     ["show when a value is true", 'state\n  done: boolean\n\nshow "Done" when done is true'],
+    ["a change of a state value", "state\n  done: boolean\n\nwhen done becomes true\n  do stop"],
+    ["a change of a resource", "resource Items\n\nwhen Items becomes not empty\n  do stop"],
     [
       "show each item of a resource",
       'resource Items\n\nshow each item in Items like the samples in "Items"',

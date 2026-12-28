@@ -140,6 +140,50 @@ when "A", "B", or "C" changes
       (identifier))))
 
 ================================================================================
+Lines that start without the user
+================================================================================
+
+when the screen opens
+  invalidate Trips
+
+when the screen closes
+  do stop the guidance
+
+when Trips becomes empty
+  run reload
+
+when isDriving becomes not empty
+  close "Menu"
+
+--------------------------------------------------------------------------------
+
+(document
+  (when
+    event: (event)
+    (step
+      name: (step_name)
+      argument: (type_name)))
+  (when
+    event: (event)
+    (description
+      (step_name)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (when
+    value: (type_name)
+    condition: (condition)
+    (step
+      name: (step_name)
+      argument: (identifier)))
+  (when
+    value: (identifier)
+    condition: (condition)
+    (step
+      name: (step_name)
+      argument: (string))))
+
+================================================================================
 Steps in free words
 ================================================================================
 

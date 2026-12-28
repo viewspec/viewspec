@@ -19,15 +19,19 @@ import {
   type Token,
 } from "./document.js";
 import {
+  conditions,
   events,
   findKeywords,
   interactiveElements,
+  screenEvents,
   stepNames,
+  valueChanges,
   valueTypes,
   type KeywordArgument,
   type KeywordDefinition,
   earlierFieldTypes,
 } from "./language.js";
+import { closest } from "./similarity.js";
 
 const pascalCasePattern = /^[A-Z][A-Za-z0-9]*$/;
 const camelCasePattern = /^[a-z][A-Za-z0-9]*$/;
@@ -129,6 +133,29 @@ export function readWhen(node: SyntaxNode): WhenParts {
   };
 }
 
+function isValueName(text: string): boolean {
+  return camelCasePattern.test(text) || pascalCasePattern.test(text);
+}
+
+/** Reads the value of a `when` line about a value, such as `Trips` in `when Trips becomes empty`. */
+function readChangedValue(node: SyntaxNode): Token | undefined {
+  const [value] = node.tokens;
+  const isChange =
+    value !== undefined &&
+    isValueName(value.text) &&
+    valueChanges.some((change) => node.args === `${value.text} ${change}`);
+  return isChange ? value : undefined;
+}
+
+/** Whether words stand between the first word of a `when` line and its first label. */
+function hasWordsBeforeLabel(node: SyntaxNode, { element, labels: [label] }: WhenParts): boolean {
+  return (
+    element !== undefined &&
+    label !== undefined &&
+    textBetween(node, endOf(element), label.column).trim() !== ""
+  );
+}
+
 export interface ShowParts {
   /**
    * Whether the line repeats samples, shows a value, or says when a text is
@@ -161,7 +188,7 @@ export function readShow(node: SyntaxNode): ShowParts | undefined {
     [
       ["each", /^show each item in (\S+) like the samples in ""$/],
       ["value", /^show (\S+) in ""$/],
-      ["condition", /^show "" when (\S+) is (?:(?:not )?empty|true|false)$/],
+      ["condition", new RegExp(`^show "" when (\\S+) is (?:${conditions.join("|")})$`)],
     ] as const
   ).find(([, item]) => item.test(pattern));
   const word = form === undefined ? undefined : pattern.match(form[1])?.[1];
@@ -557,8 +584,13 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
       );
     case "when": {
       const { element, labels, event, isList } = readWhen(node);
+      if (labels.length === 0) {
+        return (
+          screenEvents.some(({ name }) => name === node.args) ||
+          readChangedValue(node) !== undefined
+        );
+      }
       return (
-        labels.length > 0 &&
         isList &&
         (element === undefined || interactiveElements.has(element.text)) &&
         events.some(({ name }) => name === event?.text)
@@ -592,11 +624,14 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
     case "update":
       return "update requires the name of a value, and optionally a double-quoted note.";
     case "when": {
-      const { element, labels, isList } = readWhen(node);
-      if (labels.length === 0) {
-        return "when requires the double-quoted label of an element.";
+      const parts = readWhen(node);
+      const { element, labels, isList } = parts;
+      const isUnknown = element !== undefined && !interactiveElements.has(element.text);
+      if (labels.length === 0 || (isUnknown && hasWordsBeforeLabel(node, parts))) {
+        const subjects = screenEvents.map(({ name }) => name).join(", ");
+        return `when requires the double-quoted label of an element. Without a label, write ${subjects}, or a value followed by one of: ${valueChanges.join(", ")}.`;
       }
-      if (element !== undefined && !interactiveElements.has(element.text)) {
+      if (isUnknown) {
         return `when cannot name ${element.text}. Use one of: ${[...interactiveElements].join(", ")}.`;
       }
       return isList
@@ -619,11 +654,17 @@ function suggestArgument(
     case "pascalName":
       return changeFirstLetter(range, node.args, pascalCasePattern);
     case "when": {
-      const { element, labels, event, isList } = readWhen(node);
-      if (element !== undefined && !interactiveElements.has(element.text)) {
-        return suggest(element, element.text, interactiveElements);
+      const parts = readWhen(node);
+      const { element, labels, event, isList } = parts;
+      if (labels.length === 0) {
+        return suggestSubject(range, node);
       }
-      return event === undefined || labels.length === 0 || !isList
+      if (element !== undefined && !interactiveElements.has(element.text)) {
+        return hasWordsBeforeLabel(node, parts)
+          ? undefined
+          : suggest(element, element.text, interactiveElements);
+      }
+      return event === undefined || !isList
         ? undefined
         : suggest(
             event,
@@ -634,6 +675,22 @@ function suggestArgument(
     default:
       return undefined;
   }
+}
+
+/** Fixes a `when` line without a label, about the screen or a value. */
+function suggestSubject(range: Range, node: SyntaxNode): Fix | undefined {
+  const words = node.tokens.map(({ text }) => text);
+  const screenFix = suggest(
+    range,
+    words.join(" "),
+    screenEvents.map(({ name }) => name),
+  );
+  const [value = "", ...rest] = words;
+  if (screenFix !== undefined || !isValueName(value)) {
+    return screenFix;
+  }
+  const change = closest(rest.join(" ").replace(/^is /, "becomes "), valueChanges);
+  return change === undefined ? undefined : replaceWith(range, `${value} ${change}`);
 }
 
 function changeFirstLetter(range: Range, value: string, pattern: RegExp): Fix | undefined {
@@ -660,6 +717,8 @@ function validateReferences(result: ParseResult): void {
       const show = readShow(node);
       const name = show?.form === "position" ? undefined : show?.name;
       check(name, names, "", "vsp.show.name", "No state or resource is named");
+    } else if (node.keyword === "when" && parent === undefined) {
+      check(readChangedValue(node), names, "", "vsp.when.name", "No state or resource is named");
     } else if (parent?.keyword === "when" || parent?.keyword === "success") {
       const isName = camelCasePattern.test(token?.text ?? "");
       if (node.keyword === "update" && isName) {
@@ -713,6 +772,8 @@ function warnUnusedNames(result: ParseResult): void {
     } else if (node.keyword === "show" && parent === undefined) {
       const show = readShow(node);
       useWords(show?.form === "position" ? "" : (show?.name.text ?? ""));
+    } else if (node.keyword === "when" && parent === undefined) {
+      useWords(readChangedValue(node)?.text ?? "");
     } else if (isStep && node.keyword === "run") {
       usedActions.add(node.args);
     } else if (isStep && ["update", "persist", "invalidate", "do"].includes(node.keyword)) {

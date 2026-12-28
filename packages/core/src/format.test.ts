@@ -18,6 +18,14 @@ describe.each([
     source: 'screen  "A"\n\nwhen  "Help   me"    is  pressed\n  do   copy    the  code\n',
     expected: 'screen "A"\n\nwhen "Help   me" is pressed\n  do copy the code\n',
   },
+  {
+    format: formatViewSpec,
+    name: "formatViewSpec of when lines about the screen or a value",
+    source:
+      'screen "A"\n\nwhen  the   screen opens\n  do  stop\n\nwhen Trips  becomes   not empty\n  do  stop\n',
+    expected:
+      'screen "A"\n\nwhen the screen opens\n  do stop\n\nwhen Trips becomes not empty\n  do stop\n',
+  },
 ])("$name spaces inside a line", ({ format, source, expected }) => {
   it("collapses several spaces to one and keeps indentation and quoted text", () => {
     expect(format(source)).toBe(expected);
