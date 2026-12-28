@@ -93,6 +93,8 @@ describe("viewspec init", () => {
     ".mobile",
     "screens/.mobile",
     "screens/.mobile.vl",
+    "orders.",
+    "screens/orders.",
   ])("does not accept the name %j", (name) => {
     expect(runCli("init", name)).toEqual({
       status: 1,
@@ -212,6 +214,37 @@ describe("viewspec init of a layout with a second name", () => {
     expect(read("screens/orders.vl")).toContain('screen "Order list"');
     expect(read("screens/orders.vsp")).toContain('screen "Order list"');
     expect(checkStatus()).toBe(0);
+  });
+
+  it("names the screen after the file when the spec has an empty screen name", () => {
+    save("screens/orders.vsp", 'screen ""\n');
+    expect(runCli("init", "screens/orders.mobile")).toEqual({
+      status: 0,
+      stdout: "Created screens/orders.mobile.vl\n",
+      stderr: "",
+    });
+    expect(read("screens/orders.mobile.vl")).toContain('screen "Orders"');
+    expect(read("screens/orders.vsp")).toBe('screen ""\n');
+  });
+
+  it("names the screen after the file when the first layout has an empty screen name", () => {
+    save("screens/orders.vl", layout(""));
+    expect(runCli("init", "screens/orders.mobile")).toEqual({
+      status: 0,
+      stdout: "Created screens/orders.mobile.vl\nCreated screens/orders.vsp\n",
+      stderr: "",
+    });
+    expect(read("screens/orders.mobile.vl")).toContain('screen "Orders"');
+    expect(read("screens/orders.vl")).toBe(layout(""));
+  });
+
+  it("passes over a folder that is named like a layout of the screen", () => {
+    mkdirSync(join(directory, "screens", "orders.old.vl"), { recursive: true });
+    expect(runCli("init", "screens/orders")).toEqual({
+      status: 0,
+      stdout: "Created screens/orders.vl\nCreated screens/orders.vsp\n",
+      stderr: "",
+    });
   });
 
   it("changes nothing when the layout and the spec exist", () => {

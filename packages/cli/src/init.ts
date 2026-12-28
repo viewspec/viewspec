@@ -1,4 +1,12 @@
-import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
   draftViewSpec,
@@ -18,7 +26,7 @@ import {
  */
 export function createScreen(name: string, templateName?: string): string[] {
   const path = name.replace(/\.(?:vl|vsp)$/, "");
-  if (/(?:^|[\\/])(?:\.[^\\/]*)?$/.test(path)) {
+  if (/(?:^|[\\/])(?:\.[^\\/]*)?$/.test(path) || path.endsWith(".")) {
     throw new Error(`"${name}" does not name a screen. Use a name such as screens/login.`);
   }
   const layoutPath = `${path}.vl`;
@@ -62,15 +70,17 @@ export function createScreen(name: string, templateName?: string): string[] {
 /** The screen name of the spec, or else of the first layout that the screen already has. */
 function readScreen(specPath: string, hasSpec: boolean): string | undefined {
   if (hasSpec) {
-    return parseViewSpec(readFileSync(specPath, "utf8")).screen;
+    return parseViewSpec(readFileSync(specPath, "utf8")).screen || undefined;
   }
   const folder = dirname(specPath);
   if (!exists(folder)) {
     return undefined;
   }
   return findLayouts(basename(specPath), readdirSync(folder))
-    .map((fileName) => parseViewLayout(readFileSync(join(folder, fileName), "utf8")).screen)
-    .find((screen) => screen !== undefined);
+    .map((fileName) => join(folder, fileName))
+    .filter((path) => existsSync(path) && statSync(path).isFile())
+    .map((path) => parseViewLayout(readFileSync(path, "utf8")).screen)
+    .find(Boolean);
 }
 
 /** Counts a link as a file even when its target is missing. */

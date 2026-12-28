@@ -190,18 +190,24 @@ function checkPairs(documents: LoadedDocument[]): {
   const layouts = new Map(documents.map((document) => [document.path, document.result]));
   const diagnostics: Array<Diagnostic & { file: string }> = [];
   const lines: string[] = [];
+  const folders = new Map<string, string[]>();
+  const listFolder = (folder: string): string[] => {
+    const names = folders.get(folder) ?? readdirSync(folder);
+    folders.set(folder, names);
+    return names;
+  };
   for (const { path: documentPath, result: document } of documents) {
     const folder = dirname(documentPath);
     const documentName = basename(documentPath);
     const shownPath = relative(process.cwd(), documentPath);
     const specName = `${screenFileName(documentName)}.vsp`;
     if (document.kind !== "vsp") {
-      if (!readdirSync(folder).includes(specName)) {
+      if (!listFolder(folder).some((name) => name.normalize() === specName.normalize())) {
         lines.push(`${shownPath}: no .vsp`);
       }
       continue;
     }
-    const paired = findLayouts(documentName, readdirSync(folder)).flatMap((fileName) => {
+    const paired = findLayouts(documentName, listFolder(folder)).flatMap((fileName) => {
       const path = join(folder, fileName);
       const result = layouts.get(path) ?? readLayout(path);
       return result === undefined ? [] : [{ fileName, result }];

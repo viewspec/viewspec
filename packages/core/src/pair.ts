@@ -51,15 +51,18 @@ export function screenFileName(fileName: string): string {
 
 /**
  * Picks the layouts of a spec document among the files of its folder:
- * `<name>.vl` first, then every `<name>.<other>.vl`, sorted.
+ * `<name>.vl` first, then every `<name>.<other>.vl`, sorted. Names match in any
+ * Unicode normalization form and are returned as given.
  */
 export function findLayouts(specFileName: string, fileNames: Iterable<string>): string[] {
-  const name = screenFileName(specFileName);
+  const name = screenFileName(specFileName).normalize();
   const base = `${name}.vl`;
   return [...fileNames]
-    .filter((fileName) => fileName.endsWith(".vl") && screenFileName(fileName) === name)
+    .filter((fileName) => fileName.endsWith(".vl") && screenFileName(fileName).normalize() === name)
     .sort()
-    .sort((first, second) => Number(second === base) - Number(first === base));
+    .sort(
+      (first, second) => Number(second.normalize() === base) - Number(first.normalize() === base),
+    );
 }
 
 /**

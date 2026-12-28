@@ -412,6 +412,32 @@ describe("the screen name of a file", () => {
   });
 });
 
+describe("a file name written with composed or decomposed characters", () => {
+  const composed = "주문".normalize("NFC");
+  const decomposed = "주문".normalize("NFD");
+
+  it.each([
+    ["a composed spec name and decomposed layout names", composed, decomposed],
+    ["a decomposed spec name and composed layout names", decomposed, composed],
+  ])("pairs %s, and returns the layout names as given", (_name, spec, layouts) => {
+    expect(findLayouts(`${spec}.vsp`, [`${layouts}.mobile.vl`, `${layouts}.vl`])).toEqual([
+      `${layouts}.vl`,
+      `${layouts}.mobile.vl`,
+    ]);
+  });
+
+  it("is not a second dot in the name of a spec", () => {
+    expect(
+      validatePair(parseViewSpec('screen "Orders"\n'), `${decomposed}.vsp`, [
+        {
+          fileName: `${composed}.vl`,
+          result: parseViewLayout('screen "Orders"\n\nView\n  Text "All"\n'),
+        },
+      ]),
+    ).toEqual([]);
+  });
+});
+
 describe("pairing a spec with several layouts", () => {
   function screenLayout(body: string, screen = 'screen "Orders"') {
     return parseViewLayout(`${screen}\n\nView\n${body}\n`);

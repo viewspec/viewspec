@@ -185,7 +185,10 @@ export function startLanguageServer(version?: string): void {
       const path = toPath(uri);
       return path !== undefined && toRealPath(dirname(path)) === realFolder ? basename(path) : [];
     });
-    const fileNames = new Set([...listLayouts(folder), ...open]);
+    const saved = listLayouts(folder);
+    const savedNames = new Set(saved.map((name) => name.normalize()));
+    const unsaved = open.filter((name) => !savedNames.has(name.normalize()));
+    const fileNames = new Set([...saved, ...unsaved]);
     return findLayouts(basename(specPath), fileNames).flatMap((fileName) => {
       const result = readLayout(join(folder, fileName));
       return result === undefined ? [] : [{ fileName, result }];

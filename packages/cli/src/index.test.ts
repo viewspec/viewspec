@@ -388,3 +388,21 @@ describe("viewspec check lists the pairs on stdout", () => {
     expect(stderr).toContain("vsp.screen.mismatch");
   });
 });
+
+it.each([
+  ["a composed spec name and a decomposed layout name", "NFC", "NFD"],
+  ["a decomposed spec name and a composed layout name", "NFD", "NFC"],
+])("pairs %s", (_name, specForm, layoutForm) => {
+  rmSync(join(directory, "login.vl"));
+  save(`${"주문".normalize(layoutForm)}.vl`, 'screen "Orders"\n\nView\n  Button "Sort"\n');
+  save(
+    `${"주문".normalize(specForm)}.vsp`,
+    'screen "Orders"\n\nwhen "Sort" is pressed\n  do sort\n',
+  );
+  const { status, stdout, stderr } = check("*");
+  expect({ status, stdout: stdout.normalize("NFC"), stderr }).toEqual({
+    status: 0,
+    stdout: "주문.vsp: 주문.vl\n".normalize("NFC"),
+    stderr: "",
+  });
+});
