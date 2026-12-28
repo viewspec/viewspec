@@ -199,6 +199,20 @@ action signIn
     },
   );
 
+  it("writes a when line for submit buttons when the screen has their text too", () => {
+    const form = (field: string) => `Form\n      Input "${field}"\n      Button "Save"`;
+    const body = ['  Button "Save"', overlay("A", form("Title")), overlay("B", form("Name"))].join(
+      "\n",
+    );
+    const lines = whens(draft(body));
+    expect(lines.slice(0, 2)).toEqual([
+      'when "Save" in "A" is pressed',
+      'when "Save" in "B" is pressed',
+    ]);
+    expect(lines.slice(2)).toEqual([expect.stringMatching(/^when (Button )?"Save" is pressed$/)]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
   it("writes one plain line for a Button and a Link outside the Overlays that have the text", () => {
     const body = [
       '  Button "Cancel"',
