@@ -163,6 +163,20 @@ describe("applying a fix resolves the problem", () => {
     expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
   });
 
+  it.each([
+    ["vsp.disable.name", "when allAnswred is false", "when allAnswered is false"],
+    ["vsp.disable.syntax", "when allAnswered is flase", "when allAnswered is false"],
+    ["vsp.disable.syntax", "when allAnswered becomes false", "when allAnswered is false"],
+  ])("reports %s for disable %s and writes %s", (code, condition, expected) => {
+    const body = (when: string) => `state\n  allAnswered: boolean\n\ndisable "Save" ${when}`;
+    const source = spec(body(condition));
+    const diagnostics = withoutUnused(parseViewSpec(source));
+    expect(diagnostics.map((item) => item.code)).toEqual([code]);
+    const fix = diagnostics[0]?.fix;
+    expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
+    expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
+  });
+
   it("renames a misspelled element before a list of labels", () => {
     const body = (element: string) => `when ${element} "A", "B", or "C" is pressed\n  run save`;
     const source = spec(body("Buton"));

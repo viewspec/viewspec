@@ -26,6 +26,14 @@ describe.each([
     expected:
       'screen "A"\n\nwhen the screen opens\n  do stop\n\nwhen Trips becomes not empty\n  do stop\n',
   },
+  {
+    format: formatViewSpec,
+    name: "formatViewSpec of disable lines next to show lines",
+    source:
+      'screen "A"\n\nshow "None" when Items is empty\ndisable  "Pay"   when Items  is   empty\n\ndisable "Clear" when Items is empty\n',
+    expected:
+      'screen "A"\n\nshow "None" when Items is empty\n\ndisable "Pay" when Items is empty\ndisable "Clear" when Items is empty\n',
+  },
 ])("$name spaces inside a line", ({ format, source, expected }) => {
   it("collapses several spaces to one and keeps indentation and quoted text", () => {
     expect(format(source)).toBe(expected);

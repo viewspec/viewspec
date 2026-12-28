@@ -40,6 +40,7 @@ export type KeywordArgument =
   | { type: "pascalName" }
   | { type: "form" }
   | { type: "show" }
+  | { type: "disable" }
   | { type: "when" }
   | { type: "update" }
   | { type: "words" }
@@ -571,6 +572,15 @@ export const interactiveElements: ReadonlySet<string> = new Set(
   elements.flatMap(({ name, text }) => (text === "none" || name === "Overlay" ? [] : [name])),
 );
 
+/** Elements that a `disable` line can name. */
+export const disableElements: ReadonlySet<string> = new Set([
+  "Button",
+  "Link",
+  ...controlElements,
+  "Option",
+  "Tab",
+]);
+
 /** Elements whose text a `show` line can name. */
 export const textElements: ReadonlySet<string> = new Set(
   elements.flatMap(({ name, text }) => (text === "none" ? [] : [name])),
@@ -698,6 +708,14 @@ export const keywords: readonly KeywordDefinition[] = [
     example:
       'show goal in "350"\nshow "No results." when Payments is empty\nshow "Latest messages" when "Messages" is not at the end\nshow each item in Payments like the samples in "Payments"',
     argument: { type: "show" },
+  },
+  {
+    name: "disable",
+    parents: ["document"],
+    repeats: "freely",
+    summary: "Says when an element of the layout document is visible but cannot be used.",
+    example: 'disable "Search" when isDriving is true\ndisable "Pay" when Items is empty',
+    argument: { type: "disable" },
   },
   {
     name: "when",

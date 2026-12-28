@@ -119,6 +119,36 @@ when isDriving becomes true
     ]);
   });
 
+  it("lets disable name a button, a link, an input control, an option, or a tab", () => {
+    const named = parseViewLayout(
+      'screen "Profile"\n\nView\n  Button "Submit"\n  Text "Submit"\n  Link "Help"\n  Input "Name"\n  Select "Color"\n    Option "Red"\n  Tabs\n    Tab "One"\n',
+    );
+    const lines = ["Submit", "Help", "Name", "Red", "One"]
+      .map((label) => `disable "${label}" when done is false`)
+      .join("\n");
+    const spec = parse(`state\n  done: boolean\n\n${lines}\n`);
+    expect(validatePair(spec, named).filter(({ severity }) => severity !== "warning")).toEqual([]);
+  });
+
+  it.each([
+    ["a text that no element has", "Sumbit", { fix: { column: 9, length: 8, text: '"Submit"' } }],
+    ["a text that only a Text has", "Answers", {}],
+  ])("reports disable of %s", (_name, label, expected) => {
+    const quiz = parseViewLayout('screen "Profile"\n\nView\n  Button "Submit"\n  Text "Answers"\n');
+    const spec = parse(`state\n  done: boolean\n\ndisable "${label}" when done is false\n`);
+    const errors = validatePair(spec, quiz).filter(({ severity }) => severity !== "warning");
+    expect(errors).toMatchObject([
+      { code: "vsp.disable.unmatchedText", line: 8, column: 9, ...expected },
+    ]);
+  });
+
+  it("still warns about a button that only a disable line mentions", () => {
+    const body = 'state\n  done: boolean\n\ndisable "Edit" when done is false\n';
+    expect(diagnoseAll(body)).toMatchObject([
+      { code: "vsp.button.unused", message: expect.stringContaining('"Edit"') },
+    ]);
+  });
+
   it("warns about buttons and links that no line mentions", () => {
     expect(diagnoseAll('when "Public profile" changes\n  do save it\n')).toMatchObject([
       {

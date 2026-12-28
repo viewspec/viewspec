@@ -465,6 +465,8 @@ function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentC
       return `${name} "$1" \${2|${events.map((event) => event.name).join(",")}|}\n  $3`;
     case "show":
       return `${name} \${1:name} in "$2"`;
+    case "disable":
+      return `${name} "$1" when \${2:name} is \${3|${conditions.join(",")}|}`;
     case "update":
       return `${name} \${1:name}`;
     case "words":

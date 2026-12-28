@@ -12,6 +12,7 @@ import {
 } from "./document.js";
 import {
   controlElements,
+  disableElements,
   fieldTypes,
   interactiveElements,
   repeatedElements,
@@ -21,7 +22,7 @@ import {
 } from "./language.js";
 import { findSubmits } from "./layout.js";
 import { closest } from "./similarity.js";
-import { readShow, readStrings, readWhen } from "./spec.js";
+import { readDisabledValue, readShow, readStrings, readWhen } from "./spec.js";
 
 /** Lists the texts of the named elements in a layout document, in document order. */
 export function listTexts(layout: ParseResult, elements: Iterable<string>): string[] {
@@ -85,6 +86,9 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
           check(label, [element.text], "vsp.when.unmatchedLabel", element.text);
         }
       }
+    }
+    if (node.keyword === "disable" && parent === undefined && readDisabledValue(node)) {
+      check(first, disableElements, "vsp.disable.unmatchedText", "element that can be disabled");
     }
     if (node.keyword === "show" && parent === undefined) {
       const show = readShow(node);

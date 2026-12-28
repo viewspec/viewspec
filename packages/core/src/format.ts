@@ -7,7 +7,7 @@ export function formatViewLayout(source: string): string {
   return formatDocument(source, parseViewLayout(source));
 }
 
-/** Formats a spec document; `show` lines stay together. A document with indentation errors is returned unchanged. */
+/** Formats a spec document; `show` lines and `disable` lines each stay together. A document with indentation errors is returned unchanged. */
 export function formatViewSpec(source: string): string {
   return formatDocument(source, parseViewSpec(source));
 }
@@ -18,7 +18,9 @@ function formatDocument(source: string, result: ParseResult): string {
   }
   const lines: string[] = [];
   for (const [index, node] of result.nodes.entries()) {
-    const isGrouped = node.keyword === "show" && result.nodes[index - 1]?.keyword === "show";
+    const isGrouped =
+      ["show", "disable"].includes(node.keyword) &&
+      result.nodes[index - 1]?.keyword === node.keyword;
     if (lines.length > 0 && !isGrouped) {
       lines.push("");
     }
