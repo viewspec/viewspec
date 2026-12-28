@@ -2,6 +2,10 @@
 
 This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
 
+## Unreleased
+
+- Set the homepage of the VS Code extension to <https://viewspec.github.io>.
+
 ## 0.1.2
 
 - Add `viewspec --version`, which prints the version of the command.
