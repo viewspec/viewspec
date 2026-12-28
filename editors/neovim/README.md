@@ -31,7 +31,7 @@ git clone https://github.com/viewspec/viewspec.nvim ~/.local/share/nvim/site/pac
 nvim -l ~/.local/share/nvim/site/pack/viewspec/start/viewspec.nvim/build.lua
 ```
 
-Without the parsers everything works except highlighting. If there are colors but no completion, run `:checkhealth vim.lsp`: it says when the `viewspec` command cannot be found.
+Without the parsers everything works except highlighting, and Neovim says so once, with the command that builds them. After updating the plugin without lazy.nvim, build the parsers again. If there are colors but no completion, run `:checkhealth vim.lsp`: it says when the `viewspec` command cannot be found.
 
 ## Completion
 

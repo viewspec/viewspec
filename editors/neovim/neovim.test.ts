@@ -1,6 +1,8 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import {
+  appendFileSync,
   chmodSync,
+  cpSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -9,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -18,7 +20,7 @@ const extension = fileURLToPath(new URL(".", import.meta.url));
 const root = join(extension, "../..");
 const hasNeovim = spawnSync("nvim", ["--version"]).status === 0;
 
-/** Types into a real Neovim without user settings. */
+/** Types into a real Neovim without user settings, and keeps its notifications in `_G.notes`. */
 class Neovim {
   readonly #directory: string;
   readonly #socket: string;
@@ -26,14 +28,17 @@ class Neovim {
 
   constructor(directory: string, extension: string) {
     this.#directory = directory;
-    this.#socket = join(directory, "nvim.sock");
+    this.#socket = join(directory, `${basename(extension)}.sock`);
     this.#process = spawn(
       "nvim",
       [
         "--clean",
         "--headless",
+        "-n",
         "--listen",
         this.#socket,
+        "--cmd",
+        "lua _G.notes = {} vim.notify = function(text) table.insert(_G.notes, text) end",
         "--cmd",
         `set runtimepath^=${extension}`,
         "--cmd",
@@ -164,6 +169,59 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     expect(neovim.read("vim.bo.filetype")).toBe("viewspec");
     expect(captureAt(4, 0)).toEqual(["keyword"]);
     expect(neovim.read(problems)).toEqual([]);
+    expect(neovim.read("_G.notes")).toEqual([]);
+  });
+
+  /** Opens and edits documents of both languages with `plugin`, and returns what Neovim said. */
+  async function notificationsWith(plugin: string): Promise<string[]> {
+    const other = new Neovim(directory, plugin);
+    await other.start();
+    try {
+      for (const [file, text, filetype] of [
+        ["first.vl", layout, "viewlayout"],
+        ["second.vsp", spec, "viewspec"],
+        ["third.vl", layout, "viewlayout"],
+      ] as const) {
+        await other.edit(`${basename(plugin)}-${file}`, text);
+        expect(other.read("{ vim.bo.filetype, vim.bo.shiftwidth, vim.bo.expandtab }")).toEqual([
+          filetype,
+          2,
+          true,
+        ]);
+      }
+      other.type("Gotyped<Esc>");
+      expect(other.text()).toMatch(/typed$/);
+      return other.read<string[]>("_G.notes");
+    } finally {
+      await other.stop();
+    }
+  }
+
+  /** The command that rebuilds the parsers of `plugin`, bare or quoted for a shell. */
+  const rebuild = (plugin: string): RegExp =>
+    new RegExp(`nvim -l (["']?)${join(plugin, "build.lua").replace(/[.+]/g, "\\$&")}\\1`);
+
+  it("says once why it cannot highlight with stale parsers, and how to rebuild them", async () => {
+    const stale = join(directory, "stale");
+    cpSync(join(directory, "viewspec.nvim"), stale, { recursive: true });
+    for (const language of ["viewlayout", "viewspec"]) {
+      appendFileSync(
+        join(stale, "queries", language, "highlights.scm"),
+        "(no_such_node) @keyword\n",
+      );
+    }
+    const notes = await notificationsWith(stale);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("Invalid node type");
+    expect(notes[0]).toMatch(rebuild(stale));
+  });
+
+  it("says once how to build parsers that were never built", async () => {
+    const unbuilt = join(directory, "unbuilt");
+    execFileSync(join(extension, "assemble.sh"), [unbuilt]);
+    const notes = await notificationsWith(unbuilt);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(rebuild(unbuilt));
   });
 
   it("completes elements, values, and labels while typing", async () => {
