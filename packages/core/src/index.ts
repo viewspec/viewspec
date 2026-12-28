@@ -32,8 +32,10 @@ export {
   listChoices,
   repeatedElements,
   revealElements,
+  screenEvents,
   stepNames,
   textElements,
+  valueChanges,
   valueTypes,
 } from "./language.js";
 export { parseViewLayout, readAttribute, type AttributeToken } from "./layout.js";

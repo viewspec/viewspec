@@ -46,6 +46,22 @@ action save
     ).toEqual([]);
   });
 
+  it("accepts when lines that name no element", () => {
+    expect(
+      diagnose(`state
+  isDriving: boolean
+
+resource Trips
+
+when the screen opens
+  invalidate Trips
+
+when isDriving becomes true
+  close "Edit profile"
+`),
+    ).toEqual([]);
+  });
+
   it("points to a field label without a control and suggests the closest one", () => {
     expect(diagnose('form F @save\n  field name\n    label "Nmae"\n\naction save\n')).toMatchObject(
       [

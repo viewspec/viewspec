@@ -616,6 +616,24 @@ export const events: readonly EventDefinition[] = [
   { name: "comes into view", summary: "Scrolling makes it visible." },
 ];
 
+/** What can happen to the screen itself, without the user touching an element. */
+export const screenEvents: readonly EventDefinition[] = [
+  {
+    name: "the screen opens",
+    summary: "Moving to the screen shows it, for the first time or again.",
+  },
+  {
+    name: "the screen closes",
+    summary:
+      "Moving away leaves the screen. It may not run when the app is forced to end, so do not save anything there.",
+  },
+];
+
+/** How a value can change to meet one of the conditions, as in `when Trips becomes empty`. */
+export const valueChanges: readonly string[] = conditions.map(
+  (condition) => `becomes ${condition}`,
+);
+
 const stepParents = ["when", "success"];
 
 const none: KeywordArgument = { type: "none" };
@@ -686,7 +704,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["document"],
     repeats: "freely",
     summary:
-      "Lists what happens when the user interacts with the elements that have these labels. Name the element, as in `when Link`, when different elements share a label.",
+      "Lists what happens when the user interacts with the elements that have these labels, when the screen opens or closes, or when a value becomes true, false, empty, or not empty. Name the element, as in `when Link`, when different elements share a label.",
     example: 'when "Cancel" or "Close" is pressed\n  close "Edit profile"',
     argument: { type: "when" },
   },

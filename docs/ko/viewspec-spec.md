@@ -129,7 +129,7 @@ show each item in Payments like the samples in "Payments"
 
 ## 상호작용
 
-`when`은 요소를 텍스트로 가리키고, 바로 아래에 일어나는 일을 적습니다.
+`when`은 요소를 텍스트로 가리키고, 바로 아래에 일어나는 일을 적습니다. [사용자 없이 시작되는 일](#사용자-없이-시작되는-일)도 적을 수 있습니다.
 
 ```vsp
 when "Edit profile" is pressed
@@ -160,7 +160,28 @@ when "Previous" or "Next" is pressed
 
 `check`는 어느 줄에도 나오지 않고 문서의 폼을 제출하지도 않는 버튼과 링크를 경고합니다.
 
-`check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목에 이름이 한 단어로 나오면 쓰인 것입니다. resource는 `state`·`shared` 값의 타입으로 써도 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 이 경고는 문서에 오류가 없을 때만 냅니다. 경고는 `check`를 실패시키지 않습니다.
+`check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `when … becomes`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목에 이름이 한 단어로 나오면 쓰인 것입니다. resource는 `state`·`shared` 값의 타입으로 써도 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 이 경고는 문서에 오류가 없을 때만 냅니다. 경고는 `check`를 실패시키지 않습니다.
+
+### 사용자 없이 시작되는 일
+
+`when`은 화면이나 값도 가리킬 수 있습니다.
+
+```vsp
+when the screen opens
+  invalidate Trips
+
+when isDriving becomes true
+  close "Choose a destination"
+```
+
+| 줄 | 의미 |
+| --- | --- |
+| `the screen opens` | 이동으로 이 화면이 보이게 된다. 처음이든 다시든 같다. |
+| `the screen closes` | 이동으로 이 화면을 떠난다. 앱이 강제로 끝나면 실행되지 않을 수 있으므로 여기서 저장하지 않는다. |
+
+다른 화면에서 돌아온 것도 열림이고, 기기의 뒤로 가기로 떠난 것도 닫힘입니다. 화면 위에 `Overlay`가 열리는 것, 다른 앱으로 가는 것, 화면 표시가 꺼지는 것은 열림도 닫힘도 아닙니다.
+
+`becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`의 `is`는 그 상태인 동안을 뜻합니다.
 
 ## 단계
 
@@ -206,7 +227,7 @@ action login
 | `shared` | 최상위 | PascalCase 이름 | 다른 화면과 함께 쓰는 값. |
 | `resource` | 최상위 | PascalCase 이름 | 화면이 읽는 외부 데이터. |
 | `show` | 최상위 | `name in "Text"` | 값을 레이아웃의 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, Table이나 List의 예시 항목을 반복한다. |
-| `when` | 최상위 | `"Label" is pressed` | 이 라벨의 요소를 조작하면 일어나는 일을 적는다. 서로 다른 요소의 라벨이 같으면 `when Link`처럼 요소를 적는다. |
+| `when` | 최상위 | `"Label" is pressed` | 이 라벨의 요소를 조작하거나, 화면이 열리거나 닫히거나, 값이 true, false, empty, not empty가 될 때 일어나는 일을 적는다. 서로 다른 요소의 라벨이 같으면 `when Link`처럼 요소를 적는다. |
 | `action` | 최상위 | camelCase 이름 | 이름을 붙인 단계 묶음. 폼 제출, 실패할 수 있는 작업, 재사용에 쓴다. |
 | `field` | `form` | camelCase 이름 | 폼이 받는 값 하나. |
 | `label` | `field` | 큰따옴표 텍스트 | 레이아웃 문서에서 짝이 되는 컨트롤의 텍스트. |

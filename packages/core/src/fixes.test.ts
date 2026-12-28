@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  conditions,
   parseViewLayout,
   parseViewSpec,
   validatePair,
@@ -141,6 +142,24 @@ describe("applying a fix resolves the problem", () => {
     }
   });
 
+  it.each([
+    ["vsp.when.name", "when isDrivng becomes true", "when isDriving becomes true"],
+    ["vsp.when.name", "when Trip becomes empty", "when Trips becomes empty"],
+    ["vsp.when.syntax", "when the screen open", "when the screen opens"],
+    ["vsp.when.syntax", "when isDriving is true", "when isDriving becomes true"],
+    ["vsp.when.syntax", "when Trips is not empty", "when Trips becomes not empty"],
+    ["vsp.when.syntax", "when isDriving become true", "when isDriving becomes true"],
+  ])("reports %s for %s and writes %s", (code, line, expected) => {
+    const body = (when: string) =>
+      `state\n  isDriving: boolean\n\nresource Trips\n\n${when}\n  run save`;
+    const source = spec(body(line));
+    const diagnostics = withoutUnused(parseViewSpec(source));
+    expect(diagnostics.map((item) => item.code)).toEqual([code]);
+    const fix = diagnostics[0]?.fix;
+    expect(fix && applyFix(source, fix)).toBe(spec(body(expected)));
+    expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
+  });
+
   it("turns a word like run under success into do, where run cannot be written", () => {
     const body = (step: string) => `action load\n  success\n    ${step}`;
     const source = spec(body("rnu save"));
@@ -260,6 +279,37 @@ describe("no fix is offered", () => {
     );
     expect(diagnostic?.code).toBe("vsp.when.unmatchedLabel");
     expect(diagnostic?.fix).toBeUndefined();
+  });
+
+  it("for a condition that a value cannot become, and lists the ones it can", () => {
+    const diagnostics = withoutUnused(
+      parseViewSpec(
+        spec("state\n  isDriving: boolean\n\nwhen isDriving becomes ready\n  run save"),
+      ),
+    );
+    expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+      ["vsp.when.syntax", undefined],
+    ]);
+    for (const condition of conditions) {
+      expect(diagnostics[0]?.message).toContain(condition);
+    }
+  });
+
+  it.each(["when is_driving becomes true", "when trip-list becomes empty"])(
+    "for %s, whose name is not valid",
+    (line) => {
+      const diagnostics = withoutUnused(parseViewSpec(spec(`${line}\n  run save`)));
+      expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+        ["vsp.when.syntax", undefined],
+      ]);
+    },
+  );
+
+  it("for an element without its label", () => {
+    const diagnostics = withoutUnused(parseViewSpec(spec("when Button is pressed\n  run save")));
+    expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+      ["vsp.when.syntax", undefined],
+    ]);
   });
 
   it("with a name that is not valid itself", () => {
