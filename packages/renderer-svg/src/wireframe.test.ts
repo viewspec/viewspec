@@ -273,6 +273,18 @@ describe("wireframe layout", () => {
     },
   );
 
+  it("draws an overlay with width=anchor as wide as a pinned row that is wider than the slots", () => {
+    const hint = "Enter the 6-digit code from the text message";
+    const svg = render(
+      `  Stack row\n    Chart "Sales"\n    Chart "Costs"\n  Input "Code" slots=6\n    Text "${hint}" pin=bottom-left\n  ${anchorOverlay}`,
+    );
+    const inputLeft = find(svg, "Code").x;
+    const hintRight = find(svg, hint).x + measureText(hint, "md");
+    const panel = rectWidth(svg, 'stroke-dasharray="6 4"');
+    expect(panel).toBeGreaterThanOrEqual(hintRight - inputLeft);
+    expect(panel).toBe(312);
+  });
+
   it("draws an overlay with width=anchor as wide as the only field when it is in another overlay", () => {
     const svg = render(
       `  Button "Open"\n  ${anchorOverlay}\n  Overlay "Dialog" width=sm\n    Input "Name"`,
