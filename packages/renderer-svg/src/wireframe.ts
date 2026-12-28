@@ -82,8 +82,11 @@ export function renderWireframe(layout: ParseResult): string {
 
   const first = buildPanels(view, layout.screen ?? "", undefined);
   const [only, ...others] = first.fields;
+  const isAnchored = view.children.some((node) => attribute(node, "width") === "anchor");
   const { panels } =
-    only === undefined || others.length > 0 ? first : buildPanels(view, layout.screen ?? "", only);
+    !isAnchored || only === undefined || others.length > 0
+      ? first
+      : buildPanels(view, layout.screen ?? "", only);
 
   const content = column(
     panels,
