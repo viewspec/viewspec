@@ -5,6 +5,7 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 ## Unreleased
 
 - Draw an `Overlay` with `width=anchor` as wide as the field in the wireframe when there is only one `Input`, `TextArea`, or `Select`. It could be drawn narrower than the field.
+- Set the npm homepage of the public packages to <https://viewspec.github.io>.
 
 ## 0.1.1
 
