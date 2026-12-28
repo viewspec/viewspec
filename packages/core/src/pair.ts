@@ -12,6 +12,7 @@ import {
   type Token,
 } from "./document.js";
 import {
+  areaElements,
   controlElements,
   disableElements,
   fieldTypes,
@@ -23,7 +24,7 @@ import {
 } from "./language.js";
 import { findSubmits } from "./layout.js";
 import { closest } from "./similarity.js";
-import { readDisabledValue, readShow, readStrings, readWhen } from "./spec.js";
+import { readDisabled, readShow, readStrings, readWhen } from "./spec.js";
 
 /** Lists the texts of the named elements in a layout document, in document order. */
 export function listTexts(layout: ParseResult, elements: Iterable<string>): string[] {
@@ -36,6 +37,30 @@ export function listTexts(layout: ParseResult, elements: Iterable<string>): stri
     }
   });
   return [...texts];
+}
+
+/** A text in a layout document, with the element that has it and the areas around that element. */
+export interface LayoutPlace {
+  element: string;
+  text: string;
+  /** The texts of the area elements the element is inside, outermost first. */
+  areas: readonly string[];
+}
+
+/** Lists every place of a text in a layout document, in document order. */
+export function listPlaces(layout: ParseResult): LayoutPlace[] {
+  const places: LayoutPlace[] = [];
+  const visit = (nodes: readonly SyntaxNode[], areas: readonly string[]): void => {
+    for (const { keyword: element, tokens, children } of nodes) {
+      const text = tokens[0]?.quoted;
+      if (text !== undefined) {
+        places.push({ element, text, areas });
+      }
+      visit(children, text !== undefined && areaElements.has(element) ? [...areas, text] : areas);
+    }
+  };
+  visit(layout.nodes, []);
+  return places;
 }
 
 /** A layout document that belongs to a spec document. */
@@ -112,17 +137,28 @@ export function validatePair(
       checkType(node, parent);
     }
     if (node.keyword === "when" && parent === undefined) {
-      const { element, labels } = readWhen(node);
-      for (const label of labels) {
-        if (element === undefined) {
-          check(label, interactiveElements, "vsp.when.unmatchedLabel", "element");
-        } else if (interactiveElements.has(element.text)) {
-          check(label, [element.text], "vsp.when.unmatchedLabel", element.text);
+      const { element, labels, area } = readWhen(node);
+      if (checkArea(area)) {
+        for (const label of labels) {
+          if (element === undefined) {
+            check(label, interactiveElements, "vsp.when.unmatchedLabel", "element", area);
+          } else if (interactiveElements.has(element.text)) {
+            check(label, [element.text], "vsp.when.unmatchedLabel", element.text, area);
+          }
         }
       }
     }
-    if (node.keyword === "disable" && parent === undefined && readDisabledValue(node)) {
-      check(first, disableElements, "vsp.disable.unmatchedText", "element that can be disabled");
+    if (node.keyword === "disable" && parent === undefined) {
+      const disabled = readDisabled(node);
+      if (disabled !== undefined && checkArea(disabled.area)) {
+        check(
+          disabled.text,
+          disableElements,
+          "vsp.disable.unmatchedText",
+          "element that can be disabled",
+          disabled.area,
+        );
+      }
     }
     if (node.keyword === "show" && parent === undefined) {
       const show = readShow(node);
@@ -197,31 +233,55 @@ export function validatePair(
     );
   }
 
+  /** Whether the texts of a line can be checked: it names no area, or one that a layout has. */
+  function checkArea(area: Token | undefined): boolean {
+    return (
+      area === undefined ||
+      check(area, areaElements, "vsp.area.unmatched", [...areaElements].join(" or "))
+    );
+  }
+
+  /** Reports a text that no named element has, in the area when given; returns whether one has it. */
   function check(
     token: Token | undefined,
     elements: Iterable<string>,
     code: string,
     kind: string,
-  ): void {
+    area?: Token,
+  ): boolean {
     if (token?.quoted === undefined) {
-      return;
+      return true;
     }
-    const texts = listAllTexts(layouts, elements);
-    if (!texts.includes(token.quoted)) {
+    const texts = listAllTexts(layouts, elements, area?.quoted);
+    const isFound = texts.includes(token.quoted);
+    if (!isFound) {
       const similar = closest(token.quoted, texts);
       report(
         result,
         token,
         code,
-        `"${token.quoted}" does not match any ${kind} in ${layouts.map(({ fileName }) => fileName).join(", ")}.`,
+        `"${token.quoted}" does not match any ${kind} in ${area === undefined ? "" : `${area.text} of `}${layouts.map(({ fileName }) => fileName).join(", ")}.`,
         similar === undefined ? undefined : replaceWith(token, quote(similar)),
       );
     }
+    return isFound;
   }
 }
 
-function listAllTexts(layouts: readonly PairedLayout[], elements: Iterable<string>): string[] {
-  return [...new Set(layouts.flatMap(({ result }) => listTexts(result, elements)))];
+function listAllTexts(
+  layouts: readonly PairedLayout[],
+  elements: Iterable<string>,
+  area?: string,
+): string[] {
+  const names = new Set(elements);
+  const places = layouts.flatMap(({ result }) => listPlaces(result));
+  return [
+    ...new Set(
+      places.flatMap(({ element, text, areas }) =>
+        names.has(element) && (area === undefined || areas.includes(area)) ? [text] : [],
+      ),
+    ),
+  ];
 }
 
 /** Warns about the buttons and links that no `when` line mentions and that submit no form. */

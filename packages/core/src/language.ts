@@ -567,6 +567,15 @@ export const revealElements: ReadonlyMap<string, readonly string[]> = new Map([
   ["toggle", ["Overlay", "Section"]],
 ]);
 
+/** Elements whose text `in` can name, to mean only what is inside them. */
+export const areaElements: ReadonlySet<string> = new Set([
+  "Overlay",
+  "Section",
+  "Tab",
+  "List",
+  "Table",
+]);
+
 /** Elements that a `when` line can name. */
 export const interactiveElements: ReadonlySet<string> = new Set(
   elements.flatMap(({ name, text }) => (text === "none" || name === "Overlay" ? [] : [name])),

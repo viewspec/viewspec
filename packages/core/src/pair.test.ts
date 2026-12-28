@@ -607,3 +607,140 @@ action save
     }
   });
 });
+
+describe("in an area", () => {
+  function screenLayout(body: string) {
+    return parseViewLayout(`screen "Orders"\n\nView\n${body}\n`);
+  }
+
+  const areas = screenLayout(`  Button "Archive"
+  Button "Help"
+  Text "Summary"
+  Section "Details"
+    Stack column
+      Button "Cancel"
+  Tabs
+    Tab "History"
+      Button "Cancel"
+  List "Items"
+    Button "Cancel"
+  Table "Invoices"
+    Row
+      Button "Cancel"
+  Overlay "Delete order"
+    Button "Cancel"
+    Button "Archived"
+    Link "Help"
+    Text "Status"`);
+
+  function parse(line: string) {
+    return parseViewSpec(`screen "Orders"\n\n${line}\n`);
+  }
+
+  function diagnose(line: string, layouts = [{ fileName: "orders.vl", result: areas }]) {
+    return validatePair(parse(line), "orders.vsp", layouts).filter(
+      ({ severity }) => severity !== "warning",
+    );
+  }
+
+  const pressed = (labels: string) => `when ${labels} is pressed\n  do stop`;
+  const disabled = (labels: string) =>
+    `state\n  isSaving: boolean\n\ndisable ${labels} when isSaving is true`;
+
+  it.each(["Delete order", "Details", "History", "Items", "Invoices"])(
+    'accepts when and disable lines in "%s"',
+    (area) => {
+      expect(areas.diagnostics).toEqual([]);
+      for (const line of [pressed(`"Cancel" in "${area}"`), disabled(`"Cancel" in "${area}"`)]) {
+        expect([...parse(line).diagnostics, ...diagnose(line)]).toEqual([]);
+      }
+    },
+  );
+
+  it.each([
+    ["a when line", pressed('"Cancel" in "Delete ordr"'), 3, 18],
+    ["a when line with two texts", pressed('"Cancel" or "Help" in "Delete ordr"'), 3, 28],
+    ["a disable line", disabled('"Cancel" in "Delete ordr"'), 6, 21],
+  ])("reports once an area that no layout has on %s", (_name, body, line, column) => {
+    expect(diagnose(body)).toMatchObject([
+      {
+        code: "vsp.area.unmatched",
+        line,
+        column,
+        length: 13,
+        fix: { line, column, length: 13, text: '"Delete order"' },
+      },
+    ]);
+  });
+
+  it.each(["Archive", "Summary"])('does not take "%s", a Button or a Text, as an area', (name) => {
+    expect(diagnose(pressed(`"Cancel" in "${name}"`))).toMatchObject([
+      { code: "vsp.area.unmatched" },
+    ]);
+  });
+
+  it.each([
+    ["when", "vsp.when.unmatchedLabel", pressed('"Archive" in "Delete order"'), 3, 6],
+    ["disable", "vsp.disable.unmatchedText", disabled('"Archive" in "Delete order"'), 6, 9],
+  ])(
+    "reports a %s text that is only outside the area, and suggests one inside it",
+    (_name, code, body, line, column) => {
+      expect(diagnose(body)).toMatchObject([
+        {
+          code,
+          line,
+          column,
+          length: 9,
+          message: expect.stringMatching(/Delete order.*orders\.vl/),
+          fix: { line, column, length: 9, text: '"Archived"' },
+        },
+      ]);
+    },
+  );
+
+  it("does not count the title of the area as inside it", () => {
+    expect(diagnose(pressed('"Details" in "Details"'))).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", column: 6, length: 9 },
+    ]);
+  });
+
+  it("requires the named element inside the area", () => {
+    expect(diagnose(pressed('"Help" in "Delete order"'))).toEqual([]);
+    expect(diagnose('when Button "Help" in "Delete order" is pressed\n  do stop')).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", column: 13, length: 6 },
+    ]);
+  });
+
+  it("requires an element that can be disabled inside the area", () => {
+    expect(diagnose(disabled('"Status" in "Delete order"'))).toMatchObject([
+      { code: "vsp.disable.unmatchedText", column: 9, length: 8 },
+    ]);
+  });
+
+  const twoLayouts = [
+    {
+      fileName: "orders.vl",
+      result: screenLayout('  Button "Close"\n  Overlay "Edit order"\n    Button "Cancel"'),
+    },
+    {
+      fileName: "orders.mobile.vl",
+      result: screenLayout('  Button "Print"\n  Overlay "Edit order"\n    Button "Close"'),
+    },
+  ];
+
+  it("accepts a text that is inside the area in only one layout", () => {
+    const line = pressed('"Cancel" or "Close" in "Edit order"');
+    expect([...parse(line).diagnostics, ...diagnose(line, twoLayouts)]).toEqual([]);
+  });
+
+  it("names every layout when the text is inside the area in none", () => {
+    expect(diagnose(pressed('"Print" in "Edit order"'), twoLayouts)).toMatchObject([
+      {
+        code: "vsp.when.unmatchedLabel",
+        column: 6,
+        length: 7,
+        message: expect.stringMatching(/Edit order.*orders\.vl.*orders\.mobile\.vl/),
+      },
+    ]);
+  });
+});
