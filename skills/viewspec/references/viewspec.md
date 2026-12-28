@@ -223,7 +223,7 @@ when isDriving becomes true
 
 Coming back from another screen opens it, and a system back action closes it. An `Overlay` on top, switching to another app, and the display turning off are neither.
 
-`becomes` follows a value of `state` or `shared`, or a `resource`, and takes `true`, `false`, `empty`, or `not empty`. The line runs once at the change while the screen is open, and not when the value is already so as the screen opens. In `show`, `is` means for as long as the value is so.
+`becomes` follows a value of `state` or `shared`, or a `resource`, and takes `true`, `false`, `empty`, or `not empty`. The line runs once at the change while the screen is open, and not when the value is already so as the screen opens. In `show` and `disable`, `is` means for as long as the value is so.
 
 ## Steps
 

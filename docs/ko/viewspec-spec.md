@@ -198,7 +198,7 @@ when isDriving becomes true
 
 다른 화면에서 돌아온 것도 열림이고, 기기의 뒤로 가기로 떠난 것도 닫힘입니다. 화면 위에 `Overlay`가 열리는 것, 다른 앱으로 가는 것, 화면 표시가 꺼지는 것은 열림도 닫힘도 아닙니다.
 
-`becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`의 `is`는 그 상태인 동안을 뜻합니다.
+`becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`와 `disable`의 `is`는 그 상태인 동안을 뜻합니다.
 
 ## 단계
 
