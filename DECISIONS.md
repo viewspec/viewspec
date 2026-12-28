@@ -1021,7 +1021,7 @@ While the value is so, the element stays visible and looks unusable, pressing it
 
 ### Alternatives
 
-- An attribute such as `disabled` in `.vl`: rejected because the state comes from a value, and ADR-026 and ADR-027 keep states and behavior out of the layout.
+- An attribute such as `disabled` in `.vl`: rejected because the state comes from a value. ADR-002 keeps state out of the layout, and ADR-026 keeps current state, such as disabled, out of it.
 - A `do` step: rejected because it does not say whether the element looks unusable, and `check` cannot read it.
 - A default such as "disabled while the action runs": rejected because nothing in the files would say it.
 

@@ -40,7 +40,7 @@ action login
 
 - One line holds one statement. There is no way to continue a statement on the next line.
 - Long lines stay long. Let the editor wrap them on screen; the formatter does not break them.
-- One blank line separates top-level declarations. `show` lines that follow each other stay together.
+- One blank line separates top-level declarations. `show` lines that follow each other stay together, and so do `disable` lines.
 - Nested lines have no blank lines between them. Order and indentation carry the meaning.
 
 `viewspec check` reports wrong indentation. `viewspec format --check` reports wrong line breaks, and `viewspec format --write` repairs them.
@@ -112,7 +112,7 @@ The formatter may:
 - normalize blank lines,
 - collapse several spaces between words into one (quoted text stays; a line with an unclosed quote is left as it is),
 - preserve double quotes,
-- keep consecutive `show` lines together.
+- keep consecutive `show` lines together, and consecutive `disable` lines.
 
 A document with an indentation error is left unchanged, because the intended nesting is unknown.
 
