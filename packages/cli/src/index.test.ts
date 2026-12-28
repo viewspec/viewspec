@@ -306,3 +306,86 @@ describe("viewspec check pairs a spec by its file name", () => {
     ]);
   });
 });
+
+describe("viewspec check lists the pairs on stdout", () => {
+  const view = 'screen "Orders"\n\nView\n  Text "All"\n';
+  const spec = 'screen "Orders"\n';
+
+  function save(path: string, text: string): void {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), text);
+  }
+
+  function check(...args: string[]): { status: number | null; stdout: string; stderr: string } {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cliPath, "check", ...args], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+    return { status, stdout, stderr };
+  }
+
+  beforeEach(() => {
+    rmSync(join(directory, "login.vl"));
+  });
+
+  it("lists the layouts of a spec and the layouts without a spec", () => {
+    for (const name of ["orders.vl", "orders.mobile.vl", "orders-old.vl"]) {
+      save(name, view);
+    }
+    save("orders.vsp", spec);
+    expect(check("*")).toEqual({
+      status: 0,
+      stdout: "orders-old.vl: no .vsp\norders.vsp: orders.vl, orders.mobile.vl\n",
+      stderr: "",
+    });
+  });
+
+  it("names a spec by its path from the working folder, and its layouts by file name", () => {
+    save("screens/orders.mobile.vl", view);
+    save("screens/orders.vl", view);
+    save("screens/orders.vsp", spec);
+    expect(check("screens/orders.vsp")).toEqual({
+      status: 0,
+      stdout: "screens/orders.vsp: orders.vl, orders.mobile.vl\n",
+      stderr: "",
+    });
+  });
+
+  it("says nothing about a layout whose spec was not given", () => {
+    save("orders.vl", view);
+    save("orders.mobile.vl", view);
+    save("orders.vsp", spec);
+    expect(check("*.vl")).toEqual({ status: 0, stdout: "", stderr: "" });
+  });
+
+  it("names a layout that has a second name and no spec", () => {
+    save("screens/orders.mobile.vl", view);
+    expect(check("screens/orders.mobile.vl")).toEqual({
+      status: 0,
+      stdout: "screens/orders.mobile.vl: no .vsp\n",
+      stderr: "",
+    });
+  });
+
+  it("says nothing about a spec without a layout or with a second dot", () => {
+    save("a/invoices.vsp", 'screen "Invoices"\n');
+    save("b/orders.vl", view);
+    save("b/orders.mobile.vsp", spec);
+    save("c.vl", view);
+    const { status, stdout } = check("a/invoices.vsp", "b/orders.mobile.vsp", "c.vl");
+    expect({ status, stdout }).toEqual({ status: 1, stdout: "c.vl: no .vsp\n" });
+  });
+
+  it("lists the pairs and the lone layouts when there are errors", () => {
+    save("broken.vl", 'screen "Broken"\n');
+    save("orders.vl", view);
+    save("orders.vsp", 'screen "Order list"\n');
+    const { status, stdout, stderr } = check("*");
+    expect({ status, stdout }).toEqual({
+      status: 1,
+      stdout: "broken.vl: no .vsp\norders.vsp: orders.vl\n",
+    });
+    expect(stderr).toContain("vl.view.root");
+    expect(stderr).toContain("vsp.screen.mismatch");
+  });
+});
