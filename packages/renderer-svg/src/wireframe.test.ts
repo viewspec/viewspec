@@ -257,6 +257,29 @@ describe("wireframe layout", () => {
     expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(316);
   });
 
+  it.each([
+    ["an icon on the left", "ltr", 'Icon "lock" pin=left', 280],
+    ["an icon on the right of a right-to-left screen", "rtl", 'Icon "lock" pin=right', 280],
+    ["a text below", "ltr", 'Text "Hint" pin=bottom-left', 256],
+  ])(
+    "draws an overlay with width=anchor as wide as what is drawn of slots with %s in a wider screen",
+    (_name, reading, pin, width) => {
+      const svg = renderWireframe(
+        parseViewLayout(
+          `screen "Test"\n\nView reading=${reading}\n  Stack row\n    Chart "Sales"\n    Chart "Costs"\n  Input "Code" slots=6\n    ${pin}\n  ${anchorOverlay}\n`,
+        ),
+      );
+      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(width);
+    },
+  );
+
+  it("draws an overlay with width=anchor as wide as the only field when it is in another overlay", () => {
+    const svg = render(
+      `  Button "Open"\n  ${anchorOverlay}\n  Overlay "Dialog" width=sm\n    Input "Name"`,
+    );
+    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(220);
+  });
+
   it.each(["Input", "TextArea", "Select"])(
     "keeps an overlay with width=anchor at its own width when the only field is a %s inside it",
     (keyword) => {
