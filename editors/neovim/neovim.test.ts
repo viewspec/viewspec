@@ -40,7 +40,7 @@ class Neovim {
         "--cmd",
         "lua _G.notes = {} vim.notify = function(text) table.insert(_G.notes, text) end",
         "--cmd",
-        `set runtimepath^=${extension}`,
+        `set runtimepath^=${extension.replaceAll(" ", "\\ ")}`,
         "--cmd",
         "luafile completion.lua",
       ],
@@ -182,7 +182,7 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
         ["second.vsp", spec, "viewspec"],
         ["third.vl", layout, "viewlayout"],
       ] as const) {
-        await other.edit(`${basename(plugin)}-${file}`, text);
+        await other.edit(`${basename(plugin).replaceAll(" ", "-")}-${file}`, text);
         expect(other.read("{ vim.bo.filetype, vim.bo.shiftwidth, vim.bo.expandtab }")).toEqual([
           filetype,
           2,
@@ -213,16 +213,25 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     const notes = await notificationsWith(stale);
     expect(notes).toHaveLength(1);
     expect(notes[0]).toContain("Invalid node type");
+    expect(notes[0]?.split("\n").length).toBeLessThanOrEqual(2);
+    expect(notes[0]).not.toMatch(/\.lua:\d+:/);
     expect(notes[0]).toMatch(rebuild(stale));
   });
 
-  it("says once how to build parsers that were never built", async () => {
-    const unbuilt = join(directory, "unbuilt");
+  it("says once how to build parsers that were never built, with a command a shell runs", async () => {
+    const unbuilt = join(directory, "never built");
     execFileSync(join(extension, "assemble.sh"), [unbuilt]);
     const notes = await notificationsWith(unbuilt);
     expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("No parser for language");
     expect(notes[0]).toMatch(rebuild(unbuilt));
-  });
+    const [command = ""] = /nvim -l .*$/m.exec(notes[0] ?? "") ?? [];
+    const build = spawnSync("sh", ["-c", command.replace("nvim", "nvim --clean --headless")], {
+      encoding: "utf8",
+    });
+    expect({ status: build.status, output: build.stderr }).toEqual({ status: 0, output: "" });
+    expect(existsSync(join(unbuilt, "parser", "viewspec.so"))).toBe(true);
+  }, 30_000);
 
   it("completes elements, values, and labels while typing", async () => {
     await neovim.edit("new.vl", 'screen "New"\n\nView\n');
