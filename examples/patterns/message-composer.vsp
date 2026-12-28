@@ -6,6 +6,11 @@ form MessageForm @send
   field message
     label "Message"
 
+state
+  hasMessage: boolean
+
+disable "Send" when hasMessage is false
+
 when "Add files" is pressed
   do let the user choose files
 

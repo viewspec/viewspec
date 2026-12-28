@@ -154,6 +154,23 @@ show each item in Payments like the samples in "Payments"
 - The third form shows a text by how far a region is scrolled. It names an element of that region and ends in `is at the end`, `is not at the end`, `is at the start`, or `is not at the start`.
 - The fourth form names a `Table` or a `List`. Its rows or items are samples; the real screen has one for each item.
 
+## What cannot be used
+
+A `disable` line says when an element is visible but cannot be used.
+
+```vsp
+disable "Submit answers" when allAnswered is false
+show "Answer every question to submit." when allAnswered is false
+```
+
+- It names a `Button`, a `Link`, an input control, an `Option`, or a `Tab` by its text. A `Text` with the same words is not affected.
+- The value is one of `state` or `shared`, or a `resource`, and the condition is `is empty`, `is not empty`, `is true`, or `is false`.
+- While the value is so, the element stays visible and looks unusable, pressing it does nothing, and its `when` does not run. With several lines for a text, any one of them is enough.
+- When the button that submits a form is disabled, the form is not submitted another way either, such as with Enter.
+- Typed text stays visible. The implementation decides whether the element takes the focus.
+
+Tell the user why, with a `show` line as above, when the screen does not make it clear. `check` does not require it.
+
 ## Interactions
 
 A `when` line names one or more elements by their text and lists below it what happens. It can also [start without the user](#without-the-user).
@@ -185,9 +202,9 @@ The interactions need no particular device:
 | `is scrolled to the start` | Its first item is reached by scrolling. |
 | `comes into view` | Scrolling makes it visible. |
 
-`check` warns about buttons and links that no line mentions and that do not submit a form of the document.
+`check` warns about buttons and links that no `when` line mentions and that do not submit a form of the document.
 
-`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `when … becomes`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
+`check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `disable`, `when … becomes`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
 
 ### Without the user
 
@@ -312,6 +329,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `shared` | top level | PascalCase name | Values shared with other screens. |
 | `resource` | top level | PascalCase name | External data the screen reads. |
 | `show` | top level | `name in "Text"` | Connects a value to a text of the layout document, says when a text is visible, or repeats the samples of a Table or List. |
+| `disable` | top level | `"Text" when name is true` | Says when an element of the layout document is visible but cannot be used. |
 | `when` | top level | `"Label" is pressed` | Lists what happens when the user interacts with the elements that have these labels, when the screen opens or closes, or when a value becomes true, false, empty, or not empty. Name the element, as in `when Link`, when different elements share a label. |
 | `action` | top level | camelCase name | Steps with a name: for submitting a form, for work that can fail, or for reuse. |
 | `field` | `form` | camelCase name | One value the form collects. |

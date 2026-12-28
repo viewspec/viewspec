@@ -99,6 +99,7 @@ action renewLoan
 | dialog, sheet, menu, tooltip, toast | `Overlay` under `View`, with `placement=center`, `bottom`, `anchor`, or `corner` |
 | drag to reorder, hold, right click | `is dragged`, `is long-pressed`, `is secondary-pressed or long-pressed` |
 | load more at the end | `is scrolled to the end` |
+| greyed out, cannot be pressed or changed until something | `disable "Send" when … is …`, with a `show` that says why |
 | reload each time the screen is shown, stop on leaving | `when the screen opens`, `when the screen closes` |
 | as soon as something becomes so by itself | `when … becomes true` (or `false`, `empty`, `not empty`) |
 
@@ -113,17 +114,17 @@ action renewLoan
 - **What must wait for success goes under `success`,** not after `run`.
 - **A failure is an `exception`, which holds only a `message`.** When more must happen, say it as a step after the `run`: `do load the books again if the book was reserved`.
 - **Every step in free words starts with `do`.** A line under `when` or `success` that starts with any other word than a step is an error. A text that a `do` line quotes must be on the screen, spelled as in the `.vl`; `check` reports a missing one as an error.
-- **A rule without a keyword is a `do` step.** "Only while sending" or "after five seconds" becomes `do` and one short sentence under the `when` or `success` it belongs to. Do not invent a keyword.
+- **A rule without a keyword is a `do` step.** "Only the first time" or "after five seconds" becomes `do` and one short sentence under the `when` or `success` it belongs to. Do not invent a keyword.
 - **A timer has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files. And `when the screen closes` may not run, so it is not for saving.
 - **Most fields have no `type`.** Write it only for `password`, `number`, `date`, `datetime`, or `file`, and only when the control is an `Input`.
-- **Labels connect the files.** A `field` label, a `when`, a `show`, and an `open` repeat the text of the `.vl` exactly.
+- **Labels connect the files.** A `field` label, a `when`, a `show`, a `disable`, and an `open` repeat the text of the `.vl` exactly.
 
 ## Build
 
 1. Take the platform, framework, and component library from the user or from the project. If neither says, ask. Never choose them silently.
 2. Run `viewspec check` on both files. Report what does not match instead of guessing.
 3. Read the `.vl`, then the `.vsp`. Look a word up in the references when its meaning is not certain.
-4. Use the project's own components. Keep the structure, the texts, and every `when`, `show`, `validation`, and `exception`. Add no behavior that is not in the files.
+4. Use the project's own components. Keep the structure, the texts, and every `when`, `show`, `disable`, `validation`, and `exception`. Add no behavior that is not in the files.
 5. `resource`, `persist`, and `transition` state intent. Map them to what the project already uses for data, storage, and navigation; a password or token belongs in storage made for secrets.
 6. Leave the `.vl` and `.vsp` as they are. When they are wrong or incomplete, say so and ask.
 7. Report your assumptions, and check each `when` and `exception` in the running screen or a test.

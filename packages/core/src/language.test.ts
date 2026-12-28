@@ -96,6 +96,8 @@ function describeArgument(argument: KeywordArgument, word: Words): string {
       return '`"Label" is pressed`';
     case "show":
       return '`name in "Text"`';
+    case "disable":
+      return '`"Text" when name is true`';
     case "update":
       return '`name "note"`';
     default:
@@ -154,12 +156,17 @@ describe("language definition", () => {
     );
   });
 
+  const changes = ["becomes", ...conditions];
+  const states = conditions.map((condition) => `is ${condition}`);
+
   it.each([
-    ["viewspec-spec.md", "### Without the user"],
-    ["ko/viewspec-spec.md", "### 사용자 없이 시작되는 일"],
-  ])("%s names every way a value can change", (path, heading) => {
+    ["viewspec-spec.md", "### Without the user", changes],
+    ["ko/viewspec-spec.md", "### 사용자 없이 시작되는 일", changes],
+    ["viewspec-spec.md", "## What cannot be used", states],
+    ["ko/viewspec-spec.md", "## 쓸 수 없는 때", states],
+  ])("%s names every condition under %s", (path, heading, words) => {
     const section = readDoc(path).split(`\n${heading}\n`)[1]?.split("\n## ")[0];
-    for (const word of ["becomes", ...conditions]) {
+    for (const word of words) {
       expect(section).toContain(`\`${word}\``);
     }
   });
