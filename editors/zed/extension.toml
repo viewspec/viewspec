@@ -1,6 +1,6 @@
 id = "viewspec"
 name = "ViewSpec"
-version = "0.1.0"
+version = "0.1.1"
 schema_version = 1
 authors = ["ViewSpec contributors"]
 description = "Highlighting, completion, diagnostics, quick fixes, and formatting for ViewLayout and ViewSpec."
@@ -8,12 +8,12 @@ repository = "https://github.com/viewspec/viewspec"
 
 [grammars.viewlayout]
 repository = "https://github.com/viewspec/viewspec"
-rev = "169ff51e67e3077ef207d11a69f672ffdfd0eb79"
+rev = "e02ef21f3dc7ffa319c2a24ee4f2296ef8ed8328"
 path = "grammars/tree-sitter-viewlayout"
 
 [grammars.viewspec]
 repository = "https://github.com/viewspec/viewspec"
-rev = "169ff51e67e3077ef207d11a69f672ffdfd0eb79"
+rev = "e02ef21f3dc7ffa319c2a24ee4f2296ef8ed8328"
 path = "grammars/tree-sitter-viewspec"
 
 [language_servers.viewspec]

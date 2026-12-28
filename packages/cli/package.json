@@ -1,6 +1,6 @@
 {
   "name": "@viewspec/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command-line tools for writing, checking, formatting, and previewing ViewLayout and ViewSpec documents.",
   "license": "MIT",
   "repository": {
