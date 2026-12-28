@@ -170,7 +170,7 @@ show "Answer every question to submit." when allAnswered is false
 
 - It names a `Button`, a `Link`, an input control, an `Option`, or a `Tab` by its text. A `Text` with the same words is not affected.
 - The value is one of `state` or `shared`, or a `resource`, and the condition is `is empty`, `is not empty`, `is true`, or `is false`.
-- While the value is so, the element stays visible and looks unusable, pressing it does nothing, and its `when` does not run. With several lines for a text, any one of them is enough.
+- While the value is so, the element stays visible and looks unusable, pressing it does nothing, and its `when` does not run. With several lines for a text, any one of them is enough; a line with [`in`](#which-one-in) wins over a wider one.
 - When the button that submits a form is disabled, the form is not submitted another way either, such as with Enter.
 - Typed text stays visible. The implementation decides whether the element takes the focus.
 
@@ -188,7 +188,7 @@ when "Previous" or "Next" is pressed
   update page
 ```
 
-When several elements share a text, the line applies to each of them. Name the element to pick one kind: `when Section "Settings" is pressed` leaves a `Link "Settings"` alone. An `Overlay` cannot be named, because the user interacts with what is inside it. Separate labels as in `"A" or "B"`, or `"A", "B", or "C"`.
+When several elements share a text, the line applies to each of them. Name the element to pick one kind: `when Section "Settings" is pressed` leaves a `Link "Settings"` alone. [`in`](#which-one-in) picks the ones in one area. An `Overlay` cannot be named as the element, because the user interacts with what is inside it. Separate labels as in `"A" or "B"`, or `"A", "B", or "C"`.
 
 The interactions need no particular device:
 
@@ -207,7 +207,7 @@ The interactions need no particular device:
 | `is scrolled to the start` | Its first item is reached by scrolling. |
 | `comes into view` | Scrolling makes it visible. |
 
-`check` warns about buttons and links that no `when` line mentions and that do not submit a form of the document.
+`check` warns about each place of a button or link that no `when` line reaches and that does not submit a form of the document.
 
 `check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `disable`, `when … becomes`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
 
@@ -231,6 +231,27 @@ when isDriving becomes true
 Coming back from another screen opens it, and a system back action closes it. An `Overlay` on top, switching to another app, and the display turning off are neither.
 
 `becomes` follows a value of `state` or `shared`, or a `resource`, and takes `true`, `false`, `empty`, or `not empty`. The line runs once at the change while the screen is open, and not when the value is already so as the screen opens. In `show` and `disable`, `is` means for as long as the value is so.
+
+## Which one: `in`
+
+A text can stand in several places, such as "Cancel" in two dialogs. After the text of a `when` or `disable` line, `in` narrows the line to what is inside an `Overlay`, `Section`, `Tab`, `List`, or `Table`, named by its text.
+
+```vsp
+when "Cancel" in "Delete order" is pressed
+  close "Delete order"
+
+when "Cancel" in "Edit order" is pressed
+  close "Edit order"
+
+disable "Cancel" in "Edit order" when isSaving is true
+```
+
+- `in` comes once, after the last text, and covers every text of the line: `"Cancel" or "Close" in "Edit order"`.
+- Without `in`, a line applies to every place of its text.
+- Where several lines reach one place, the narrower one applies: a line with `in` over one without, and an inner area over an outer one. `when` lines compete only with lines of the same interaction.
+- A line without `in` is an error when, in one layout, its text stands in two or more `Overlay`s that are left to it. An `Overlay` is not left to it when another line names the same text in it with `in`: a `when` line with the same interaction for a `when` line, a `disable` line for a `disable` line. The screen and one `Overlay` are not an error.
+- The area, and the text inside it, must be in at least one layout.
+- `in` is for `when` and `disable`. In `show goal in "350"`, `in` says where a value is shown.
 
 ## Steps
 

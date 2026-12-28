@@ -13,6 +13,7 @@
 | Control | An element that holds a value the user enters, such as `Input` or `Switch` |
 | Keyword | The first word of a line in a spec document, such as `action` |
 | Label | The double-quoted text that connects a spec document to an element |
+| Area | An `Overlay`, `Section`, `Tab`, `List`, or `Table` that `in` names by its text |
 | Interaction | What the user does with an element, such as `is pressed` |
 | Step | One line that says what happens, such as `open "Menu"` |
 | Description | A step in free words, written after `do`, for the reader. Tools do not interpret it |
