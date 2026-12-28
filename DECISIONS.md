@@ -1068,7 +1068,7 @@ Status: Accepted
 
 ### Context
 
-A `.vsp` names an element by its visible text, and a line applies to every element with that text. A screen with two dialogs has two "Cancel" buttons that can do different things, and the language had no word for which one. An agent that builds from such files gives both the same behavior. None of the 100 examples has a text in two `Overlay`s that a `when` line names, so the case is rare, but wrong without a word for it.
+A `.vsp` names an element by its visible text, and a line applies to every element with that text. A screen with two dialogs has two "Cancel" buttons that can do different things, and the language had no word for which one. An agent that builds from such files gives both the same behavior. No example has a text in two `Overlay`s that a `when` line names, so the case is rare, but wrong without a word for it.
 
 ### Decision
 
@@ -1086,6 +1086,7 @@ A `.vsp` names an element by its visible text, and a line applies to every eleme
 ### Consequences
 
 - A document with a text in two `Overlay`s and a line without `in` was valid and now fails `check`.
+- A drafted `.vsp` writes `in` for a button text in two or more `Overlay`s, so that the draft passes `check`.
 - The unused button warning is about places, so a button can be reported although a line names its text.
 - Two areas with the same title cannot be told apart, and the screen outside every area has no name.
 - `show` cannot be narrowed, because `in` there already says where a value is shown.
