@@ -616,11 +616,12 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
       return "update requires the name of a value, and optionally a double-quoted note.";
     case "when": {
       const { element, labels, isList } = readWhen(node);
-      if (labels.length === 0) {
+      const isUnknown = element !== undefined && !interactiveElements.has(element.text);
+      if (labels.length === 0 || (isUnknown && node.tokens[1]?.quoted === undefined)) {
         const subjects = screenEvents.map(({ name }) => name).join(", ");
         return `when requires the double-quoted label of an element. Without a label, write ${subjects}, or a value followed by one of: ${valueChanges.join(", ")}.`;
       }
-      if (element !== undefined && !interactiveElements.has(element.text)) {
+      if (isUnknown) {
         return `when cannot name ${element.text}. Use one of: ${[...interactiveElements].join(", ")}.`;
       }
       return isList
@@ -648,7 +649,9 @@ function suggestArgument(
         return suggestSubject(range, node);
       }
       if (element !== undefined && !interactiveElements.has(element.text)) {
-        return suggest(element, element.text, interactiveElements);
+        return node.tokens[1]?.quoted === undefined
+          ? undefined
+          : suggest(element, element.text, interactiveElements);
       }
       return event === undefined || !isList
         ? undefined

@@ -318,6 +318,28 @@ describe("no fix is offered", () => {
     }
   });
 
+  it.each(['when done becomes "true"', 'when the screen opens "A"'])(
+    "for %s, whose message says how to write it",
+    (line) => {
+      const diagnostics = withoutUnused(
+        parseViewSpec(spec(`state\n  done: boolean\n\n${line}\n  run save`)),
+      );
+      expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+        ["vsp.when.syntax", undefined],
+      ]);
+      expect(diagnostics[0]?.message).not.toContain("cannot name");
+      expect(diagnostics[0]?.message).toContain("becomes");
+    },
+  );
+
+  it("for an element that when cannot name, and says so", () => {
+    const diagnostics = withoutUnused(parseViewSpec(spec('when Panel "A" is pressed\n  run save')));
+    expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+      ["vsp.when.syntax", undefined],
+    ]);
+    expect(diagnostics[0]?.message).toContain("cannot name Panel");
+  });
+
   it("with a name that is not valid itself", () => {
     const diagnostics = withoutUnused(
       parseViewSpec(
