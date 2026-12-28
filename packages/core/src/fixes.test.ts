@@ -167,6 +167,7 @@ describe("applying a fix resolves the problem", () => {
     ["vsp.disable.name", "when allAnswred is false", "when allAnswered is false"],
     ["vsp.disable.syntax", "when allAnswered is flase", "when allAnswered is false"],
     ["vsp.disable.syntax", "when allAnswered becomes false", "when allAnswered is false"],
+    ["vsp.disable.syntax", "when allAnswered is nonempty", "when allAnswered is not empty"],
   ])("reports %s for disable %s and writes %s", (code, condition, expected) => {
     const body = (when: string) => `state\n  allAnswered: boolean\n\ndisable "Save" ${when}`;
     const source = spec(body(condition));

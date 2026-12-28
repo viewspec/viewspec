@@ -725,8 +725,9 @@ function suggestCondition(node: SyntaxNode): Fix | undefined {
     written.replace(/^becomes /, "is "),
     conditions.map((condition) => `is ${condition}`),
   );
+  const dropsNegation = /\b(?:isn'?t|un|non)/.test(written) && !change?.includes("not");
   const range = { line: node.line, column: first.column, length: endOf(last) - first.column };
-  return change === undefined ? undefined : replaceWith(range, change);
+  return change === undefined || dropsNegation ? undefined : replaceWith(range, change);
 }
 
 /** Fixes a `when` line without a label, about the screen or a value. */
