@@ -145,7 +145,7 @@ action createProduct
 
 ## What is shown
 
-A `show` line connects a value to the paired `.vl` file, which contains only sample text.
+A `show` line connects a value to a paired `.vl` file, which contains only sample text.
 
 ```vsp
 show goal in "350"
@@ -287,7 +287,7 @@ Describes successful consequences.
 
 It contains the steps that `when` can contain, except `run`.
 
-`open`, `close`, and `toggle` name an `Overlay` or `Section` of the paired `.vl` file. `open` can also name a `Tab`; opening one hides the others, so a `Tab` is never closed by itself.
+`open`, `close`, and `toggle` name an `Overlay` or `Section` of a paired `.vl` file. `open` can also name a `Tab`; opening one hides the others, so a `Tab` is never closed by itself.
 
 ### Exception
 

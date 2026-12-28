@@ -1044,6 +1044,7 @@ A `.vsp` named its one layout with a line such as `uses "./login.vl"`. A screen 
 ### Decision
 
 - `orders.vsp` describes `orders.vl` and every `orders.<name>.vl` in the same folder. The screen's file name is everything before the first dot. `<name>` is free and means nothing to the language.
+- Pairing ignores the Unicode normalization form of a file name, because macOS can store a Korean name decomposed. It is case-sensitive on every disk, so that a pair on macOS is also a pair on Linux.
 - The same text in several layouts is the same thing. A text, a field, or an open target needs to be in at least one layout. Missing from the others is not reported.
 - `uses` is removed. Writing it is an error whose quick fix removes the line.
 - A `.vsp` with no layout, a layout with another `screen` name, and a `.vsp` with a second dot in its name are errors.
