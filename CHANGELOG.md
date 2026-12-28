@@ -2,6 +2,10 @@
 
 This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
 
+## Unreleased
+
+- Add `when the screen opens`, `when the screen closes`, and `when <value> becomes true`, `false`, `empty`, or `not empty` to ViewSpec, for what starts without the user.
+
 ## 0.1.0
 
 - Use SemVer instead of CalVer. This version does the same as `2026.12.2`, and it is newer although its number is lower. A project that depends on a `2026` version must ask for the new one once: `npm install @viewspec/cli@latest`.

@@ -99,11 +99,13 @@ action renewLoan
 | dialog, sheet, menu, tooltip, toast | `Overlay` under `View`, with `placement=center`, `bottom`, `anchor`, or `corner` |
 | drag to reorder, hold, right click | `is dragged`, `is long-pressed`, `is secondary-pressed or long-pressed` |
 | load more at the end | `is scrolled to the end` |
+| reload each time the screen is shown, stop on leaving | `when the screen opens`, `when the screen closes` |
+| as soon as something becomes so by itself | `when … becomes true` (or `false`, `empty`, `not empty`) |
 
 ### Choices that go wrong
 
 - **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
-- **`show` or `when`.** `show` says when a text is visible; `when` says what the user did. "When the list is empty" is a `show`.
+- **`show` or `when`.** `show` says while a text is visible; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
 - **`action` is for work that can fail, a form, or steps used twice.** Opening a menu is a step under `when`.
 - **`invalidate` only loads again.** Archiving, deleting, or sending something is an `action`; `invalidate` follows in its `success`.
 - **`@action` already submits the form.** The button of a form needs no `when`, unless something else happens on that press.
@@ -112,7 +114,7 @@ action renewLoan
 - **A failure is an `exception`, which holds only a `message`.** When more must happen, say it as a step after the `run`: `do load the books again if the book was reserved`.
 - **Every step in free words starts with `do`.** A line under `when` or `success` that starts with any other word than a step is an error. A text that a `do` line quotes must be on the screen, spelled as in the `.vl`; `check` reports a missing one as an error.
 - **A rule without a keyword is a `do` step.** "Only while sending" or "after five seconds" becomes `do` and one short sentence under the `when` or `success` it belongs to. Do not invent a keyword.
-- **Something that starts without the user, such as a timer, has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files.
+- **A timer has no word yet.** Do not write an `action` that nothing runs. Tell the user what is missing from the files. And `when the screen closes` may not run, so it is not for saving.
 - **Most fields have no `type`.** Write it only for `password`, `number`, `date`, `datetime`, or `file`, and only when the control is an `Input`.
 - **Labels connect the files.** A `field` label, a `when`, a `show`, and an `open` repeat the text of the `.vl` exactly.
 
