@@ -608,6 +608,12 @@ describe("completion in a spec", () => {
     expect((await client.labels("photos.vsp", `${text}Image |`)).toSorted()).toEqual(
       ['"Cover"', ...changes].toSorted(),
     );
+    expect((await client.labels("photos.vsp", `${text}Image becomes |`)).toSorted()).toEqual([
+      "empty",
+      "false",
+      "not empty",
+      "true",
+    ]);
     expect(await client.labels("photos.vsp", `${text}Link |`)).toEqual(['"More"']);
   });
 
