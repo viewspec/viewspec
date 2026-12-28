@@ -524,8 +524,12 @@ function suggestWhenSubject(
   before: string,
   texts: () => Suggestion[],
 ): Suggestion[] {
-  const written = before.trimStart().replace(/^when\s+/, "");
+  const written = before
+    .trimStart()
+    .replace(/^when\s+/, "")
+    .replaceAll(/\s+/g, " ");
   const [, first, rest = ""] = written.match(/^(\S+)\s+(.*)$/) ?? [];
+  const changes = valueChanges.map((name) => ({ name }));
   if (first === undefined) {
     return [
       ...texts(),
@@ -536,15 +540,13 @@ function suggestWhenSubject(
     ];
   }
   if (interactiveElements.has(first)) {
-    return texts();
+    const isValue = [...listValues(result), ...listDeclarations(result, "resource")].includes(
+      first,
+    );
+    return [...texts(), ...(isValue ? suggestRest(rest, changes) : [])];
   }
   const screen = suggestRest(written, screenEvents);
-  return screen.length > 0
-    ? screen
-    : suggestRest(
-        rest,
-        valueChanges.map((name) => ({ name })),
-      );
+  return screen.length > 0 ? screen : suggestRest(rest, changes);
 }
 
 /** Lists what is left of the phrases that start with the words before the cursor. */

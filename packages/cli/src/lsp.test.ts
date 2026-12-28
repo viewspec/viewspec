@@ -599,6 +599,29 @@ describe("completion in a spec", () => {
     );
   });
 
+  it("offers the changes of a value that is named like an element", async () => {
+    client.save("photos.vl", 'screen "Photos"\n\nView\n  Image "Cover"\n  Link "More"\n');
+    const text = 'screen "Photos"\n\nuses "./photos.vl"\n\nresource Image\n\nwhen ';
+    const changes = ["empty", "not empty", "true", "false"].map(
+      (condition) => `becomes ${condition}`,
+    );
+    expect((await client.labels("photos.vsp", `${text}Image |`)).toSorted()).toEqual(
+      ['"Cover"', ...changes].toSorted(),
+    );
+    expect(await client.labels("photos.vsp", `${text}Link |`)).toEqual(['"More"']);
+  });
+
+  it("completes a when line written with extra spaces", async () => {
+    const text = `${spec}\nstate\n  done: boolean\n\nwhen `;
+    expect((await complete(`${text}the  |`)).toSorted()).toEqual(["screen closes", "screen opens"]);
+    expect((await complete(`${text}done becomes  |`)).toSorted()).toEqual([
+      "empty",
+      "false",
+      "not empty",
+      "true",
+    ]);
+  });
+
   it("offers names that the document declares", async () => {
     expect(await complete(`${spec}\nform OtherForm @|`)).toEqual(["@login"]);
     expect(await complete(`${spec}    invalidate |`)).toEqual(["Sessions"]);
