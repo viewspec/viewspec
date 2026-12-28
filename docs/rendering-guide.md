@@ -22,7 +22,7 @@ Represent a screen as a neutral wireframe. `@viewspec/renderer-svg` draws it, an
 - With `reading=rtl`, rows and alignment are mirrored.
 - `height=full` does not change the drawing, because a wireframe is as tall as its content. A `Scroll` with another height cuts off what does not fit, and with `follow=end` it shows the end.
 - An element with a `pin` has a thick line on the sides it stays at. Inside a `Layer`, `Input`, `TextArea`, or `Scroll` with `peek` it is drawn at its place instead. When a `Scroll` is cut off, only the pins directly inside it are kept in view.
-- An `Overlay` with `width=anchor` is drawn as wide as a field, because the document does not say what opens it.
+- An `Overlay` with `width=anchor` is drawn as wide as the `Input`, `TextArea`, or `Select` when the document has only one of them and it is outside that `Overlay`. Otherwise it has a fixed width, because the document does not say what opens it.
 
 SVG rendering should avoid making product-specific aesthetic choices. It is a structural preview, not a polished UI mockup.
 
