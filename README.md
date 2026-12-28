@@ -113,7 +113,7 @@ View
 
 The thick lines mark what stays in place.
 
-More examples: [ten everyday patterns](examples/patterns/README.md), every [shadcn/ui component](examples/shadcn/README.md), and whole screens such as [login](examples/login) and a [product catalog](examples/ecommerce).
+More examples: [ten everyday patterns](examples/patterns/README.md), every [shadcn/ui component](examples/shadcn/README.md), and whole screens such as [login](examples/login) and a [product catalog](examples/ecommerce). [Orders](examples/orders) is one screen with a mobile layout, a desktop layout, and one `.vsp`.
 
 ## Quick start
 
@@ -125,7 +125,7 @@ viewspec init screens/login --template form
 viewspec preview screens/login.vl
 ```
 
-`init` writes `login.vl` from a template and a first `login.vsp` for it. `preview` prints a local address that shows the wireframe and updates every time you save.
+`init` writes `login.vl` from a template and a first `login.vsp` for it. `viewspec init screens/login.mobile` adds another layout of the same screen, `login.mobile.vl`. `preview` prints a local address that shows the wireframe and updates every time you save.
 
 Before you hand the files to someone, check them:
 
@@ -133,7 +133,7 @@ Before you hand the files to someone, check them:
 viewspec check "screens/**/*.{vl,vsp}"
 ```
 
-`check` points at each mistake, and at names in the `.vsp` that no layout of the screen has.
+`check` points at each mistake, and at names in the `.vsp` that no layout of the screen has. It also prints which layouts each `.vsp` was read with.
 
 ### Let an AI agent install it
 

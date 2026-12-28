@@ -113,7 +113,7 @@ View
 
 굵은 선은 제자리에 머무는 요소를 뜻합니다.
 
-더 많은 예시로 [일상적인 패턴 10개](../../examples/patterns/README.md), [shadcn/ui의 모든 컴포넌트](../../examples/shadcn/README.md), 그리고 [로그인](../../examples/login)과 [상품 목록](../../examples/ecommerce) 같은 전체 화면이 있습니다.
+더 많은 예시로 [일상적인 패턴 10개](../../examples/patterns/README.md), [shadcn/ui의 모든 컴포넌트](../../examples/shadcn/README.md), 그리고 [로그인](../../examples/login)과 [상품 목록](../../examples/ecommerce) 같은 전체 화면이 있습니다. [주문 목록](../../examples/orders)은 모바일 배치와 데스크톱 배치, 그리고 `.vsp` 하나로 된 화면입니다.
 
 ## 빠른 시작
 
@@ -125,7 +125,7 @@ viewspec init screens/login --template form
 viewspec preview screens/login.vl
 ```
 
-`init`은 템플릿으로 `login.vl`을 만들고, 그 화면에 맞는 `login.vsp` 초안도 만듭니다. `preview`는 와이어프레임을 보여 주는 로컬 주소를 출력하고, 저장할 때마다 화면을 갱신합니다.
+`init`은 템플릿으로 `login.vl`을 만들고, 그 화면에 맞는 `login.vsp` 초안도 만듭니다. `viewspec init screens/login.mobile`은 같은 화면의 다른 배치 `login.mobile.vl`을 더합니다. `preview`는 와이어프레임을 보여 주는 로컬 주소를 출력하고, 저장할 때마다 화면을 갱신합니다.
 
 다른 사람에게 넘기기 전에 파일을 검사합니다.
 
@@ -133,7 +133,7 @@ viewspec preview screens/login.vl
 viewspec check "screens/**/*.{vl,vsp}"
 ```
 
-`check`는 틀린 위치를 알려 주고, `.vsp`가 가리키는 이름이 그 화면의 어느 배치에도 없으면 그것도 알려 줍니다.
+`check`는 틀린 위치를 알려 주고, `.vsp`가 가리키는 이름이 그 화면의 어느 배치에도 없으면 그것도 알려 줍니다. `.vsp`마다 어떤 배치와 함께 읽었는지도 출력합니다.
 
 ### AI 에이전트에게 설치 맡기기
 

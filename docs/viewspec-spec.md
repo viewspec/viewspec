@@ -32,6 +32,8 @@ A `.vsp` describes the layouts that have its file name: `login.vsp` belongs to `
 - A line applies in every layout that has the text it names, so a button that only one layout has is not a mistake.
 - A `.vsp` with no layout, and a `.vsp` with a second dot in its name, are errors.
 
+`viewspec check` prints each pair, and each `.vl` that has no `.vsp`.
+
 ## Naming rules
 
 Use PascalCase for module/class/object-level concepts:
