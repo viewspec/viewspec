@@ -32,8 +32,12 @@ import { complete } from "./completion.js";
 import type { DocumentContext } from "./context.js";
 import { hover } from "./hover.js";
 
-/** Serves the Language Server Protocol on standard input and output. */
-export function startLanguageServer(): void {
+/**
+ * Serves the Language Server Protocol on standard input and output.
+ *
+ * @param version - Reported to the editor in `serverInfo`.
+ */
+export function startLanguageServer(version?: string): void {
   const connection = createConnection(ProposedFeatures.all, process.stdin, process.stdout);
   const documents = new TextDocuments(TextDocument);
   let capabilities: ClientCapabilities = {};
@@ -41,7 +45,7 @@ export function startLanguageServer(): void {
   connection.onInitialize((params) => {
     ({ capabilities } = params);
     return {
-      serverInfo: { name: "viewspec" },
+      serverInfo: { name: "viewspec", ...(version === undefined ? {} : { version }) },
       capabilities: {
         textDocumentSync: TextDocumentSyncKind.Incremental,
         completionProvider: { triggerCharacters: [" ", '"', "@", "="] },

@@ -37,10 +37,19 @@ if (command === "check") {
 } else if (command === "init") {
   process.exitCode = runInit(args.slice(1));
 } else if (command === "lsp") {
-  startLanguageServer();
+  startLanguageServer(readVersion());
+} else if (command === "--version" && args.length === 1) {
+  console.log(readVersion());
 } else {
   printUsage();
   process.exitCode = 1;
+}
+
+function readVersion(): string {
+  const { version } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version: string };
+  return version;
 }
 
 function runCheck(patterns: string[]): number {
@@ -234,6 +243,7 @@ function printUsage(): void {
   preview <file.vl> [--port <number>]    Show the wireframe in a browser, updated on save
   init <name> [--template <template>]    Create <name>.vl and a first <name>.vsp for it
   lsp                                    Start the language server for an editor
+  --version                              Print the version
 
 Templates: ${layoutTemplates.map(({ name }) => name).join(", ")}`);
 }

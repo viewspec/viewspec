@@ -254,8 +254,7 @@ afterAll(async () => {
 describe("viewspec lsp", () => {
   it("ends with its editor and accepts the --stdio option editors add", async () => {
     const other = new Editor(["--stdio"]);
-    const { capabilities, serverInfo } = await other.start({});
-    expect(serverInfo?.name).toBe("viewspec");
+    const { capabilities } = await other.start({});
     expect(capabilities).toMatchObject({
       completionProvider: { triggerCharacters: [" ", '"', "@", "="] },
       codeActionProvider: { codeActionKinds: ["quickfix", "refactor"] },
@@ -263,6 +262,16 @@ describe("viewspec lsp", () => {
       documentFormattingProvider: true,
     });
     expect(await other.stop()).toBe(0);
+  });
+
+  it("reports its name and the version of the CLI package to the editor", async () => {
+    const other = new Editor();
+    const { serverInfo } = await other.start({});
+    const { version } = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    expect(serverInfo).toEqual({ name: "viewspec", version });
+    await other.stop();
   });
 
   it("asks the editor to report changed layout files", async () => {

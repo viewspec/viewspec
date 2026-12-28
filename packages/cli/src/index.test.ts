@@ -1,7 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -28,6 +36,29 @@ function runCli(...args: string[]): { status: number | null; stderr: string } {
   });
   return { status, stderr };
 }
+
+it("prints the version of the CLI package", () => {
+  const copy = join(directory, "cli");
+  cpSync(dirname(cliPath), join(copy, "dist"), { recursive: true });
+  symlinkSync(
+    fileURLToPath(new URL("../node_modules", import.meta.url)),
+    join(copy, "node_modules"),
+  );
+  writeFileSync(join(copy, "package.json"), '{ "type": "module", "version": "9.8.7" }');
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    [join(copy, "dist/index.js"), "--version"],
+    { cwd: directory, encoding: "utf8" },
+  );
+  expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: "9.8.7\n", stderr: "" });
+});
+
+it("mentions --version in the usage and rejects arguments after it", () => {
+  const { status, stderr } = runCli("--version", "extra");
+  expect(status).toBe(1);
+  expect(stderr).toContain("Usage: viewspec");
+  expect(stderr).toContain("--version");
+});
 
 describe.each([["check"], ["format", "--check"]])("viewspec %s %s", (...command) => {
   it.each(["login.vl", "./**/*.vl", "*.vl", "**/*.vl", "*.{vl,vsp}"])(

@@ -29,6 +29,8 @@ npm install --global @viewspec/cli
 
 clone한 저장소의 버전을 쓰려면 `pnpm install`과 `pnpm build`를 실행한 뒤 `packages/cli`에서 `npm link`를 실행합니다.
 
+에디터가 새 문법을 오류로 표시하면 명령이 오래된 것일 수 있습니다. `viewspec --version`을 [최신 릴리스](https://github.com/viewspec/viewspec/releases/latest)와 비교하고, `npm install --global @viewspec/cli@latest`로 업데이트합니다. 버전 대신 사용법을 출력하는 명령도 오래된 것입니다.
+
 ## 다른 에디터
 
 [`viewspec` 명령](#viewspec-명령)을 설치하고 다음 값으로 서버를 등록합니다.

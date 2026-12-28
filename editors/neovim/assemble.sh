@@ -9,10 +9,10 @@ case "$target/" in
     exit 1
     ;;
 esac
-for part in ftplugin lsp plugin queries grammars; do
+for part in ftplugin lsp lua plugin queries grammars; do
   rm -rf "${target:?}/$part"
 done
-cp -R "$source/ftplugin" "$source/lsp" "$source/plugin" "$source/queries" \
+cp -R "$source/ftplugin" "$source/lsp" "$source/lua" "$source/plugin" "$source/queries" \
   "$source/README.md" "$source/build.lua" "$source/../../LICENSE" "$target"
 mkdir -p "$target/grammars/tree-sitter-common"
 cp "$source/../../grammars/tree-sitter-common/indentation.h" "$target/grammars/tree-sitter-common"
