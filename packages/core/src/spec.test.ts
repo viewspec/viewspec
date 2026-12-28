@@ -51,6 +51,12 @@ describe("ViewSpec vocabulary", () => {
     ["when with an unknown element", 'when Panel "A" is pressed\n  open "A"', "vsp.when.syntax"],
     ["labels without or", 'when "A" "B" is pressed\n  open "A"', "vsp.when.syntax"],
     ["an interaction that needs a pointer", 'when "A" is hovered\n  open "A"', "vsp.when.syntax"],
+    ["words after a screen line", 'when the screen opens now\n  open "A"', "vsp.when.syntax"],
+    [
+      "words after a condition",
+      'resource Items\n\nwhen Items becomes empty now\n  open "A"',
+      "vsp.when.syntax",
+    ],
     ["an undeclared value", 'when "A" is pressed\n  update goal', "vsp.update.name"],
     ["a missing action", 'when "A" is pressed\n  run save', "vsp.run.action"],
     ["an unquoted target", 'when "A" is pressed\n  open Menu', "vsp.argument.value"],

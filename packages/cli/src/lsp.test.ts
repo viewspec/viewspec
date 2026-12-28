@@ -565,6 +565,12 @@ describe("completion in a spec", () => {
     expect(await complete(`${text}|`)).toEqual(
       expect.arrayContaining([...screens, ...names, '"Sign in"', "Section"]),
     );
+    expect(await client.complete("login.vsp", `${text}|`)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: "goal", detail: "State" }),
+        expect.objectContaining({ label: "Sessions", detail: "Resource" }),
+      ]),
+    );
     expect(await client.accept("login.vsp", `${text}|`, "the screen opens")).toBe(
       `${text}the screen opens`,
     );
@@ -578,6 +584,7 @@ describe("completion in a spec", () => {
     }
     expect((await complete(`${text}goal becomes |`)).toSorted()).toEqual(conditions.toSorted());
     expect(await complete(`${text}goal becomes not |`)).toEqual(["empty"]);
+    expect(await complete(`${text}goal  |`)).toHaveLength(conditions.length);
     for (const element of [`${text}Link |`, `${text}"Help" |`]) {
       const labels = await complete(element);
       for (const subject of [...screens, ...names]) {
