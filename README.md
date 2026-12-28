@@ -8,7 +8,7 @@
     <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=111111" alt="Supported Node.js versions"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
   </p>
-  <p><a href="docs/ko/README.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#editors">Editors</a> · <a href="#documentation">Documentation</a></p>
+  <p><a href="docs/ko/README.md">한국어</a> · <a href="https://viewspec.github.io">Website</a> · <a href="#quick-start">Quick start</a> · <a href="#editors">Editors</a> · <a href="#documentation">Documentation</a></p>
 </div>
 
 Some everyday things take a paragraph to explain to an AI: *"Keep the send button at the bottom right inside the field. The field grows with the text, but only up to six lines, and then it scrolls…"* In ViewSpec it is `pin=bottom-right` and `lines=1-6`.
