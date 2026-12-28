@@ -197,6 +197,10 @@ describe("ViewSpec vocabulary", () => {
     'disable "A" when done isnt true',
     'disable "A" when done is untrue',
     'disable "A" when done is unempty',
+    'disable "A" when done != true',
+    'disable "A" when done no empty',
+    'disable "A" when done is !true',
+    'disable "A" when done is Untrue',
   ])("offers no fix that would leave %s wrong", (line) => {
     const diagnostics = diagnose(`state\n  done: boolean\n\n${line}`);
     expect(diagnostics).toMatchObject([{ code: "vsp.disable.syntax" }]);

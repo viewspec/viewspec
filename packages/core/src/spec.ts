@@ -725,7 +725,7 @@ function suggestCondition(node: SyntaxNode): Fix | undefined {
     written.replace(/^becomes /, "is "),
     conditions.map((condition) => `is ${condition}`),
   );
-  const dropsNegation = /\b(?:isn'?t|un|non)/.test(written) && !change?.includes("not");
+  const dropsNegation = /!|\b(?:isn'?t|no|un)/i.test(written) && !change?.includes("not");
   const range = { line: node.line, column: first.column, length: endOf(last) - first.column };
   return change === undefined || dropsNegation ? undefined : replaceWith(range, change);
 }
