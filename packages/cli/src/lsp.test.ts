@@ -255,7 +255,10 @@ describe("viewspec lsp", () => {
   it("ends with its editor and accepts the --stdio option editors add", async () => {
     const other = new Editor(["--stdio"]);
     const { capabilities, serverInfo } = await other.start({});
-    expect(serverInfo?.name).toBe("viewspec");
+    const { version } = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    expect(serverInfo).toEqual({ name: "viewspec", version });
     expect(capabilities).toMatchObject({
       completionProvider: { triggerCharacters: [" ", '"', "@", "="] },
       codeActionProvider: { codeActionKinds: ["quickfix", "refactor"] },

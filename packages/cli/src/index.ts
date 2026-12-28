@@ -37,15 +37,19 @@ if (command === "check") {
 } else if (command === "init") {
   process.exitCode = runInit(args.slice(1));
 } else if (command === "lsp") {
-  startLanguageServer();
+  startLanguageServer(readVersion());
 } else if (command === "--version" && args.length === 1) {
-  const { version } = JSON.parse(
-    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-  ) as { version: string };
-  console.log(version);
+  console.log(readVersion());
 } else {
   printUsage();
   process.exitCode = 1;
+}
+
+function readVersion(): string {
+  const { version } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version: string };
+  return version;
 }
 
 function runCheck(patterns: string[]): number {

@@ -5,6 +5,7 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 ## Unreleased
 
 - Add `viewspec --version`, which prints the version of the command.
+- Make `viewspec lsp` report its version to the editor, so that the editor can show it; in Neovim, run `:checkhealth vim.lsp`.
 
 ## 0.1.1
 
