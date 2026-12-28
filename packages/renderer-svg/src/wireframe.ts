@@ -1182,25 +1182,13 @@ function buildInput(node: SyntaxNode, width: number, context: Context): Box {
   if (slots === undefined) {
     return field(node, width, controlHeight, context);
   }
-  let room = width;
-  const box = buildPinned(node, width, context, (inner) => {
-    room = inner;
-    return buildSlots(node, slots, inner, context);
-  });
-  const start = context.isRtl ? "right" : "left";
-  const endsAtSlots = node.children.every((child) => sidesOf(child).includes(start));
-  const slotsWidth = slots * slotSize(slots, room) + (slots - 1) * 8;
-  const drawn = Math.max(box.width - room + slotsWidth, pinnedWidth(node, context));
-  context.fields.push(endsAtSlots ? Math.min(box.width, drawn) : box.width);
+  const box = buildPinned(node, width, context, (inner) => buildSlots(node, slots, inner, context));
+  context.fields.push(box.width);
   return box;
 }
 
-function slotSize(slots: number, width: number): number {
-  return clamp((width - (slots - 1) * 8) / slots, 12, 36);
-}
-
 function buildSlots(node: SyntaxNode, slots: number, width: number, context: Context): Box {
-  const size = slotSize(slots, width);
+  const size = clamp((width - (slots - 1) * 8) / slots, 12, 36);
   const placeholder = attribute(node, "placeholder") ?? "";
   const characters = [...placeholder];
   const fits = characters.length <= slots;
