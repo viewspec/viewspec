@@ -10,6 +10,7 @@
   "shared"
   "resource"
   "show"
+  "disable"
   "when"
   "action"
   "input"
@@ -56,6 +57,7 @@
 (rule argument: (identifier) @property)
 (step argument: (identifier) @property)
 (show value: (identifier) @property)
+(disable value: (identifier) @property)
 (when value: (identifier) @property)
 (case name: (identifier) @constant)
 

@@ -33,7 +33,7 @@
       }
     },
     {
-      "begin": "^(show|when)(?=\\s|$)",
+      "begin": "^(show|disable|when)(?=\\s|$)",
       "end": "$",
       "beginCaptures": {
         "1": {

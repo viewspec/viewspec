@@ -213,6 +213,38 @@ describe.each([
       Object.fromEntries(Object.keys(expected).map((word) => [word, captures.get(word)])),
     ).toEqual(expected);
   });
+
+  it.runIf(extension === "vsp")(
+    "highlights the lines that say when something cannot be used",
+    () => {
+      const text = [
+        'disable "Search" when isDriving is true',
+        'disable "Save" when canSave is false',
+        'disable "Send" when query is empty',
+        'disable "Clear" when Trips is not empty',
+        "",
+      ].join("\n");
+      const tree = run("parse", writeTemporary(`disable.${extension}`, text)).output;
+      expect(tree).not.toMatch(/ERROR|MISSING/);
+
+      const captures = capture(text);
+      const expected = {
+        disable: "keyword",
+        when: "keyword",
+        is: "keyword",
+        not: "keyword",
+        '"Search"': "string",
+        isDriving: "property",
+        Trips: "type",
+        true: "constant.builtin",
+        false: "constant.builtin",
+        empty: "constant.builtin",
+      };
+      expect(
+        Object.fromEntries(Object.keys(expected).map((word) => [word, captures.get(word)])),
+      ).toEqual(expected);
+    },
+  );
 });
 
 /** Writes a line that uses a keyword, taken from its example. */
