@@ -373,6 +373,13 @@ describe("a uses line", () => {
     expect(result).not.toHaveProperty("uses");
   });
 
+  it("reports a line indented under it as well", () => {
+    expect(parseViewSpec('screen "S"\n\nuses "./a.vl"\n  "./b.vl"\n').diagnostics).toMatchObject([
+      { code: "vsp.uses.removed", line: 3 },
+      { code: "vsp.child.unexpected", line: 4 },
+    ]);
+  });
+
   it("is not needed by a document", () => {
     expect(parseViewSpec('screen "S"\n').diagnostics).toEqual([]);
   });

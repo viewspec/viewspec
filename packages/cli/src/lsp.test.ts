@@ -404,6 +404,13 @@ describe("completion in a spec", () => {
     expect(await client.labels("nothing.vsp", "|")).not.toContain("screen: draft from nothing.vl");
   });
 
+  it("offers a draft for the only layout, which has a second name", async () => {
+    client.save("draft-only/keys.mobile.vl", layout);
+    expect((await client.labels("draft-only/keys.vsp", "|"))[0]).toBe(
+      "screen: draft from keys.mobile.vl",
+    );
+  });
+
   it.each([
     [
       "the layout with the same name",
@@ -867,6 +874,26 @@ describe("a spec with several layouts", () => {
     expect(await client.diagnose("fresh/orders.vsp")).toEqual([]);
     await client.close("fresh/orders.mobile.vl");
     await client.close("elsewhere/orders.vl");
+  });
+
+  it("reads a never-saved layout of a linked folder", async () => {
+    client.save("target/orders.vl", view("Sort"));
+    symlinkSync(join(client.directory, "target"), join(client.directory, "shortcut"));
+    await client.open("shortcut/orders.vsp", spec("Sort", "Filter"));
+    await client.open("target/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("shortcut/orders.vsp")).toEqual([]);
+    await client.close("target/orders.mobile.vl");
+  });
+
+  it("completes the texts of every layout once", async () => {
+    const two = (second: string) => `${view("All")}  Button "${second}"\n`;
+    client.save("both/orders.vl", two("Sort"));
+    client.save("both/orders.mobile.vl", two("Filter"));
+    expect(await client.labels("both/orders.vsp", 'screen "Orders"\n\nwhen "|"')).toEqual([
+      "All",
+      "Sort",
+      "Filter",
+    ]);
   });
 
   it("checks an open spec again when a layout file is created or deleted", async () => {

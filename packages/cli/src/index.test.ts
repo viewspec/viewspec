@@ -37,6 +37,19 @@ function runCli(...args: string[]): { status: number | null; stderr: string } {
   return { status, stderr };
 }
 
+function save(path: string, text: string): void {
+  mkdirSync(dirname(join(directory, path)), { recursive: true });
+  writeFileSync(join(directory, path), text);
+}
+
+function check(...args: string[]): { status: number | null; stdout: string; stderr: string } {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [cliPath, "check", ...args], {
+    cwd: directory,
+    encoding: "utf8",
+  });
+  return { status, stdout, stderr };
+}
+
 it("prints the version of the CLI package", () => {
   const copy = join(directory, "cli");
   cpSync(dirname(cliPath), join(copy, "dist"), { recursive: true });
@@ -143,7 +156,11 @@ it("reads a linked folder as the folder it points to", () => {
   writeFileSync(join(directory, "shared", "specs", "a.vl"), 'screen "A"\n\nView\n');
   symlinkSync(join(directory, "shared", "specs"), join(directory, "linked"));
   symlinkSync(join(directory, "shared"), join(directory, "other"));
-  expect(runCli("check", "linked/**/*.vsp")).toEqual({ status: 0, stderr: "" });
+  expect(check("linked/**/*.vsp")).toEqual({
+    status: 0,
+    stdout: "shared/specs/a.vsp: a.vl\n",
+    stderr: "",
+  });
   expect(runCli("check", "**/*.vl").stderr.match(/vl\.keyword\.unknown/g)).toHaveLength(1);
 });
 
@@ -241,11 +258,6 @@ describe("viewspec check pairs a spec by its file name", () => {
       .map((button) => `\nwhen "${button}" is pressed\n  do open it\n`)
       .join("")}`;
 
-  function save(path: string, text: string): void {
-    mkdirSync(dirname(join(directory, path)), { recursive: true });
-    writeFileSync(join(directory, path), text);
-  }
-
   it("reads every layout of the spec from disk when only the spec is given", () => {
     save("orders.vl", view("Sort"));
     save("orders.mobile.vl", view("Filter"));
@@ -310,19 +322,6 @@ describe("viewspec check pairs a spec by its file name", () => {
 describe("viewspec check lists the pairs on stdout", () => {
   const view = 'screen "Orders"\n\nView\n  Text "All"\n';
   const spec = 'screen "Orders"\n';
-
-  function save(path: string, text: string): void {
-    mkdirSync(dirname(join(directory, path)), { recursive: true });
-    writeFileSync(join(directory, path), text);
-  }
-
-  function check(...args: string[]): { status: number | null; stdout: string; stderr: string } {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [cliPath, "check", ...args], {
-      cwd: directory,
-      encoding: "utf8",
-    });
-    return { status, stdout, stderr };
-  }
 
   beforeEach(() => {
     rmSync(join(directory, "login.vl"));

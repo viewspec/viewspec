@@ -177,8 +177,8 @@ describe.each([
     expect(misspelled.get('opne "B"')).toBe("comment");
   });
 
-  it.runIf(extension === "vsp")("does not highlight uses as a keyword", () => {
-    expect(capture('uses "./login.vl"\n').get("uses")).not.toBe("keyword");
+  it.runIf(extension === "vsp")("highlights only the string of a uses line", () => {
+    expect([...capture('uses "./login.vl"\n')]).toEqual([['"./login.vl"', "string"]]);
   });
 
   it.runIf(extension === "vsp")("highlights the lines that start without the user", () => {

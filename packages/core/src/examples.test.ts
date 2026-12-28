@@ -3,16 +3,12 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  elements,
   findLayouts,
   formatViewLayout,
   formatViewSpec,
-  listTexts,
   parseViewLayout,
   parseViewSpec,
-  readWhen,
   validatePair,
-  walkNodes,
 } from "./index.js";
 
 const root = fileURLToPath(new URL("../../../examples/shadcn/", import.meta.url));
@@ -122,18 +118,11 @@ describe("the example with two layouts", () => {
 
   it("names something that only one of the layouts has", () => {
     const { spec, layouts } = pair();
-    const named: string[] = [];
-    walkNodes(spec.nodes, (node) => {
-      const tokens =
-        node.keyword === "when"
-          ? readWhen(node).labels
-          : ["open", "disable"].includes(node.keyword)
-            ? node.tokens.slice(0, 1)
-            : [];
-      named.push(...tokens.flatMap(({ quoted }) => quoted ?? []));
-    });
-    const names = elements.map(({ name }) => name);
-    const [first = [], second = []] = layouts.map(({ result }) => listTexts(result, names));
-    expect(named.filter((text) => first.includes(text) !== second.includes(text))).not.toEqual([]);
+    for (const layout of layouts) {
+      const errors = validatePair(spec, "orders.vsp", [layout]).filter(
+        ({ severity }) => severity !== "warning",
+      );
+      expect(errors, layout.fileName).not.toEqual([]);
+    }
   });
 });

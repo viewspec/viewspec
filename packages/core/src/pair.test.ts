@@ -484,6 +484,17 @@ action save
     expect(diagnostic?.message).toContain("orders.mobile.vl");
   });
 
+  it("names only the layouts that have the control whose field cannot take a type", () => {
+    const [diagnostic] = diagnose(
+      'form F @save\n  field a\n    label "Agree"\n    type password\n\naction save\n',
+      '  Checkbox "Agree"',
+      '  Text "All"',
+    );
+    expect(diagnostic?.code).toBe("vsp.field.typeElement");
+    expect(diagnostic?.message).toContain("orders.vl");
+    expect(diagnostic?.message).not.toContain("orders.mobile.vl");
+  });
+
   it("warns once, on the screen line, about a button of two layouts that no line mentions", () => {
     expect(diagnose("", '  Button "Filter"', '  Button "Filter"')).toMatchObject([
       {
@@ -523,7 +534,7 @@ action save
     );
   }
 
-  it("names the one layout whose screen differs, without a fix when another one agrees", () => {
+  it("names the one layout whose screen differs and says how to fix it", () => {
     const diagnostics = diagnoseNames('screen "Orders"', 'screen "Order list"');
     expect(diagnostics).toMatchObject([
       {
@@ -533,28 +544,23 @@ action save
       },
     ]);
     expect(diagnostics[0]?.message).not.toContain("orders.vl");
+    expect(diagnostics[0]?.message).toMatch(/same (`screen`|screen) name/i);
     expect(diagnostics[0]?.fix).toBeUndefined();
   });
 
-  it("says to use the same screen name in the spec and every layout", () => {
-    const [diagnostic] = diagnoseNames('screen "Orders"', 'screen "Order list"');
-    expect(diagnostic?.message).toMatch(/same (`screen`|screen) name/i);
-  });
-
-  it.each([
-    ["every layout has that name", ['screen "Order list"', 'screen "Order list"']],
-    ["the only other layout has no screen name", ['screen "Order list"', ""]],
-  ])("reports one differing screen name once and offers it when %s", (_, screens) => {
-    expect(diagnoseNames(...screens)).toMatchObject([
+  it("reports a screen name that every layout has once, naming them all, and offers it", () => {
+    const diagnostics = diagnoseNames('screen "Order list"', 'screen "Order list"');
+    expect(diagnostics).toMatchObject([
       { code: "vsp.screen.mismatch", fix: { text: '"Order list"' } },
     ]);
-  });
-
-  it("names every layout that has the same differing screen name", () => {
-    const diagnostics = diagnoseNames('screen "Order list"', 'screen "Order list"');
-    expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.message).toContain("orders.vl");
     expect(diagnostics[0]?.message).toContain("orders.mobile.vl");
+  });
+
+  it("offers the differing screen name when the other layout has none", () => {
+    expect(diagnoseNames('screen "Order list"', "")).toMatchObject([
+      { code: "vsp.screen.mismatch", fix: { text: '"Order list"' } },
+    ]);
   });
 
   it("reports each differing screen name without a fix", () => {
@@ -572,7 +578,6 @@ action save
       expect(validatePair(spec, "orders.mobile.vsp", paired)).toMatchObject([
         { code: "vsp.name.dot", message: expect.stringContaining("orders.vsp") },
       ]);
-      expect(validatePair(spec, "orders.mobile.vsp", paired)).toHaveLength(1);
     }
   });
 });

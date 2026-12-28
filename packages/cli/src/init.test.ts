@@ -136,7 +136,7 @@ describe("viewspec init of a layout with a second name", () => {
 
   const checkStatus = () => runCli("check", "**/*.{vl,vsp}").status;
 
-  it.each(["screens/orders.mobile", "screens/orders.mobile.vl"])(
+  it.each(["screens/orders.mobile", "screens/orders.mobile.vl", "screens/orders.mobile.vsp"])(
     "creates the layout and the spec of the screen for %s",
     (name) => {
       expect(runCli("init", name)).toEqual({
@@ -164,6 +164,9 @@ describe("viewspec init of a layout with a second name", () => {
       expect(files()).toEqual(["orders.mobile.vl", "orders.vsp"]);
       expect(read("screens/orders.vsp")).toBe(spec);
       expect(read("screens/orders.mobile.vl")).toContain('screen "Order list"');
+      expect(read("screens/orders.mobile.vl").includes('Link "Need help?"')).toBe(
+        options.includes("form"),
+      );
       expect(checkStatus()).toBe(0);
     },
   );
