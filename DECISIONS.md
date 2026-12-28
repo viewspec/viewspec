@@ -1002,3 +1002,33 @@ The words have to fit a web page, a phone, a desktop window, a watch, and a car.
 
 - A timer, moving the focus, and "only the first time" still have no word.
 - Two lines that change each other's value are not checked for a loop.
+
+## ADR-041: Say when something cannot be used with `disable`
+
+Status: Accepted
+
+### Context
+
+A submit button that cannot be pressed until every question is answered had no place in either file. It ended up in a `do` step under an unrelated line, or outside the documents.
+
+The words have to fit a web page, a phone, a desktop window, a watch, and a car.
+
+### Decision
+
+`.vsp` takes a new top-level line, `disable "Label" when <value> is true`, `false`, `empty`, or `not empty`, with a value of `state` or `shared`, or a `resource`. It names a `Button`, a `Link`, an input control, an `Option`, or a `Tab`.
+
+While the value is so, the element stays visible and looks unusable, pressing it does nothing, and its `when` does not run. With several lines for a label, any one of them is enough. A disabled submit button also means that the form is not submitted another way, such as with Enter. Typed text stays visible, and the implementation decides about focus. The `.vl` language does not change.
+
+### Alternatives
+
+- An attribute such as `disabled` in `.vl`: rejected because the state comes from a value, and ADR-026 and ADR-027 keep states and behavior out of the layout.
+- A `do` step: rejected because it does not say whether the element looks unusable, and `check` cannot read it.
+- A default such as "disabled while the action runs": rejected because nothing in the files would say it.
+
+Three AI models read the line five times each. In 14 or 15 of the 15 readings it meant visible but unusable, any line is enough, pressing does nothing, and usable again afterwards. All 15 said that it does not tell what Enter does, so the specification says it.
+
+### Consequences
+
+- Read-only and two conditions joined by "and" still have no word. For the latter, declare one value for both.
+- `check` does not require the screen to show why something is disabled. The specification advises it.
+- `disable` does not say what a button does, so the warning about a button that nothing mentions stays.
