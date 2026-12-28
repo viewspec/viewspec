@@ -72,7 +72,7 @@ When both files exist:
 3. Read the `.vsp` file referenced by or paired with the same screen.
 4. Connect `.vsp` fields to `.vl` elements through visible labels.
 5. Connect a form annotation such as `@login` to the action named `login`, and a `when` line to the elements with its labels.
-6. Apply state, `show` lines, and action behavior without altering the layout unless necessary.
+6. Apply state, `show` and `disable` lines, and action behavior without altering the layout unless necessary.
 7. Use the target platform, framework, and UI library specified by the human.
 8. Record any unavoidable assumptions.
 
@@ -133,6 +133,7 @@ Examples:
 - Use `match`, not `sameAs`.
 - `state` lists the values of the screen; `shared` names values used by several screens. Types are words: `text`, `list of text`, `optional number`.
 - `show` connects a value to a sample text, says when a text is visible, or repeats the samples of a `Table` or `List`.
+- `disable "Label" when <value> is true|false|empty|not empty` says when an element is visible but cannot be used: a `Button`, `Link`, input control, `Option`, or `Tab`. A disabled submit button also blocks submitting with Enter.
 - `resource ResourceName` represents external/read-oriented data and remains intentionally minimal.
 - Resource invalidation belongs in an action's outcome, not inside the resource declaration.
 - `transition` is preferred over platform-specific navigation terminology.

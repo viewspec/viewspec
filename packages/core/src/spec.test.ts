@@ -40,6 +40,7 @@ describe("ViewSpec vocabulary", () => {
     'when "A" is pressed\n  do copy the code\n  do mark the row in "Rows"',
     'when "Save" is pressed\n  run save\n\naction save\n  success\n    do copy the code\n    do say "Done"',
     'form F @a\n  field b\n    label "B"\n\naction a',
+    'resource Items\n\nstate\n  done: boolean\n\nshared Cart\n  paid: boolean\n\ndisable "A" when done is true\ndisable "B" when paid is false\ndisable "C" when Items is empty\ndisable "C" when Items is not empty',
     'form F @a\n  field b\n    label "B"\n    type password\n  field c\n    label "C"\n    type number\n  field d\n    label "D"\n    type date\n  field e\n    label "E"\n    type datetime\n  field f\n    label "F"\n    type file\n\naction a',
   ])("accepts %s", (body) => {
     expect(diagnose(body)).toEqual([]);
@@ -80,6 +81,46 @@ describe("ViewSpec vocabulary", () => {
     ["a position without at the", 'show "Newest" when "Messages" is end', "vsp.show.syntax"],
     ["a region of an unknown form", 'show Newest when "A" "B" is at the end', "vsp.show.syntax"],
     ["show in another form", 'show "None" if Items is empty', "vsp.show.syntax"],
+    [
+      "an unknown condition of disable",
+      'state\n  done: boolean\n\ndisable "A" when done is ready',
+      "vsp.disable.syntax",
+    ],
+    [
+      "an element name in disable",
+      'state\n  done: boolean\n\ndisable Button "A" when done is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "a list of labels in disable",
+      'state\n  done: boolean\n\ndisable "A" or "B" when done is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "a line below disable",
+      'state\n  done: boolean\n\ndisable "A" when done is true\n  do stop',
+      "vsp.child.unexpected",
+    ],
+    [
+      "a repeated disable",
+      'state\n  done: boolean\n\ndisable disable "A" when done is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "words after the condition of disable",
+      'state\n  done: boolean\n\ndisable "A" when done is true now',
+      "vsp.disable.syntax",
+    ],
+    [
+      "a text as the value of disable",
+      'state\n  done: boolean\n\ndisable "A" when "B" is true',
+      "vsp.disable.syntax",
+    ],
+    [
+      "disable below a when line, without a second error for its value",
+      'when "A" is pressed\n  disable "B" when nope is true',
+      "vsp.step.unknown",
+    ],
     ["an unknown type", "state\n  a: money", "vsp.state.type"],
     ["run under success", "action a\n  success\n    run b\n\naction b", "vsp.child.unexpected"],
     ["a missing resource", 'when "A" is pressed\n  invalidate Items', "vsp.invalidate.resource"],
@@ -143,6 +184,35 @@ describe("ViewSpec vocabulary", () => {
       expect(first?.fix).toBeUndefined();
     },
   );
+
+  it.each([
+    "disable A when done is flase",
+    "disable Button when done is flase",
+    'disable "A" when "B" is true',
+    'disable "A" when is_done is flase',
+    'disable "A" when done is ready',
+    'disable "A" if done is flase',
+    'disable "A" when "B" is flase',
+    'disable "A"  when done is flase',
+    'disable "A" when done isnt true',
+    'disable "A" when done is untrue',
+    'disable "A" when done is unempty',
+    'disable "A" when done != true',
+    'disable "A" when done no empty',
+    'disable "A" when done is !true',
+    'disable "A" when done is Untrue',
+  ])("offers no fix that would leave %s wrong", (line) => {
+    const diagnostics = diagnose(`state\n  done: boolean\n\n${line}`);
+    expect(diagnostics).toMatchObject([{ code: "vsp.disable.syntax" }]);
+    expect(diagnostics[0]?.fix).toBeUndefined();
+  });
+
+  it("names the four conditions for an unknown condition of disable", () => {
+    const [first] = diagnose('state\n  done: boolean\n\ndisable "A" when done is ready');
+    for (const condition of ["is true", "is false", "is empty", "is not empty"]) {
+      expect(first?.message).toContain(condition);
+    }
+  });
 
   it.each([
     ["quotes", `when "${'\\"'.repeat(50_000)}`],

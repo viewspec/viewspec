@@ -16,7 +16,9 @@ export default grammar({
 
   rules: {
     document: ($) =>
-      repeat(choice($.screen, $.uses, $.form, $.state, $.resource, $.show, $.when, $.action)),
+      repeat(
+        choice($.screen, $.uses, $.form, $.state, $.resource, $.show, $.disable, $.when, $.action),
+      ),
 
     screen: ($) => seq("screen", field("name", $.string), $._newline),
     uses: ($) => seq("uses", field("path", $.string), $._newline),
@@ -49,14 +51,7 @@ export default grammar({
         "show",
         choice(
           seq(field("value", $._name), "in", field("text", $.string)),
-          seq(
-            field("text", $.string),
-            "when",
-            field("value", $._name),
-            "is",
-            optional("not"),
-            field("condition", alias($.identifier, $.condition)),
-          ),
+          seq(field("text", $.string), valueCondition($)),
           seq(
             field("text", $.string),
             "when",
@@ -81,6 +76,8 @@ export default grammar({
         ),
         $._newline,
       ),
+
+    disable: ($) => seq("disable", field("text", $.string), valueCondition($), $._newline),
 
     when: ($) =>
       seq(
@@ -144,6 +141,17 @@ export default grammar({
 
 function argument($) {
   return field("argument", choice($.string, $.number, $.identifier, $.type_name));
+}
+
+/** The `when value is condition` end of a `show` or `disable` line. */
+function valueCondition($) {
+  return seq(
+    "when",
+    field("value", $._name),
+    "is",
+    optional("not"),
+    field("condition", alias($.identifier, $.condition)),
+  );
 }
 
 /** A line end, or nested lines of one kind. */

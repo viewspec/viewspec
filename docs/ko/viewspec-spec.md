@@ -127,6 +127,23 @@ show each item in Payments like the samples in "Payments"
 - 세 번째 형태: 영역을 어디까지 스크롤했는지에 따라 텍스트를 보여줍니다. 그 영역의 요소를 가리키고 `is at the end`, `is not at the end`, `is at the start`, `is not at the start` 중 하나로 끝납니다.
 - 네 번째 형태: `Table`이나 `List`를 가리킵니다. 적힌 행이나 항목은 예시이고, 실제 화면에는 항목마다 하나씩 나옵니다.
 
+## 쓸 수 없는 때
+
+`disable` 줄은 요소가 보이지만 쓸 수 없는 때를 적습니다.
+
+```vsp
+disable "Submit answers" when allAnswered is false
+show "Answer every question to submit." when allAnswered is false
+```
+
+- `Button`, `Link`, 입력 요소, `Option`, `Tab`을 텍스트로 가리킵니다. 같은 문구의 `Text`는 영향을 받지 않습니다.
+- 값은 `state`·`shared`의 값이나 `resource`이고, 조건은 `is empty`, `is not empty`, `is true`, `is false`입니다.
+- 그 상태인 동안 요소는 보이지만 쓸 수 없어 보이고, 눌러도 아무 일이 없으며, 그 요소의 `when`도 실행되지 않습니다. 같은 문구에 여러 줄을 쓰면 하나만 맞아도 비활성입니다.
+- 폼을 제출하는 버튼이 비활성이면 Enter 같은 다른 방법으로도 폼을 제출하지 않습니다.
+- 이미 입력한 값은 그대로 보입니다. focus를 받는지는 구현이 정합니다.
+
+화면만 봐서 이유를 알 수 없으면 위처럼 `show` 줄로 알려 줍니다. `check`는 이를 요구하지 않습니다.
+
 ## 상호작용
 
 `when`은 요소를 텍스트로 가리키고, 바로 아래에 일어나는 일을 적습니다. [사용자 없이 시작되는 일](#사용자-없이-시작되는-일)도 적을 수 있습니다.
@@ -158,9 +175,9 @@ when "Previous" or "Next" is pressed
 | `is scrolled to the start` | 스크롤해서 첫 항목에 닿는다. |
 | `comes into view` | 스크롤해서 이 요소가 보이게 된다. |
 
-`check`는 어느 줄에도 나오지 않고 문서의 폼을 제출하지도 않는 버튼과 링크를 경고합니다.
+`check`는 어느 `when` 줄에도 나오지 않고 문서의 폼을 제출하지도 않는 버튼과 링크를 경고합니다.
 
-`check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `when … becomes`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목에 이름이 한 단어로 나오면 쓰인 것입니다. resource는 `state`·`shared` 값의 타입으로 써도 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 이 경고는 문서에 오류가 없을 때만 냅니다. 경고는 `check`를 실패시키지 않습니다.
+`check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `disable`, `when … becomes`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목에 이름이 한 단어로 나오면 쓰인 것입니다. resource는 `state`·`shared` 값의 타입으로 써도 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 이 경고는 문서에 오류가 없을 때만 냅니다. 경고는 `check`를 실패시키지 않습니다.
 
 ### 사용자 없이 시작되는 일
 
@@ -181,7 +198,7 @@ when isDriving becomes true
 
 다른 화면에서 돌아온 것도 열림이고, 기기의 뒤로 가기로 떠난 것도 닫힘입니다. 화면 위에 `Overlay`가 열리는 것, 다른 앱으로 가는 것, 화면 표시가 꺼지는 것은 열림도 닫힘도 아닙니다.
 
-`becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`의 `is`는 그 상태인 동안을 뜻합니다.
+`becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`와 `disable`의 `is`는 그 상태인 동안을 뜻합니다.
 
 ## 단계
 
@@ -227,6 +244,7 @@ action login
 | `shared` | 최상위 | PascalCase 이름 | 다른 화면과 함께 쓰는 값. |
 | `resource` | 최상위 | PascalCase 이름 | 화면이 읽는 외부 데이터. |
 | `show` | 최상위 | `name in "Text"` | 값을 레이아웃의 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, Table이나 List의 예시 항목을 반복한다. |
+| `disable` | 최상위 | `"Text" when name is true` | 레이아웃의 요소가 보이지만 쓸 수 없는 때를 적는다. |
 | `when` | 최상위 | `"Label" is pressed` | 이 라벨의 요소를 조작하거나, 화면이 열리거나 닫히거나, 값이 true, false, empty, not empty가 될 때 일어나는 일을 적는다. 서로 다른 요소의 라벨이 같으면 `when Link`처럼 요소를 적는다. |
 | `action` | 최상위 | camelCase 이름 | 이름을 붙인 단계 묶음. 폼 제출, 실패할 수 있는 작업, 재사용에 쓴다. |
 | `field` | `form` | camelCase 이름 | 폼이 받는 값 하나. |

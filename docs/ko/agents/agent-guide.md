@@ -21,7 +21,7 @@ ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존
 4. 연결된 `.vsp` 파일을 읽습니다.
 5. `.vsp` field의 label을 `.vl`의 visible text와 연결합니다.
 6. `form LoginForm @login` 같은 form annotation은 action과, `when "Edit" is pressed`는 그 텍스트의 요소와 연결합니다.
-7. state, `show`, validation, resource, action, exception, persist, invalidate, transition을 적용합니다.
+7. state, `show`, `disable`, validation, resource, action, exception, persist, invalidate, transition을 적용합니다.
 8. 사람이 선택한 대상 기술에 대해서만 구현 코드를 생성합니다.
 
 ## 구현 규칙

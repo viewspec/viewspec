@@ -113,6 +113,26 @@ describe("TextMate grammars", () => {
       "becomes not empty": keyword,
     });
   });
+
+  it("colors the lines that say when something cannot be used", () => {
+    const keyword = "keyword.control.viewspec";
+    const string = "string.quoted.double.viewspec";
+    const value = "variable.other.property.viewspec";
+    expect(scopesOf('disable "Search" when isDriving is true')).toEqual({
+      disable: keyword,
+      '"Search"': string,
+      when: keyword,
+      isDriving: value,
+      "is true": keyword,
+    });
+    expect(scopesOf('disable "Clear" when Trips is not empty')).toEqual({
+      disable: keyword,
+      '"Clear"': string,
+      when: keyword,
+      Trips: "entity.name.type.viewspec",
+      "is not empty": keyword,
+    });
+  });
 });
 
 /** Reads the scope of each colored part of a line, the way an editor applies the rules. */

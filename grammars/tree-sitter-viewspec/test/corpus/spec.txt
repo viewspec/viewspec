@@ -184,6 +184,25 @@ when isDriving becomes not empty
       argument: (string))))
 
 ================================================================================
+Lines that say when something cannot be used
+================================================================================
+
+disable "Search" when isDriving is true
+disable "Clear" when Trips is not empty
+
+--------------------------------------------------------------------------------
+
+(document
+  (disable
+    text: (string)
+    value: (identifier)
+    condition: (condition))
+  (disable
+    text: (string)
+    value: (type_name)
+    condition: (condition)))
+
+================================================================================
 Steps in free words
 ================================================================================
 

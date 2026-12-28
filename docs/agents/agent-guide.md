@@ -23,7 +23,7 @@ To write the files as well, install the [ViewSpec skill](../../skills/viewspec/S
 4. Read the paired `.vsp` file.
 5. Connect `.vsp` fields to `.vl` inputs by matching field labels to visible text.
 6. Connect form annotations such as `form LoginForm @login` to their actions, and `when "Edit" is pressed` to the element with that text.
-7. Apply state, `show` lines, validation, resources, actions, exceptions, persistence, invalidation, and transitions.
+7. Apply state, `show` and `disable` lines, validation, resources, actions, exceptions, persistence, invalidation, and transitions.
 8. Generate code only for the target technology selected by the human.
 
 ## Implementation Rules

@@ -62,6 +62,7 @@ const argumentCodes: Readonly<Record<string, string>> = {
   uses: "string.quoted",
   form: "vsp.form.syntax",
   show: "vsp.show.syntax",
+  disable: "vsp.disable.syntax",
   when: "vsp.when.syntax",
   shared: "vsp.state.name",
   resource: "vsp.resource.name",
@@ -183,17 +184,38 @@ export function readShow(node: SyntaxNode): ShowParts | undefined {
       ? { form: "position", name: region, text }
       : undefined;
   }
-  const pattern = `${textBetween(node, node.column, text.column)}""${textBetween(node, endOf(text), node.column + node.length)}`;
-  const form = (
-    [
-      ["each", /^show each item in (\S+) like the samples in ""$/],
-      ["value", /^show (\S+) in ""$/],
-      ["condition", new RegExp(`^show "" when (\\S+) is (?:${conditions.join("|")})$`)],
-    ] as const
-  ).find(([, item]) => item.test(pattern));
-  const word = form === undefined ? undefined : pattern.match(form[1])?.[1];
-  const name = node.tokens.findLast((token) => token.text === word);
-  return form === undefined || name === undefined ? undefined : { form: form[0], name, text };
+  const forms = [
+    ["each", /^show each item in (\S+) like the samples in ""$/],
+    ["value", /^show (\S+) in ""$/],
+    ["condition", conditionLine("show")],
+  ] as const;
+  for (const [form, pattern] of forms) {
+    const name = matchValue(node, text, pattern);
+    if (name !== undefined) {
+      return { form, name, text };
+    }
+  }
+  return undefined;
+}
+
+/** Reads the value of a `disable` line, such as `Items` in `disable "Pay" when Items is empty`. */
+export function readDisabledValue(node: SyntaxNode): Token | undefined {
+  const [text, ...others] = readStrings(node);
+  return text === undefined || others.length > 0
+    ? undefined
+    : matchValue(node, text, conditionLine("disable"));
+}
+
+/** Matches a line that says a condition of a value about one text. */
+function conditionLine(keyword: string): RegExp {
+  return new RegExp(`^${keyword} "" when (\\S+) is (?:${conditions.join("|")})$`);
+}
+
+/** Finds the value that a line names, matching the line with its string emptied. */
+function matchValue(node: SyntaxNode, text: Token, pattern: RegExp): Token | undefined {
+  const line = `${textBetween(node, node.column, text.column)}""${textBetween(node, endOf(text), node.column + node.length)}`;
+  const word = line.match(pattern)?.[1];
+  return word === undefined ? undefined : node.tokens.findLast((token) => token.text === word);
 }
 
 /** Finds every complete string on a line, also when other characters touch it. */
@@ -574,6 +596,8 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
       );
     case "show":
       return readShow(node) !== undefined;
+    case "disable":
+      return readDisabledValue(node) !== undefined;
     case "words":
       return first !== undefined;
     case "update":
@@ -619,6 +643,8 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
       return "form requires a PascalCase name and the action that submits it.";
     case "show":
       return 'show connects a value and a text: show goal in "350", show "None" when Items is empty (or is not empty, is true, is false), show "Newest" when "Messages" is not at the end, or show each item in Items like the samples in "Items".';
+    case "disable":
+      return 'disable names a text and a condition of a value: disable "Search" when isDriving is true (or is false, is empty, is not empty).';
     case "words":
       return `${name} requires words that say what happens.`;
     case "update":
@@ -672,9 +698,36 @@ function suggestArgument(
             events.map(({ name }) => name),
           );
     }
+    case "disable":
+      return suggestCondition(node);
     default:
       return undefined;
   }
+}
+
+/** Fixes the condition of a `disable` line, leaving its text and value as written. */
+function suggestCondition(node: SyntaxNode): Fix | undefined {
+  const [label, when, value, ...rest] = node.tokens;
+  const [first] = rest;
+  const last = rest.at(-1);
+  const written = rest.map(({ text }) => text).join(" ");
+  if (
+    label?.quoted === undefined ||
+    when?.text !== "when" ||
+    !isValueName(value?.text ?? "") ||
+    first === undefined ||
+    last === undefined ||
+    node.args !== `${label.text} when ${value?.text} ${written}`
+  ) {
+    return undefined;
+  }
+  const change = closest(
+    written.replace(/^becomes /, "is "),
+    conditions.map((condition) => `is ${condition}`),
+  );
+  const dropsNegation = /!|\b(?:isn'?t|no|un)/i.test(written) && !change?.includes("not");
+  const range = { line: node.line, column: first.column, length: endOf(last) - first.column };
+  return change === undefined || dropsNegation ? undefined : replaceWith(range, change);
 }
 
 /** Fixes a `when` line without a label, about the screen or a value. */
@@ -717,6 +770,14 @@ function validateReferences(result: ParseResult): void {
       const show = readShow(node);
       const name = show?.form === "position" ? undefined : show?.name;
       check(name, names, "", "vsp.show.name", "No state or resource is named");
+    } else if (node.keyword === "disable" && parent === undefined) {
+      check(
+        readDisabledValue(node),
+        names,
+        "",
+        "vsp.disable.name",
+        "No state or resource is named",
+      );
     } else if (node.keyword === "when" && parent === undefined) {
       check(readChangedValue(node), names, "", "vsp.when.name", "No state or resource is named");
     } else if (parent?.keyword === "when" || parent?.keyword === "success") {
@@ -772,6 +833,8 @@ function warnUnusedNames(result: ParseResult): void {
     } else if (node.keyword === "show" && parent === undefined) {
       const show = readShow(node);
       useWords(show?.form === "position" ? "" : (show?.name.text ?? ""));
+    } else if (node.keyword === "disable" && parent === undefined) {
+      useWords(readDisabledValue(node)?.text ?? "");
     } else if (node.keyword === "when" && parent === undefined) {
       useWords(readChangedValue(node)?.text ?? "");
     } else if (isStep && node.keyword === "run") {

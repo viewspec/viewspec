@@ -2,6 +2,7 @@ import {
   attributes,
   conditions,
   controlElements,
+  disableElements,
   draftViewSpec,
   elements,
   events,
@@ -355,6 +356,9 @@ function suggestTexts(
   if (keyword === "label" && ancestors[0]?.words[0] === "field") {
     return listTexts(layout, controlElements).filter((text) => text !== "");
   }
+  if (keyword === "disable") {
+    return /"\s+when\s/.test(before) ? [] : listTexts(layout, disableElements);
+  }
   if (keyword === "when") {
     return listTexts(layout, interactiveElements.has(element) ? [element] : interactiveElements);
   }
@@ -465,6 +469,8 @@ function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentC
       return `${name} "$1" \${2|${events.map((event) => event.name).join(",")}|}\n  $3`;
     case "show":
       return `${name} \${1:name} in "$2"`;
+    case "disable":
+      return `${name} "$1" when \${2:name} is \${3|${conditions.join(",")}|}`;
     case "update":
       return `${name} \${1:name}`;
     case "words":
@@ -495,7 +501,8 @@ function suggestArguments(
     case "when":
       return suggestWhen(document, before, ancestors);
     case "show":
-      return suggestShow(document, before, ancestors);
+    case "disable":
+      return suggestShowOrDisable(document, before, ancestors);
     case "form":
       return words.length === 1 || /\s@\S+\s/.test(before) ? [] : suggestActions(nodes);
     default:
@@ -566,7 +573,7 @@ function suggestRest(
     }));
 }
 
-function suggestShow(
+function suggestShowOrDisable(
   document: DocumentContext,
   before: string,
   ancestors: Ancestor[],
@@ -583,12 +590,14 @@ function suggestShow(
     .trimStart()
     .replaceAll(/"(?:[^"\\]|\\.)*"/g, '""')
     .replaceAll(/\s+/g, " ");
-  const [, subject, written = ""] = line.match(/^show "" when (""|[^"\s]+) (.*)$/) ?? [];
+  const [, keyword, subject, written = ""] =
+    line.match(/^(show|disable) "" when (""|[^"\s]+) (.*)$/) ?? [];
   if (subject !== undefined) {
-    const phrases =
-      subject === '""'
+    const scrolls =
+      keyword === "show"
         ? ["is at the end", "is not at the end", "is at the start", "is not at the start"]
-        : conditions.map((condition) => `is ${condition}`);
+        : [];
+    const phrases = subject === '""' ? scrolls : conditions.map((condition) => `is ${condition}`);
     return suggestRest(
       written,
       phrases.map((name) => ({ name })),
@@ -596,7 +605,9 @@ function suggestShow(
   }
   const next: Array<[RegExp, () => Suggestion[]]> = [
     [/^show $/, () => [...names, ...words("each item in"), ...texts()]],
-    [/^show "" $/, () => words("when")],
+    [/^disable $/, texts],
+    [/^(?:show|disable) "" $/, () => words("when")],
+    [/^disable "" when $/, () => names],
     [/^show "" when $/, () => [...names, ...texts()]],
     [/^show each item in $/, () => names],
     [/^show each item in \S+ $/, () => words("like the samples in")],
