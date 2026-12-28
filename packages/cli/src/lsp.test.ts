@@ -599,6 +599,47 @@ describe("completion in a spec", () => {
     );
   });
 
+  it("offers only the texts that a disable line may name", async () => {
+    client.save(
+      "disable/controls.vl",
+      `screen "Controls"
+
+View
+  Button "Send"
+  Link "Skip"
+  Checkbox "Agree"
+  Select "Fruit"
+    Option "Apple"
+  Tabs
+    Tab "Overview"
+      Text "Summary"
+  Section "Help"
+    Text "Write to us"
+  Overlay "Terms"
+    Text "The terms"
+`,
+    );
+    const text = 'screen "Controls"\n\nuses "./controls.vl"\n\ndisable ';
+    const names = ["Send", "Skip", "Agree", "Fruit", "Apple", "Overview"];
+    expect(await client.labels("disable/controls.vsp", `${text}|`)).toEqual(
+      names.map((name) => `"${name}"`),
+    );
+    expect(await client.labels("disable/controls.vsp", `${text}"|"`)).toEqual(names);
+  });
+
+  it("leads through a disable line after its text", async () => {
+    const declared = `${spec}\nstate\n  goal: number\n\nshared Cart\n  picked: text\n\n`;
+    const text = `${declared}disable "Sign in" `;
+    expect(await complete(`${text}|`)).toEqual(["when"]);
+    expect((await complete(`${text}when |`)).toSorted()).toEqual(["Sessions", "goal", "picked"]);
+    const conditions = ["is empty", "is false", "is not empty", "is true"];
+    expect((await complete(`${text}when goal |`)).toSorted()).toEqual(conditions);
+    const rests = ["empty", "false", "not empty", "true"];
+    expect((await complete(`${text}when goal is n|`)).toSorted()).toEqual(rests);
+    expect((await complete(`${text}when  goal  is  |`)).toSorted()).toEqual(rests);
+    expect(await complete(`${text}when goal is not |`)).toEqual(["empty"]);
+  });
+
   it("offers the changes of a value that is named like an element", async () => {
     client.save("photos.vl", 'screen "Photos"\n\nView\n  Image "Cover"\n  Link "More"\n');
     const text = 'screen "Photos"\n\nuses "./photos.vl"\n\nresource Image\n\nwhen ';
@@ -893,6 +934,11 @@ describe("hover", () => {
   it("explains when on a line about the screen", async () => {
     const line = `${spec}\nw|hen the screen opens\n  invalidate Sessions\n`;
     expect(await hoverText("login.vsp", line)).toContain("screen");
+  });
+
+  it("explains disable", async () => {
+    const line = `${spec}\ndis|able "Sign in" when Sessions is empty\n`;
+    expect(await hoverText("login.vsp", line)).toContain("cannot be used");
   });
 
   it("explains elements, attributes, and keywords", async () => {
