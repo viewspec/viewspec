@@ -66,7 +66,7 @@ A new package must exist on npm before it can trust the workflow, so publish its
 3. Run `pnpm run check` and `pnpm -r publish --dry-run --access public --no-git-checks`, and merge to `main`.
 4. If a grammar changed, set both `rev` values in `editors/zed/extension.toml` to a commit on `main` that contains the change. Zed downloads the Tree-sitter grammars from that commit.
 5. Start the **Publish** workflow on `main`. It publishes the npm packages, creates the tag and the GitHub release with the entries of `CHANGELOG.md`, copies the Neovim extension to `viewspec.nvim`, and publishes the VS Code extension to the Visual Studio Marketplace and Open VSX. It can be started again after a failure, because it skips what is already published.
-6. After 24 hours, set `@viewspec/core` and `@viewspec/renderer-svg` in [viewspec.github.io](https://github.com/viewspec/viewspec.github.io) to the new version. The website shows that version. Before that, the install in its workflow fails, because pnpm rejects a lockfile with packages younger than 24 hours.
+6. Set `@viewspec/core` and `@viewspec/renderer-svg` in [viewspec.github.io](https://github.com/viewspec/viewspec.github.io) to the new version. The website shows that version. There is no need to wait: pnpm rejects packages younger than 24 hours, but the website's `pnpm-workspace.yaml` excludes `@viewspec/*` from that limit with `minimumReleaseAgeExclude`.
 
 Packages with `"private": true` are not published.
 
