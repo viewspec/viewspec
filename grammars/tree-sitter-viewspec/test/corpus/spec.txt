@@ -199,6 +199,38 @@ disable "Clear" when Trips is not empty
     condition: (condition)))
 
 ================================================================================
+Lines narrowed to an area with in
+================================================================================
+
+when "Cancel" in "Delete order" is pressed
+when Button "Cancel" in "Delete order" is pressed
+when "Cancel" or "Close" in "Edit order" is pressed
+disable "Cancel" in "Edit order" when isSaving is true
+
+--------------------------------------------------------------------------------
+
+(document
+  (when
+    text: (string)
+    area: (string)
+    event: (event))
+  (when
+    element: (type_name)
+    text: (string)
+    area: (string)
+    event: (event))
+  (when
+    text: (string)
+    text: (string)
+    area: (string)
+    event: (event))
+  (disable
+    text: (string)
+    area: (string)
+    value: (identifier)
+    condition: (condition)))
+
+================================================================================
 Steps in free words
 ================================================================================
 

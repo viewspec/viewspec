@@ -74,7 +74,8 @@ export default grammar({
         $._newline,
       ),
 
-    disable: ($) => seq("disable", field("text", $.string), valueCondition($), $._newline),
+    disable: ($) =>
+      seq("disable", field("text", $.string), optional(area($)), valueCondition($), $._newline),
 
     when: ($) =>
       seq(
@@ -84,6 +85,7 @@ export default grammar({
             optional(field("element", $.type_name)),
             field("text", $.string),
             repeat(seq(choice(",", "or", seq(",", "or")), field("text", $.string))),
+            optional(area($)),
             field("event", $.event),
           ),
           field("event", alias($.screen_event, $.event)),
@@ -138,6 +140,11 @@ export default grammar({
 
 function argument($) {
   return field("argument", choice($.string, $.number, $.identifier, $.type_name));
+}
+
+/** The `in "Area"` part of a `when` or `disable` line. */
+function area($) {
+  return seq("in", field("area", $.string));
 }
 
 /** The `when value is condition` end of a `show` or `disable` line. */
