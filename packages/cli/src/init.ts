@@ -69,8 +69,9 @@ export function createScreen(name: string, templateName?: string): string[] {
 
 /** The screen name of the spec, or else of the first layout that the screen already has. */
 function readScreen(specPath: string, hasSpec: boolean): string | undefined {
-  if (hasSpec) {
-    return parseViewSpec(readFileSync(specPath, "utf8")).screen || undefined;
+  const specScreen = hasSpec ? parseViewSpec(readFileSync(specPath, "utf8")).screen : undefined;
+  if (specScreen) {
+    return specScreen;
   }
   const folder = dirname(specPath);
   if (!exists(folder)) {

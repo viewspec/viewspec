@@ -876,6 +876,19 @@ describe("a spec with several layouts", () => {
     await client.close("elsewhere/orders.vl");
   });
 
+  it("names a layout once when it is saved and opened in different Unicode forms", async () => {
+    const composed = "주문".normalize("NFC");
+    const other = 'screen "History"\n\nView\n';
+    client.save(`forms/${"주문".normalize("NFD")}.vl`, other);
+    await client.open(`forms/${composed}.vl`, other);
+    await client.open(`forms/${composed}.vsp`, spec());
+    const diagnostics = await client.diagnose(`forms/${composed}.vsp`);
+    expect(diagnostics).toMatchObject([{ code: "vsp.screen.mismatch" }]);
+    const message = diagnostics[0]?.message;
+    expect(String(message).normalize().split(`${composed}.vl`)).toHaveLength(2);
+    await client.close(`forms/${composed}.vl`);
+  });
+
   it("reads a never-saved layout of a linked folder", async () => {
     client.save("target/orders.vl", view("Sort"));
     symlinkSync(join(client.directory, "target"), join(client.directory, "shortcut"));

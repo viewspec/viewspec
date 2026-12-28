@@ -238,6 +238,18 @@ describe("viewspec init of a layout with a second name", () => {
     expect(read("screens/orders.vl")).toBe(layout(""));
   });
 
+  it("takes the screen name of a layout when the spec has an empty one", () => {
+    save("screens/orders.vsp", 'screen ""\n');
+    save("screens/orders.vl", layout("Order list"));
+    expect(runCli("init", "screens/orders.mobile")).toEqual({
+      status: 0,
+      stdout: "Created screens/orders.mobile.vl\n",
+      stderr: "",
+    });
+    expect(read("screens/orders.mobile.vl")).toContain('screen "Order list"');
+    expect(read("screens/orders.vsp")).toBe('screen ""\n');
+  });
+
   it("passes over a folder that is named like a layout of the screen", () => {
     mkdirSync(join(directory, "screens", "orders.old.vl"), { recursive: true });
     expect(runCli("init", "screens/orders")).toEqual({
