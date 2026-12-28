@@ -45,7 +45,6 @@ export interface ParseResult {
   kind: DocumentKind;
   screen?: string;
   summary?: string;
-  uses?: string;
   nodes: SyntaxNode[];
   diagnostics: Diagnostic[];
 }
@@ -85,7 +84,7 @@ export function parseIndentedDocument(source: string, kind: DocumentKind): Parse
     ancestors.push(node);
   }
 
-  for (const name of ["screen", "summary", "uses"] as const) {
+  for (const name of ["screen", "summary"] as const) {
     const value = readText(result.nodes.find((node) => node.keyword === name));
     if (value !== undefined) {
       result[name] = value;

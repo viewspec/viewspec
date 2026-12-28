@@ -1,7 +1,5 @@
 screen "Alert Dialog"
 
-uses "./alert-dialog.vl"
-
 when "Show Dialog" is pressed
   open "Are you absolutely sure?"
 

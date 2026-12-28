@@ -18,7 +18,7 @@ function layout(body: string): string {
 }
 
 function spec(body: string): string {
-  return `screen "Test"\n\nuses "./test.vl"\n\n${body}\n\naction save\n`;
+  return `screen "Test"\n\n${body}\n\naction save\n`;
 }
 
 function parseLayout(source: string): ParseResult {
@@ -248,12 +248,27 @@ describe("applying a fix resolves the problem", () => {
     ["a name with a double quote", '"Say \\"hi\\""'],
   ])("renames the screen of a spec to %s of its layout", (_name, screen) => {
     const login = parseViewLayout(`screen ${screen}\n\nView\n`);
-    const source = 'screen "Sign in"\n\nuses "./test.vl"\n';
+    const source = 'screen "Sign in"\n';
     const fix = pairProblems(parseViewSpec(source), login).find((item) => item.fix)?.fix;
     const fixed = fix && applyFix(source, fix);
     expect(fixed).toBe(source.replace('"Sign in"', () => screen));
     expect(pairProblems(parseViewSpec(fixed ?? ""), login)).toEqual([]);
   });
+
+  it.each(['uses "./test.vl"', 'uses "/etc/test.vl"', 'uses "./test.vl'])(
+    "removes the line %s and leaves a clean document",
+    (line) => {
+      const clean =
+        'screen "Test"\n\nresource Items\n\nwhen the screen opens\n  invalidate Items\n';
+      for (const newline of ["\n", "\r\n"]) {
+        const source = clean.replace("resource", `${line}\nresource`).replaceAll("\n", newline);
+        const [diagnostic] = parseViewSpec(source).diagnostics;
+        const fixed = diagnostic?.fix && applyFix(source, diagnostic.fix);
+        expect(fixed).toBe(clean.replaceAll("\n", newline));
+        expect(parseViewSpec(fixed ?? "").diagnostics).toEqual([]);
+      }
+    },
+  );
 
   it("keeps an account name in a label it closes", () => {
     const body = 'form F @save\n  field a\n    label "Email @work';
@@ -371,9 +386,7 @@ describe("no fix is offered", () => {
 
   it("with a name that is not valid itself", () => {
     const diagnostics = withoutUnused(
-      parseViewSpec(
-        'screen "Test"\n\nuses "./test.vl"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n',
-      ),
+      parseViewSpec('screen "Test"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n'),
     );
     expect(diagnostics.map(({ code, fix }) => [code, fix?.text])).toEqual([
       ["vsp.action.name", "save"],

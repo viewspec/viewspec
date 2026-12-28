@@ -11,7 +11,7 @@
 
 To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
 
-The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+A `.vsp` connects to its layouts only through the file name, the screen name, and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that no layout of the screen has is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
 
 ## Purpose
 
@@ -23,11 +23,14 @@ It complements ViewLayout and must not duplicate visual placement.
 
 ```vsp
 screen "Login"
-
-uses "./login.vl"
 ```
 
-The `screen` name must be the same as the one in the paired `.vl` file.
+A `.vsp` describes the layouts that have its file name: `login.vsp` belongs to `login.vl` and to every `login.<name>.vl` in the same folder, such as `login.mobile.vl`. The file name of the screen is everything before the first dot. `<name>` is free and means nothing to the language; the implementation decides which layout is used when. No line names the paired files.
+
+- Every layout has the same `screen` name as the `.vsp`.
+- A text, field label, or target that the `.vsp` writes is in at least one layout. Missing from the others is not reported.
+- A line applies in every layout that has the text it names, so a button that only one layout has is not a mistake.
+- A `.vsp` with no layout, and a `.vsp` with a second dot in its name, are errors.
 
 ## Naming rules
 
@@ -59,7 +62,7 @@ form LoginForm @login
 
 `@login` links the form to the action named `login`.
 
-A field identifier uses camelCase. The quoted label connects the field to the matching control in the paired `.vl` file: `Input`, `TextArea`, `Select`, `Radio`, `Checkbox`, `Switch`, `Slider`, or `Calendar`.
+A field identifier uses camelCase. The quoted label connects the field to the matching control in a paired `.vl` file: `Input`, `TextArea`, `Select`, `Radio`, `Checkbox`, `Switch`, `Slider`, or `Calendar`.
 
 ## Field types
 
@@ -323,7 +326,6 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | Keyword | Inside | Followed by | Meaning |
 | --- | --- | --- | --- |
 | `screen` | top level | double-quoted text | Names the screen this document describes. |
-| `uses` | top level | double-quoted text | Points to the paired layout document, by its path from this file. |
 | `form` | top level | `FormName @actionName` | Groups fields and names the action that submits them. |
 | `state` | top level | - | Values used by this screen only. |
 | `shared` | top level | PascalCase name | Values shared with other screens. |

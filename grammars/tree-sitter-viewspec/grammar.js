@@ -16,12 +16,9 @@ export default grammar({
 
   rules: {
     document: ($) =>
-      repeat(
-        choice($.screen, $.uses, $.form, $.state, $.resource, $.show, $.disable, $.when, $.action),
-      ),
+      repeat(choice($.screen, $.form, $.state, $.resource, $.show, $.disable, $.when, $.action)),
 
     screen: ($) => seq("screen", field("name", $.string), $._newline),
-    uses: ($) => seq("uses", field("path", $.string), $._newline),
 
     form: ($) =>
       seq("form", field("name", $.type_name), optional($.action_reference), lines($, $.field)),

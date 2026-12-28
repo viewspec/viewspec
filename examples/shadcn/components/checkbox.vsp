@@ -1,7 +1,5 @@
 screen "Checkbox"
 
-uses "./checkbox.vl"
-
 state
   acceptsTerms: boolean
   acceptsDetailedTerms: boolean

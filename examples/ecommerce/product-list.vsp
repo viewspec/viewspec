@@ -1,7 +1,5 @@
 screen "Product Catalog"
 
-uses "./product-list.vl"
-
 resource Products
 
 shared ProductFilterState

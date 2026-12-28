@@ -34,6 +34,8 @@ View
 | `.vl` (ViewLayout) | 사용자가 보는 것 | `Button "Send" pin=bottom-right` |
 | `.vsp` (ViewSpec) | 화면이 하는 일 | `when "Send" is pressed` |
 
+파일 이름이 짝을 정합니다. `chat.vsp`는 `chat.vl`, 그리고 `chat.mobile.vl` 같은 같은 화면의 다른 배치와 짝입니다.
+
 ## 사용 예시
 
 ### 새 메시지를 따라가는 채팅
@@ -58,8 +60,6 @@ View
 
 ```vsp
 screen "Chat"
-
-uses "./chat.vl"
 
 resource Messages
 
@@ -133,7 +133,7 @@ viewspec preview screens/login.vl
 viewspec check "screens/**/*.{vl,vsp}"
 ```
 
-`check`는 틀린 위치를 알려 주고, `.vsp`가 가리키는 이름이 `.vl`에 없으면 그것도 알려 줍니다.
+`check`는 틀린 위치를 알려 주고, `.vsp`가 가리키는 이름이 그 화면의 어느 배치에도 없으면 그것도 알려 줍니다.
 
 ### AI 에이전트에게 설치 맡기기
 

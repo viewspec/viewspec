@@ -1,7 +1,5 @@
 screen "Date Picker"
 
-uses "./date-picker.vl"
-
 state
   selectedDate: optional date
 

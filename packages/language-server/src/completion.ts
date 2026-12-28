@@ -342,14 +342,11 @@ function suggestInteractiveElements(): Suggestion[] {
 
 /** Lists the texts of the layout that the quoted argument of this line can name. */
 function suggestTexts(
-  { layouts, nearbyLayouts }: DocumentContext,
+  { layouts }: DocumentContext,
   before: string,
   ancestors: Ancestor[],
 ): string[] {
   const [keyword = "", element = ""] = before.trim().split(/\s+/);
-  if (keyword === "uses") {
-    return nearbyLayouts;
-  }
   const listLayoutTexts = (names: Iterable<string>): string[] => [
     ...new Set(layouts.flatMap(({ result }) => listTexts(result, names))),
   ];
@@ -406,7 +403,7 @@ function suggestDraft({ layouts: [layout] }: DocumentContext): Suggestion[] {
   if (layout === undefined || layout.result.diagnostics.length > 0) {
     return [];
   }
-  const source = draftViewSpec(layout.result, `./${layout.fileName}`);
+  const source = draftViewSpec(layout.result);
   return [
     {
       label: `screen: draft from ${layout.fileName}`,
@@ -444,9 +441,6 @@ function suggestKeywords(
 function writeKeyword({ name, argument }: KeywordDefinition, document: DocumentContext): string {
   if (name === "screen") {
     return writeScreen(document);
-  }
-  if (name === "uses") {
-    return `uses "\${1:${escapeSnippet(`./${document.name}.vl`)}}"`;
   }
   if (name === "field") {
     return `field \${1:name}\n  label "$2"`;

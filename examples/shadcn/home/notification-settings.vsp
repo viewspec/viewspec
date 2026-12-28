@@ -1,7 +1,5 @@
 screen "Notification Settings"
 
-uses "./notification-settings.vl"
-
 form NotificationForm @savePreferences
   field receivesTransactionAlerts
     label "Transaction alerts"

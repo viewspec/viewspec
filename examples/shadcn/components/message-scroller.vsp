@@ -1,7 +1,5 @@
 screen "Message Scroller"
 
-uses "./message-scroller.vl"
-
 resource Messages
 
 show "Morning, shadcn!" when Messages is empty

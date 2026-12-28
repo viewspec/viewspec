@@ -19,7 +19,7 @@ Never select a target platform, framework, architecture, or UI library without e
 
 To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
 
-The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+A `.vsp` connects to its layouts only through the file name, the screen name, and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that no layout of the screen has is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
 
 ### ViewLayout (`.vl`)
 
@@ -69,7 +69,7 @@ When both files exist:
 
 1. Read the `.vl` file first.
 2. Build a mental model of the visible hierarchy and layout.
-3. Read the `.vsp` file referenced by or paired with the same screen.
+3. Read the `.vsp` file with the same file name: `orders.vsp` belongs to `orders.vl` and every `orders.<name>.vl`.
 4. Connect `.vsp` fields to `.vl` elements through visible labels.
 5. Connect a form annotation such as `@login` to the action named `login`, and a `when` line to the elements with its labels.
 6. Apply state, `show` and `disable` lines, and action behavior without altering the layout unless necessary.
@@ -123,7 +123,7 @@ Examples:
 
 - File extension: `.vsp`
 - `screen` is required.
-- `uses` links the paired `.vl` file.
+- A `.vsp` belongs to the layouts that have its file name: `orders.vsp` to `orders.vl` and every `orders.<name>.vl` in the same folder. No line names them, and a line applies in every layout that has the text it names.
 - Module/class/object-level identifiers use PascalCase.
 - Field, state property, action, output, and exception identifiers use camelCase.
 - `form FormName @actionName` links a form to an action.
@@ -141,7 +141,7 @@ Examples:
 - `when the screen opens`, `when the screen closes`, and `when <value> becomes true|false|empty|not empty` list what starts without the user. A `becomes` line runs at the change, not when the value is already so at opening. Closing may not run, so nothing is saved there.
 - A step in free words starts with `do`. Keep it one short sentence. A step that starts with any other unknown word is an error: fix the spelling, or start the line with `do`.
 - Write an `action` only for a form, for work that can fail, or for reuse with `run`.
-- `open`, `close`, and `toggle` name an `Overlay` or `Section` of the paired `.vl` file; `open` can also name a `Tab`.
+- `open`, `close`, and `toggle` name an `Overlay` or `Section` of a paired `.vl` file; `open` can also name a `Tab`.
 - `exception` describes named failure outcomes and user-facing messages.
 
 ## Rendering rules

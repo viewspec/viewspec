@@ -24,8 +24,6 @@ Recommended:
 ```vsp
 screen "Login"
 
-uses "./login.vl"
-
 form LoginForm @login
   ...
 
@@ -57,14 +55,13 @@ action login
 
 ## Strings
 
-Visible strings and paths always use double quotes.
+Visible strings always use double quotes.
 
 ```vl
 Text "Welcome"
 ```
 
 ```vsp
-uses "./login.vl"
 message "Invalid email or password"
 transition "Home"
 ```

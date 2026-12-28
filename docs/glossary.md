@@ -7,7 +7,7 @@
 | ViewSpec | The project: both languages and their tools. As a language name it means `.vsp` only |
 | Layout document | A `.vl` file, written in ViewLayout. Describes what is visible |
 | Spec document | A `.vsp` file, written in ViewSpec. Describes what happens |
-| Pair | A spec document and the layout document its `uses` line names |
+| Pair | A spec document and the layout documents that have its file name |
 | Element | One visible thing in a layout document, such as `Button` |
 | Attribute | A word after an element that refines it, such as `gap=md` |
 | Control | An element that holds a value the user enters, such as `Input` or `Switch` |

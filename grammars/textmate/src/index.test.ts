@@ -73,6 +73,12 @@ describe("TextMate grammars", () => {
     }
   });
 
+  it("colors a uses line as an unknown one", () => {
+    expect(Object.values(scopesOf('uses "./login.vl"'))[0]).toBe(
+      "comment.line.description.viewspec",
+    );
+  });
+
   it("colors do as a step and the words after it as a description", () => {
     expect(scopesOf("  do copy the code")).toEqual({
       do: "support.function.step.viewspec",

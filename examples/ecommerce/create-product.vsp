@@ -1,7 +1,5 @@
 screen "Create Product"
 
-uses "./create-product.vl"
-
 resource Products
 
 form CreateProductForm @createProduct

@@ -1,7 +1,5 @@
 screen "Spinner"
 
-uses "./spinner.vl"
-
 resource Payment
 
 show Payment in "$100.00"

@@ -1,7 +1,5 @@
 screen "Toggle"
 
-uses "./toggle.vl"
-
 state
   isBookmarked: boolean
 

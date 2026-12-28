@@ -4,8 +4,6 @@ Form with fields and validation
 
 screen "Login"
 
-uses "./login.vl"
-
 form LoginForm @login
   field email
     label "Email"
@@ -20,8 +18,6 @@ form LoginForm @login
 
 (document
   (screen
-    (string))
-  (uses
     (string))
   (form
     (type_name)

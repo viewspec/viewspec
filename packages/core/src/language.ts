@@ -662,13 +662,6 @@ export const keywords: readonly KeywordDefinition[] = [
     argument: text,
   },
   {
-    name: "uses",
-    parents: ["document"],
-    summary: "Points to the paired layout document, by its path from this file.",
-    example: 'uses "./login.vl"',
-    argument: text,
-  },
-  {
     name: "form",
     parents: ["document"],
     repeats: "withOtherName",

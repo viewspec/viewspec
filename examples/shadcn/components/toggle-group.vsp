@@ -1,7 +1,5 @@
 screen "Toggle Group"
 
-uses "./toggle-group.vl"
-
 state
   isBold: boolean
   isItalic: boolean

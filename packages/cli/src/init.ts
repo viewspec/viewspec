@@ -36,7 +36,7 @@ export function createScreen(name: string, templateName?: string): string[] {
     writeFileSync(layoutPath, source, { flag: "wx" });
     created.push(layoutPath);
   }
-  writeFileSync(specPath, draftViewSpec(layout, `./${basename(layoutPath)}`), { flag: "wx" });
+  writeFileSync(specPath, draftViewSpec(layout), { flag: "wx" });
   return [...created, specPath];
 }
 

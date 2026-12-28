@@ -1,7 +1,5 @@
 screen "Mobile Onboarding"
 
-uses "./onboarding.vl"
-
 form OnboardingForm @completeOnboarding
   field workspaceName
     label "Workspace name"

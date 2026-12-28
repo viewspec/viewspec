@@ -34,6 +34,8 @@ A screen has two small files. Neither names a platform, framework, or UI library
 | `.vl` (ViewLayout) | what the user sees | `Button "Send" pin=bottom-right` |
 | `.vsp` (ViewSpec) | what the screen does | `when "Send" is pressed` |
 
+The file name pairs them: `chat.vsp` belongs to `chat.vl`, and to other arrangements of the same screen such as `chat.mobile.vl`.
+
 ## Examples
 
 ### A chat that follows new messages
@@ -58,8 +60,6 @@ View
 
 ```vsp
 screen "Chat"
-
-uses "./chat.vl"
 
 resource Messages
 
@@ -133,7 +133,7 @@ Before you hand the files to someone, check them:
 viewspec check "screens/**/*.{vl,vsp}"
 ```
 
-`check` points at each mistake, and at names in the `.vsp` that do not exist in the `.vl`.
+`check` points at each mistake, and at names in the `.vsp` that no layout of the screen has.
 
 ### Let an AI agent install it
 

@@ -19,13 +19,13 @@ const layouts = readdirSync(examples, { recursive: true, encoding: "utf8" }).fil
 );
 
 function draft(body: string): string {
-  return draftViewSpec(parseViewLayout(`screen "Sign in"\n\nView\n${body}\n`), "./sign-in.vl");
+  return draftViewSpec(parseViewLayout(`screen "Sign in"\n\nView\n${body}\n`));
 }
 
 /** Lists what is wrong with a draft, on its own and with its layout. */
 function check(source: string): unknown[] {
   const layout = parseViewLayout(source);
-  const text = draftViewSpec(layout, "./screen.vl");
+  const text = draftViewSpec(layout);
   const spec = parseViewSpec(text);
   expect(formatViewSpec(text)).toBe(text);
   const pairProblems = validatePair(spec, "screen.vsp", [
@@ -46,8 +46,6 @@ describe("draftViewSpec", () => {
       Button "Sign in"
   Link "Create account"`),
     ).toBe(`screen "Sign in"
-
-uses "./sign-in.vl"
 
 form SignInForm @signIn
   field workEmail
@@ -168,6 +166,6 @@ describe("layoutTemplates", () => {
     ],
   ])("submits a form with %s", (_name, body, action) => {
     const layout = parseViewLayout(`screen "Test"\n\nView\n  Form\n${body}\n`);
-    expect(draftViewSpec(layout, "./test.vl")).toContain(`Form ${action}\n`);
+    expect(draftViewSpec(layout)).toContain(`Form ${action}\n`);
   });
 });

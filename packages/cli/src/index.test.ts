@@ -108,7 +108,7 @@ it("still formats matched files when another argument is unmatched", () => {
 });
 
 it("checks every extension in a brace pattern", () => {
-  writeFileSync(join(directory, "broken.vsp"), 'uses "./login.vl"\n');
+  writeFileSync(join(directory, "broken.vsp"), "resource Items\n");
   const { status, stderr } = runCli("check", "*.{vl,vsp}");
   expect(status).toBe(1);
   expect(stderr).toContain("broken.vsp");
@@ -139,7 +139,7 @@ it("checks the files in a linked folder", () => {
 it("reads a linked folder as the folder it points to", () => {
   mkdirSync(join(directory, "shared", "specs"), { recursive: true });
   writeFileSync(join(directory, "shared", "a.vl"), 'screen "A"\n\nView\n  Buton "B"\n');
-  writeFileSync(join(directory, "shared", "specs", "a.vsp"), 'screen "A"\n\nuses "./a.vl"\n');
+  writeFileSync(join(directory, "shared", "specs", "a.vsp"), 'screen "A"\n');
   writeFileSync(join(directory, "shared", "specs", "a.vl"), 'screen "A"\n\nView\n');
   symlinkSync(join(directory, "shared", "specs"), join(directory, "linked"));
   symlinkSync(join(directory, "shared"), join(directory, "other"));
@@ -167,19 +167,28 @@ it.each(["node_modules/*.vl", "{src,node_modules}/*.vl", "@(src|node_modules)/*.
   },
 );
 
+it("fails for a spec with a uses line and says to remove it", () => {
+  writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');
+  const { status, stderr } = runCli("check", "login.vsp");
+  expect(status).toBe(1);
+  expect(stderr.trim().split("\n")).toEqual([
+    expect.stringMatching(/login\.vsp:3:1 vsp\.uses\.removed .*[Rr]emove/),
+  ]);
+});
+
 describe("viewspec check on a paired spec", () => {
-  const spec = 'screen "Login"\n\nuses "./login.vl"\n\nwhen "Helo" is pressed\n  open "Menu"\n';
+  const spec = 'screen "Login"\n\nwhen "Helo" is pressed\n  open "Menu"\n';
 
   it("compares a spec with its layout even when only the spec is given", () => {
     writeFileSync(join(directory, "login.vsp"), spec);
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(1);
-    expect(stderr).toContain("login.vsp:5:6 vsp.when.unmatchedLabel");
+    expect(stderr).toContain("login.vsp:3:6 vsp.when.unmatchedLabel");
   });
 
   it("fails when the layout is a link that points at itself", () => {
     symlinkSync(join(directory, "loop.vl"), join(directory, "loop.vl"));
-    writeFileSync(join(directory, "loop.vsp"), spec.replace("./login.vl", "./loop.vl"));
+    writeFileSync(join(directory, "loop.vsp"), spec);
     const { status, stderr } = runCli("check", "loop.vsp");
     expect(status).toBe(1);
     expect(stderr).toContain("loop.vsp:1:");
@@ -193,15 +202,15 @@ describe("viewspec check on a paired spec", () => {
     );
     writeFileSync(
       join(directory, "login.vsp"),
-      'screen "Login"\n\nuses "./login.vl"\n\nwhen "Help" is pressed\n  do mark the row in "Row"\n',
+      'screen "Login"\n\nwhen "Help" is pressed\n  do mark the row in "Row"\n',
     );
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(1);
-    expect(stderr).toContain("login.vsp:6:22 vsp.step.unmatchedText");
+    expect(stderr).toContain("login.vsp:4:22 vsp.step.unmatchedText");
   });
 
   it("fails when the spec and its layout name different screens", () => {
-    writeFileSync(join(directory, "login.vsp"), 'screen "Sign in"\n\nuses "./login.vl"\n');
+    writeFileSync(join(directory, "login.vsp"), 'screen "Sign in"\n');
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(1);
     expect(stderr).toContain("login.vsp:1:8 vsp.screen.mismatch");
@@ -210,20 +219,17 @@ describe("viewspec check on a paired spec", () => {
 
   it("prints warnings but succeeds", () => {
     writeFileSync(join(directory, "login.vl"), 'screen "Login"\n\nView\n  Button "Help"\n');
-    writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');
+    writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n');
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(0);
     expect(stderr).toMatch(/login\.vsp:1:\d+ warning vsp\.button\.unused/);
   });
 
   it("warns about an unused name but succeeds", () => {
-    writeFileSync(
-      join(directory, "login.vsp"),
-      'screen "Login"\n\nuses "./login.vl"\n\nresource Products\n',
-    );
+    writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nresource Products\n');
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(0);
-    expect(stderr).toContain("login.vsp:5:10 warning vsp.resource.unused");
+    expect(stderr).toContain("login.vsp:3:10 warning vsp.resource.unused");
   });
 });
 
@@ -231,7 +237,7 @@ describe("viewspec check pairs a spec by its file name", () => {
   const view = (button: string, screen = "Orders") =>
     `screen "${screen}"\n\nView\n  Button "${button}"\n`;
   const spec = (...buttons: string[]) =>
-    `screen "Orders"\n\nuses "./orders.vl"\n${buttons
+    `screen "Orders"\n${buttons
       .map((button) => `\nwhen "${button}" is pressed\n  do open it\n`)
       .join("")}`;
 
@@ -255,13 +261,13 @@ describe("viewspec check pairs a spec by its file name", () => {
     const { status, stderr } = runCli("check", "orders.vsp");
     expect(status).toBe(1);
     expect(stderr.trim().split("\n")).toEqual([
-      expect.stringMatching(/orders\.vsp:11:6 vsp\.when\.unmatchedLabel .*orders\.mobile\.vl/),
+      expect.stringMatching(/orders\.vsp:9:6 vsp\.when\.unmatchedLabel .*orders\.mobile\.vl/),
     ]);
   });
 
   it("does not pair a layout in another folder", () => {
     save("other/orders.vl", view("Sort"));
-    save("screens/orders.vsp", spec("Sort").replace("./orders.vl", "../other/orders.vl"));
+    save("screens/orders.vsp", spec("Sort"));
     const { status, stderr } = runCli("check", "**/orders.{vl,vsp}");
     expect(status).toBe(1);
     expect(stderr).toContain("vsp.layout.missing");
@@ -292,7 +298,7 @@ describe("viewspec check pairs a spec by its file name", () => {
   it("fails for a spec with a second dot in its name", () => {
     save("orders.vl", view("Sort"));
     save("orders.mobile.vl", view("Sort"));
-    save("orders.mobile.vsp", spec("Sort").replace("./orders.vl", "./orders.mobile.vl"));
+    save("orders.mobile.vsp", spec("Sort"));
     const { status, stderr } = runCli("check", "orders.mobile.vsp");
     expect(status).toBe(1);
     expect(stderr.trim().split("\n")).toEqual([

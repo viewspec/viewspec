@@ -59,7 +59,6 @@ const childCodes: Readonly<Record<string, string>> = {
 
 const argumentCodes: Readonly<Record<string, string>> = {
   screen: "string.quoted",
-  uses: "string.quoted",
   form: "vsp.form.syntax",
   show: "vsp.show.syntax",
   disable: "vsp.disable.syntax",
@@ -73,32 +72,14 @@ const argumentCodes: Readonly<Record<string, string>> = {
   message: "vsp.exception.message",
 };
 
-const absolutePathPattern = /^(?:[\\/]|[A-Za-z]:)/;
-
 export function parseViewSpec(source: string): ParseResult {
   const result = parseIndentedDocument(source, "vsp");
   requireTopLevelText(result, "screen");
-  requireTopLevelText(result, "uses");
   validateStatements(result, result.nodes, "document");
   validateReferences(result);
   validateMatchReferences(result);
-  rejectAbsoluteLayout(result);
   warnUnusedNames(result);
   return result;
-}
-
-/** Drops the path as well, so that no tool follows it to another computer. */
-function rejectAbsoluteLayout(result: ParseResult): void {
-  const token = result.nodes.find((node) => node.keyword === "uses")?.tokens[0];
-  if (token !== undefined && absolutePathPattern.test(result.uses ?? "")) {
-    delete result.uses;
-    report(
-      result,
-      token,
-      "vsp.uses.absolute",
-      'uses must be a path from this file, such as "./login.vl".',
-    );
-  }
 }
 
 export interface WhenParts {
@@ -316,6 +297,18 @@ function validateStatement(result: ParseResult, node: SyntaxNode, parent: string
 
 /** Explains what replaces a line of the notation before `when`. */
 function reportEarlier(result: ParseResult, node: SyntaxNode): boolean {
+  if (node.keyword === "uses") {
+    const { line, column, length } = node;
+    report(
+      result,
+      node,
+      "vsp.uses.removed",
+      "Remove this line: a .vsp goes with the .vl files of the same name.",
+      { line, column, length, title: "Remove this line", text: "", removesLine: true },
+    );
+    rejectChildren(result, node);
+    return true;
+  }
   const messages: ReadonlyMap<string, string> = new Map([
     ["trigger", 'Write what happens under a line such as: when "Save" is pressed.'],
     ["on", 'Write the interaction after the label, as in: when "Save" is pressed.'],

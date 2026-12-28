@@ -1,7 +1,5 @@
 screen "Combobox"
 
-uses "./combobox.vl"
-
 resource Frameworks
 
 state

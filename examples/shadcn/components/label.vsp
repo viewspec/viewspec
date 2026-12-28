@@ -1,7 +1,5 @@
 screen "Label"
 
-uses "./label.vl"
-
 state
   acceptsTerms: boolean
 

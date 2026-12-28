@@ -1,7 +1,5 @@
 screen "Field"
 
-uses "./field.vl"
-
 form PaymentForm @submitPayment
   field nameOnCard
     label "Name on Card"

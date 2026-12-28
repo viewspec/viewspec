@@ -1,7 +1,5 @@
 screen "Payout Threshold"
 
-uses "./payout-threshold.vl"
-
 form PayoutThresholdForm @saveThreshold
   field preferredCurrency
     label "Preferred Currency"

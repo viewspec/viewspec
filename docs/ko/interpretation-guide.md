@@ -34,7 +34,7 @@ primitive를 일반적인 의미로 해석합니다.
 
 ## 3. 연결된 ViewSpec 읽기
 
-`.vsp`의 `uses` 선언으로 연결된 `.vl` 파일을 찾습니다.
+스펙은 배치와 파일 이름이 같습니다. `orders.vsp`는 `orders.vl`과 `orders.mobile.vl`의 짝입니다. 한 줄은 그 문구가 있는 모든 배치에 적용됩니다.
 
 추출할 내용:
 

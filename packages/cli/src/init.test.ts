@@ -46,7 +46,7 @@ describe("viewspec init", () => {
         stderr: "",
       });
       expect(read("screens/product-list.vl")).toContain('screen "Product List"');
-      expect(read("screens/product-list.vsp")).toContain('uses "./product-list.vl"');
+      expect(read("screens/product-list.vsp")).not.toMatch(/^uses\b/m);
       expect(runCli("check", "**/*.{vl,vsp}").stderr).toBe("");
       expect(runCli("format", "--check", "**/*.{vl,vsp}").status).toBe(0);
     },
@@ -58,6 +58,7 @@ describe("viewspec init", () => {
     expect(runCli("init", "login.vl").stdout).toBe("Created login.vsp\n");
     expect(read("login.vl")).toBe(layout);
     expect(read("login.vsp")).toContain('when "Sign in" is pressed');
+    expect(read("login.vsp")).not.toMatch(/^uses\b/m);
   });
 
   it.each([

@@ -11,8 +11,6 @@ export interface DocumentContext {
   name: string;
   /** The layouts of a spec document; empty for a layout document or an unsaved one. */
   layouts: PairedLayout[];
-  /** Relative paths of the layout documents next to this one. */
-  nearbyLayouts: string[];
 }
 
 export interface Position {

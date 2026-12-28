@@ -1,7 +1,5 @@
 screen "Sheet"
 
-uses "./sheet.vl"
-
 form ProfileForm @saveProfile
   field name
     label "Name"

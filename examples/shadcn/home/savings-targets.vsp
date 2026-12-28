@@ -1,7 +1,5 @@
 screen "Savings Targets"
 
-uses "./savings-targets.vl"
-
 resource SavingsTargets
 
 show each item in SavingsTargets like the samples in "Savings goals"

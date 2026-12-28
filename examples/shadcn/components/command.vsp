@@ -1,7 +1,5 @@
 screen "Command"
 
-uses "./command.vl"
-
 state
   query: text
   matchingCommands: list of text

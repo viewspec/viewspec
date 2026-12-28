@@ -1,3 +1,1 @@
 screen "Button"
-
-uses "./button.vl"

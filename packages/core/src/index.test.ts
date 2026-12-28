@@ -46,13 +46,10 @@ describe("ViewSpec parsing and formatting", () => {
 
     expect(result.diagnostics).toEqual([]);
     expect(result.screen).toBe("Sign Up");
-    expect(result.uses).toBe("./signup.vl");
   });
 
   it("reports unsupported validation rules", () => {
     const result = parseViewSpec(`screen "Bad"
-
-uses "./bad.vl"
 
 form BadForm @submit
   field confirmPassword
@@ -71,7 +68,7 @@ action submit
 
   it("keeps show lines together and separates everything else", () => {
     const source =
-      'screen "S"\nuses "./s.vl"\nresource Items\n\nshow "None" when Items is empty\n\nshow each item in Items like the samples in "Items"\nwhen "Add" is pressed\n  open "New"\n';
+      'screen "S"\nresource Items\n\nshow "None" when Items is empty\n\nshow each item in Items like the samples in "Items"\nwhen "Add" is pressed\n  open "New"\n';
     const formatted = formatViewSpec(source);
     expect(formatted).toContain(
       'resource Items\n\nshow "None" when Items is empty\nshow each item in Items like the samples in "Items"\n\nwhen "Add"',
@@ -79,9 +76,22 @@ action submit
     expect(formatViewSpec(formatted)).toBe(formatted);
   });
 
+  it.each([
+    [
+      'screen "A"\nuses "./a.vl"\nresource Items\n',
+      'screen "A"\n\nuses "./a.vl"\n\nresource Items\n',
+    ],
+    [
+      'screen "A"\nresource Items\nuses "./a.vl"\n',
+      'screen "A"\n\nresource Items\n\nuses "./a.vl"\n',
+    ],
+  ])("keeps a uses line of %j where it is", (source, expected) => {
+    expect(formatViewSpec(source)).toBe(expected);
+  });
+
   it("formats spec indentation deterministically", () => {
-    expect(
-      formatViewSpec('screen "Login"\nuses "./login.vl"\naction login\n  input\n    email\n'),
-    ).toBe('screen "Login"\n\nuses "./login.vl"\n\naction login\n  input\n    email\n');
+    expect(formatViewSpec('screen "Login"\naction login\n  input\n    email\n')).toBe(
+      'screen "Login"\n\naction login\n  input\n    email\n',
+    );
   });
 });

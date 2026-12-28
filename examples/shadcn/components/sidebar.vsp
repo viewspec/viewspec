@@ -1,7 +1,5 @@
 screen "Sidebar"
 
-uses "./sidebar.vl"
-
 resource Teams
 
 state

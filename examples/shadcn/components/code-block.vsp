@@ -1,7 +1,5 @@
 screen "Code Block"
 
-uses "./code-block.vl"
-
 state
   wrapsLines: boolean
 

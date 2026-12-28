@@ -1,7 +1,5 @@
 screen "Popover"
 
-uses "./popover.vl"
-
 state
   width: text
   maxWidth: text

@@ -1,7 +1,5 @@
 screen "Button Group"
 
-uses "./button-group.vl"
-
 state
   label: text
 

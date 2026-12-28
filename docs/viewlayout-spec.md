@@ -11,7 +11,7 @@
 
 To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
 
-The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+A `.vsp` connects to its layouts only through the file name, the screen name, and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that no layout of the screen has is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
 
 ## Purpose
 

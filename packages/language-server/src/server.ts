@@ -160,11 +160,11 @@ export function startLanguageServer(version?: string): void {
     const path = toPath(uri);
     const problems = result.diagnostics;
     if (path === undefined) {
-      return { kind, source, result, problems, name: "screen", layouts: [], nearbyLayouts: [] };
+      return { kind, source, result, problems, name: "screen", layouts: [] };
     }
     const name = screenFileName(basename(path));
     if (kind === "vl") {
-      return { kind, source, result, problems, name, layouts: [], nearbyLayouts: [] };
+      return { kind, source, result, problems, name, layouts: [] };
     }
     const layouts = readLayouts(path);
     return {
@@ -174,7 +174,6 @@ export function startLanguageServer(version?: string): void {
       problems: [...problems, ...validatePair(result, basename(path), layouts)],
       name,
       layouts,
-      nearbyLayouts: listLayouts(dirname(path)),
     };
   }
 
@@ -186,7 +185,7 @@ export function startLanguageServer(version?: string): void {
       const path = toPath(uri);
       return path !== undefined && toRealPath(dirname(path)) === realFolder ? basename(path) : [];
     });
-    const fileNames = new Set([...listLayouts(folder).map((path) => basename(path)), ...open]);
+    const fileNames = new Set([...listLayouts(folder), ...open]);
     return findLayouts(basename(specPath), fileNames).flatMap((fileName) => {
       const result = readLayout(join(folder, fileName));
       return result === undefined ? [] : [{ fileName, result }];
@@ -279,7 +278,7 @@ export function startLanguageServer(version?: string): void {
               edits: [
                 {
                   range: { start, end: start },
-                  newText: draftViewSpec(result, `./${basename(layoutPath)}`),
+                  newText: draftViewSpec(result),
                 },
               ],
             },
@@ -316,7 +315,7 @@ function listLayouts(directory: string): string[] {
   try {
     return readdirSync(directory, { withFileTypes: true })
       .filter((entry) => extname(entry.name) === ".vl" && !entry.isDirectory())
-      .map((entry) => `./${entry.name}`);
+      .map((entry) => entry.name);
   } catch {
     return [];
   }

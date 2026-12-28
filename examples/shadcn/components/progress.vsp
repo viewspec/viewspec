@@ -1,7 +1,5 @@
 screen "Progress"
 
-uses "./progress.vl"
-
 state
   percent: number
 

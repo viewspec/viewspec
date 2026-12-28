@@ -1,6 +1,4 @@
 screen "Breadcrumb"
 
-uses "./breadcrumb.vl"
-
 when "Toggle menu" is pressed
   toggle "Hidden pages"
