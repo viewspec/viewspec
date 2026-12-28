@@ -163,6 +163,14 @@ describe("applying a fix resolves the problem", () => {
     expect(withoutUnused(parseViewSpec(spec(body(expected))))).toEqual([]);
   });
 
+  it("renames a misspelled element before a list of labels", () => {
+    const body = (element: string) => `when ${element} "A", "B", or "C" is pressed\n  run save`;
+    const source = spec(body("Buton"));
+    const [diagnostic] = withoutUnused(parseViewSpec(source));
+    expect(diagnostic?.message).toContain("cannot name Buton");
+    expect(diagnostic?.fix && applyFix(source, diagnostic.fix)).toBe(spec(body("Button")));
+  });
+
   it("turns a word like run under success into do, where run cannot be written", () => {
     const body = (step: string) => `action load\n  success\n    ${step}`;
     const source = spec(body("rnu save"));
@@ -332,8 +340,10 @@ describe("no fix is offered", () => {
     },
   );
 
-  it("for an element that when cannot name, and says so", () => {
-    const diagnostics = withoutUnused(parseViewSpec(spec('when Panel "A" is pressed\n  run save')));
+  it.each(['"A"', '"A", "B", or "C"'])("for Panel before %s, and says so", (labels) => {
+    const diagnostics = withoutUnused(
+      parseViewSpec(spec(`when Panel ${labels} is pressed\n  run save`)),
+    );
     expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
       ["vsp.when.syntax", undefined],
     ]);

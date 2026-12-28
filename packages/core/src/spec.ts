@@ -147,6 +147,15 @@ function readChangedValue(node: SyntaxNode): Token | undefined {
   return isChange ? value : undefined;
 }
 
+/** Whether words stand between the first word of a `when` line and its first label. */
+function hasWordsBeforeLabel(node: SyntaxNode, { element, labels: [label] }: WhenParts): boolean {
+  return (
+    element !== undefined &&
+    label !== undefined &&
+    textBetween(node, endOf(element), label.column).trim() !== ""
+  );
+}
+
 export interface ShowParts {
   /**
    * Whether the line repeats samples, shows a value, or says when a text is
@@ -615,9 +624,10 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
     case "update":
       return "update requires the name of a value, and optionally a double-quoted note.";
     case "when": {
-      const { element, labels, isList } = readWhen(node);
+      const parts = readWhen(node);
+      const { element, labels, isList } = parts;
       const isUnknown = element !== undefined && !interactiveElements.has(element.text);
-      if (labels.length === 0 || (isUnknown && node.tokens[1]?.quoted === undefined)) {
+      if (labels.length === 0 || (isUnknown && hasWordsBeforeLabel(node, parts))) {
         const subjects = screenEvents.map(({ name }) => name).join(", ");
         return `when requires the double-quoted label of an element. Without a label, write ${subjects}, or a value followed by one of: ${valueChanges.join(", ")}.`;
       }
@@ -644,12 +654,13 @@ function suggestArgument(
     case "pascalName":
       return changeFirstLetter(range, node.args, pascalCasePattern);
     case "when": {
-      const { element, labels, event, isList } = readWhen(node);
+      const parts = readWhen(node);
+      const { element, labels, event, isList } = parts;
       if (labels.length === 0) {
         return suggestSubject(range, node);
       }
       if (element !== undefined && !interactiveElements.has(element.text)) {
-        return node.tokens[1]?.quoted === undefined
+        return hasWordsBeforeLabel(node, parts)
           ? undefined
           : suggest(element, element.text, interactiveElements);
       }
