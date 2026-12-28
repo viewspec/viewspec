@@ -2,6 +2,10 @@
 
 This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
 
+## Unreleased
+
+- Add `viewspec --version`, which prints the version of the command.
+
 ## 0.1.1
 
 - Add `when the screen opens`, `when the screen closes`, and `when <value> becomes true`, `false`, `empty`, or `not empty` to ViewSpec, for what starts without the user.

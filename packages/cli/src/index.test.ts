@@ -29,6 +29,24 @@ function runCli(...args: string[]): { status: number | null; stderr: string } {
   return { status, stderr };
 }
 
+it("prints the version of the CLI package", () => {
+  const { version } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version: string };
+  const { status, stdout, stderr } = spawnSync(process.execPath, [cliPath, "--version"], {
+    cwd: directory,
+    encoding: "utf8",
+  });
+  expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: `${version}\n`, stderr: "" });
+});
+
+it("mentions --version in the usage and rejects arguments after it", () => {
+  const { status, stderr } = runCli("--version", "extra");
+  expect(status).toBe(1);
+  expect(stderr).toContain("Usage: viewspec");
+  expect(stderr).toContain("--version");
+});
+
 describe.each([["check"], ["format", "--check"]])("viewspec %s %s", (...command) => {
   it.each(["login.vl", "./**/*.vl", "*.vl", "**/*.vl", "*.{vl,vsp}"])(
     "passes when %s matches a valid file",
