@@ -1,22 +1,38 @@
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
-import { draftViewSpec, layoutTemplates, parseViewLayout, toScreenName } from "@viewspec/core";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import {
+  draftViewSpec,
+  findLayouts,
+  layoutTemplates,
+  parseViewLayout,
+  parseViewSpec,
+  screenFileName,
+  toScreenName,
+} from "@viewspec/core";
 
 /**
  * Creates the documents of a screen and returns their paths. A layout that
- * already exists is kept, and only the spec is written for it. Nothing is ever
- * overwritten.
+ * already exists is kept, and only the spec is written for it. A name such as
+ * `orders.mobile` adds a layout to the screen `orders`, and keeps a spec that
+ * already exists. Nothing is ever overwritten.
  */
 export function createScreen(name: string, templateName?: string): string[] {
   const path = name.replace(/\.(?:vl|vsp)$/, "");
-  if (/(?:^|[\\/])\.{0,2}$/.test(path)) {
+  if (/(?:^|[\\/])(?:\.[^\\/]*)?$/.test(path)) {
     throw new Error(`"${name}" does not name a screen. Use a name such as screens/login.`);
   }
   const layoutPath = `${path}.vl`;
-  const specPath = `${path}.vsp`;
+  const fileName = basename(path);
+  const screenName = screenFileName(fileName);
+  const isAnotherLayout = screenName !== fileName;
+  const specPath = `${path.slice(0, path.length - fileName.length)}${screenName}.vsp`;
   const hasLayout = exists(layoutPath);
-  if (exists(specPath)) {
+  const hasSpec = exists(specPath);
+  if (hasSpec && !isAnotherLayout) {
     throw new Error(`${specPath} already exists.`);
+  }
+  if (hasSpec && hasLayout) {
+    throw new Error(`${layoutPath} already exists.`);
   }
   if (hasLayout && templateName !== undefined) {
     throw new Error(`${layoutPath} already exists. Leave out --template to write a spec for it.`);
@@ -24,7 +40,7 @@ export function createScreen(name: string, templateName?: string): string[] {
 
   const source = hasLayout
     ? readFileSync(layoutPath, "utf8")
-    : findTemplate(templateName).write(toScreenName(basename(path)));
+    : findTemplate(templateName).write(readScreen(specPath, hasSpec) ?? toScreenName(screenName));
   const layout = parseViewLayout(source);
   if (layout.diagnostics.length > 0) {
     throw new Error(`${layoutPath} has problems. Run viewspec check ${layoutPath} first.`);
@@ -36,8 +52,25 @@ export function createScreen(name: string, templateName?: string): string[] {
     writeFileSync(layoutPath, source, { flag: "wx" });
     created.push(layoutPath);
   }
-  writeFileSync(specPath, draftViewSpec(layout), { flag: "wx" });
-  return [...created, specPath];
+  if (!hasSpec) {
+    writeFileSync(specPath, draftViewSpec(layout), { flag: "wx" });
+    created.push(specPath);
+  }
+  return created;
+}
+
+/** The screen name of the spec, or else of the first layout that the screen already has. */
+function readScreen(specPath: string, hasSpec: boolean): string | undefined {
+  if (hasSpec) {
+    return parseViewSpec(readFileSync(specPath, "utf8")).screen;
+  }
+  const folder = dirname(specPath);
+  if (!exists(folder)) {
+    return undefined;
+  }
+  return findLayouts(basename(specPath), readdirSync(folder))
+    .map((fileName) => parseViewLayout(readFileSync(join(folder, fileName), "utf8")).screen)
+    .find((screen) => screen !== undefined);
 }
 
 /** Counts a link as a file even when its target is missing. */
