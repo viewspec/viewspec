@@ -1017,7 +1017,7 @@ describe("buttons and links that no line reaches", () => {
     expect(warned(when('"Cancel" in "A"'), footers)).toEqual(['"Cancel" in "B"']);
   });
 
-  it("names the innermost area when every area of the place holds a reached one", () => {
+  it("names the outer area when the line that reaches a place in it is narrower", () => {
     const nested =
       '  Overlay "B"\n    Button "Cancel"\n    Section "Footer"\n      Button "Cancel"';
     expect(warned(when('"Cancel" in "Footer"'), nested)).toEqual(['"Cancel" in "B"']);
@@ -1036,6 +1036,15 @@ describe("buttons and links that no line reaches", () => {
     expect(warned(lines, footers)).toEqual(['"Cancel" in "Edit"']);
   });
 
+  it("names only the text when a line in any area of the place would take over another", () => {
+    const footers = `  Section "Footer"
+    Button "Cancel"
+  Overlay "A"
+    Section "Footer"
+      Button "Cancel"`;
+    expect(warned(when('"Cancel" in "A"'), footers)).toEqual(['"Cancel"']);
+  });
+
   it("names only the text of a place outside every area", () => {
     const filters = '  Button "Clear"\n  Section "Filters"\n    Button "Clear"';
     expect(warned(when('"Clear" in "Filters"'), filters)).toEqual(['"Clear"']);
@@ -1043,7 +1052,7 @@ describe("buttons and links that no line reaches", () => {
 
   it("covers only Buttons with a when Button line", () => {
     const help = '  Overlay "Guide"\n    Button "Help"\n    Link "Help"';
-    expect(warned(when('Button "Help" in "Guide"'), help)).toEqual(['"Help" in "Guide"']);
+    expect(warned(when('Button "Help" in "Guide"'), help)).toEqual(['"Help"']);
   });
 
   it("writes once a text that no in line names, though it is in two areas", () => {

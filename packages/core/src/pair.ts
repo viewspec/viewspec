@@ -390,7 +390,7 @@ function listNarrowings(spec: ParseResult, line: SyntaxNode, text: string): Narr
  * Warns about the places of buttons and links that no `when` line reaches and that
  * submit no form. A text that a line with `in` names is written with an area of the place:
  * the innermost one where a new line would be less narrow than the lines that reach
- * other places of that text there, when there is one.
+ * other places of that text there, and with the text alone when no area is such.
  */
 function warnAboutUnused(
   result: ParseResult,
@@ -431,7 +431,7 @@ function warnAboutUnused(
           listDepths(place).length === 0,
       )
       .map(({ text, areas }) => {
-        const free = areas.findLast(
+        const area = areas.findLast(
           (name) =>
             !reached.some(
               (place) =>
@@ -440,7 +440,6 @@ function warnAboutUnused(
                 place.areas.lastIndexOf(name) >= place.depth,
             ),
         );
-        const area = free ?? areas.at(-1);
         return area !== undefined && narrowed.has(text)
           ? `${quote(text)} in ${quote(area)}`
           : quote(text);
