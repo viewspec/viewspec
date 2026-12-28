@@ -543,7 +543,10 @@ function suggestWhenSubject(
     const isValue = [...listValues(result), ...listDeclarations(result, "resource")].includes(
       first,
     );
-    return [...(rest === "" ? texts() : []), ...(isValue ? suggestRest(rest, changes) : [])];
+    return [
+      ...(rest.startsWith("becomes") ? [] : texts()),
+      ...(isValue ? suggestRest(rest, changes) : []),
+    ];
   }
   const screen = suggestRest(written, screenEvents);
   return screen.length > 0 ? screen : suggestRest(rest, changes);

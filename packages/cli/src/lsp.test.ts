@@ -614,7 +614,14 @@ describe("completion in a spec", () => {
       "not empty",
       "true",
     ]);
+    expect(await client.labels("photos.vsp", `${text}Image becomes not |`)).toEqual(["empty"]);
     expect(await client.labels("photos.vsp", `${text}Link |`)).toEqual(['"More"']);
+  });
+
+  it("offers the labels after several typed words that follow an element", async () => {
+    client.save("links.vl", 'screen "Links"\n\nView\n  Link "More"\n');
+    const text = 'screen "Links"\n\nuses "./links.vl"\n\nwhen Link See Mo|';
+    expect(await client.labels("links.vsp", text)).toEqual(['"More"']);
   });
 
   it("completes a when line written with extra spaces", async () => {
