@@ -18,7 +18,7 @@
 - `reading=rtl`이면 가로 순서와 정렬이 좌우로 뒤집힙니다.
 - 와이어프레임의 높이는 내용에 맞춰지므로 `height=full`은 그림을 바꾸지 않습니다. 다른 높이를 쓴 `Scroll`은 넘치는 내용을 자르고, `follow=end`이면 끝부분을 보여줍니다.
 - `pin`이 있는 요소에는 머무는 쪽에 굵은 선을 그립니다. `Layer`, `Input`, `TextArea`, `peek`이 있는 `Scroll` 안에서는 선 대신 그 자리에 그립니다. 내용을 자른 `Scroll`에서는 바로 안에 있는 고정 요소만 계속 보이게 그립니다.
-- `width=anchor`인 `Overlay`는 입력란 너비로 그립니다. 무엇이 여는지는 문서에 없기 때문입니다.
+- `width=anchor`인 `Overlay`는 문서에 `Input`, `TextArea`, `Select`가 하나뿐이고 그것이 이 `Overlay` 밖에 있으면 그 칸의 너비로 그립니다. 그렇지 않으면 정해진 너비로 그립니다. 무엇이 여는지는 문서에 없기 때문입니다.
 
 SVG는 구조 preview이며 polished UI mockup이 아닙니다.
 

@@ -56,6 +56,18 @@ function find(svg: string, text: string): Label {
   return label;
 }
 
+/** Reads the width of the first rect whose `width` follows the given attribute. */
+function rectWidth(svg: string, attribute: string): number {
+  const width = svg.match(new RegExp(`<rect[^>]* ${attribute} width="([\\d.]+)"`))?.[1];
+  if (width === undefined) {
+    throw new Error(`no rect with ${attribute} is drawn`);
+  }
+  return Number(width);
+}
+
+const anchorOverlay =
+  'Overlay "Countries" placement=anchor width=anchor label=hidden\n    Button "Kenya"';
+
 describe("wireframe layout", () => {
   it("places a column from top to bottom at the same left edge", () => {
     const svg = render('  Stack column gap=md\n    Text "First"\n    Text "Second"');
@@ -182,6 +194,72 @@ describe("wireframe layout", () => {
     expect(find(svg, "Overlay · right").y).toBeGreaterThan(find(svg, "Open").y);
     expect(find(svg, "Name").y).toBeGreaterThan(find(svg, "Edit profile").y);
   });
+
+  it.each([
+    [
+      "Input",
+      'Input "Country" placeholder="Type a country"\n    Icon "search" pin=left\n    Button "Clear" label=hidden pin=right\n      Icon "x"',
+    ],
+    ["TextArea", 'TextArea "Country"'],
+    ["Select", 'Select "Country"\n    Option "Kenya"'],
+  ])("draws an overlay with width=anchor as wide as the only %s of the screen", (_name, field) => {
+    const svg = render(`  ${field}\n  ${anchorOverlay}`);
+    const frame = rectWidth(svg, 'rx="6"');
+    const panel = rectWidth(svg, 'stroke-dasharray="6 4"');
+    expect(panel).toBe(frame);
+  });
+
+  it.each([
+    ["no field", 'Button "Open"'],
+    ["two fields", 'Input "Country"\n  Input "City"'],
+  ])("keeps an overlay with width=anchor at its own width on a screen with %s", (_name, body) => {
+    const svg = render(`  ${body}\n  ${anchorOverlay}`);
+    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(272);
+  });
+
+  it("keeps an overlay with width=anchor at its own width when another overlay has a second field", () => {
+    const svg = render(
+      `  Input "Country"\n  ${anchorOverlay}\n  Overlay "Dialog"\n    Input "Name"`,
+    );
+    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(272);
+  });
+
+  it("draws an overlay with width=anchor as wide as a field drawn after it in a later tab", () => {
+    const svg = render(
+      '  Tabs\n    Tab "One"\n      Text "First panel"\n    Tab "Two"\n      Input "Country"\n  Overlay "Countries" placement=anchor width=anchor label=hidden\n    Text "Kenya"',
+    );
+    const frame = rectWidth(svg, 'rx="6"');
+    const panel = rectWidth(svg, 'stroke-dasharray="6 4"');
+    expect(panel).toBe(frame);
+  });
+
+  it.each([
+    ["slots=6", 312],
+    ["slots=12 width=sm", 232],
+  ])(
+    "draws an overlay with width=anchor as wide as the whole box of the only Input with %s",
+    (attributes, width) => {
+      const svg = render(`  Input "Code" ${attributes}\n  ${anchorOverlay}`);
+      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(width);
+    },
+  );
+
+  it("draws an overlay with width=anchor as wide as the only field when it is in another overlay", () => {
+    const svg = render(
+      `  Button "Open"\n  ${anchorOverlay}\n  Overlay "Dialog" width=sm\n    Input "Name"`,
+    );
+    expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(220);
+  });
+
+  it.each(["Input", "TextArea", "Select"])(
+    "keeps an overlay with width=anchor at its own width when the only field is a %s inside it",
+    (keyword) => {
+      const svg = render(
+        `  Button "Open"\n  Overlay "Countries" placement=anchor width=anchor label=hidden\n    Stack column\n      ${keyword} "Search"\n    Button "Kenya"`,
+      );
+      expect(rectWidth(svg, 'stroke-dasharray="6 4"')).toBe(272);
+    },
+  );
 
   it("draws the first tab in place and the others below the screen", () => {
     const svg = render(
