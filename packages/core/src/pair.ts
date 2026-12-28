@@ -71,8 +71,16 @@ export function listTexts(
   elements: Iterable<string>,
   area?: string,
 ): string[] {
+  return listPlacedTexts(listPlaces(layout), elements, area);
+}
+
+function listPlacedTexts(
+  places: readonly LayoutPlace[],
+  elements: Iterable<string>,
+  area?: string,
+): string[] {
   const names = new Set(elements);
-  const texts = listPlaces(layout).flatMap(({ element, text, areas }) =>
+  const texts = places.flatMap(({ element, text, areas }) =>
     names.has(element) && (area === undefined || areas.includes(area)) ? [text] : [],
   );
   return [...new Set(texts)];
@@ -173,6 +181,12 @@ export function validatePair(
     checkScreens(screen, spec.screen);
   }
 
+  const placedLayouts = layouts.map(({ fileName, result: layout }) => ({
+    fileName,
+    places: listPlaces(layout),
+  }));
+  const places = placedLayouts.flatMap((layout) => layout.places);
+
   walkNodes(spec.nodes, (node, parent) => {
     const [first] = node.tokens;
     if (node.keyword === "label" && parent?.keyword === "field" && readText(node) !== undefined) {
@@ -236,7 +250,7 @@ export function validatePair(
       }
     }
   });
-  warnAboutUnused(result, spec, layouts, top);
+  warnAboutUnused(result, spec, layouts, places, top);
   return result.diagnostics;
 
   function checkScreens(token: Token, specScreen: string): void {
@@ -267,7 +281,7 @@ export function validatePair(
       return;
     }
     const found = [...controlElements].filter((control) =>
-      listAllTexts(layouts, [control]).includes(text),
+      listPlacedTexts(places, [control]).includes(text),
     );
     if (found.length === 0 || found.some((name) => typedElements.includes(name))) {
       return;
@@ -293,14 +307,14 @@ export function validatePair(
     const ofElement = element === undefined ? undefined : new Set([element]);
     const elements = ofElement ?? (line.keyword === "when" ? interactiveElements : disableElements);
     const narrowings = listNarrowings(spec, line, text);
-    for (const { fileName, result: layout } of layouts) {
-      const overlays = listOpenOverlays(listPlaces(layout), text, elements, narrowings);
+    for (const layout of placedLayouts) {
+      const overlays = listOpenOverlays(layout.places, text, elements, narrowings);
       if (overlays.length > 1) {
         report(
           result,
           token,
           "vsp.area.required",
-          `"${text}" is in the Overlays ${overlays.map(quote).join(", ")} of ${fileName}. Add in to say which one, as in ${quote(text)} in ${quote(overlays[0] ?? "")}.`,
+          `"${text}" is in the Overlays ${overlays.map(quote).join(", ")} of ${layout.fileName}. Add in to say which one, as in ${quote(text)} in ${quote(overlays[0] ?? "")}.`,
         );
         return;
       }
@@ -326,7 +340,7 @@ export function validatePair(
     if (token?.quoted === undefined) {
       return true;
     }
-    const texts = listAllTexts(layouts, elements, area?.quoted);
+    const texts = listPlacedTexts(places, elements, area?.quoted);
     const isFound = texts.includes(token.quoted);
     if (!isFound) {
       const similar = closest(token.quoted, texts);
@@ -340,14 +354,6 @@ export function validatePair(
     }
     return isFound;
   }
-}
-
-function listAllTexts(
-  layouts: readonly PairedLayout[],
-  elements: Iterable<string>,
-  area?: string,
-): string[] {
-  return [...new Set(layouts.flatMap(({ result }) => listTexts(result, elements, area)))];
 }
 
 /**
@@ -387,6 +393,7 @@ function warnAboutUnused(
   result: ParseResult,
   spec: ParseResult,
   layouts: readonly PairedLayout[],
+  places: readonly LayoutPlace[],
   top: Range,
 ): void {
   const whens = spec.nodes.filter((node) => node.keyword === "when").map(readWhen);
@@ -398,7 +405,6 @@ function warnAboutUnused(
   const narrowed = new Set(
     whens.flatMap((when) => (when.area ? when.labels.map((label) => label.quoted) : [])),
   );
-  const places = layouts.flatMap(({ result: layout }) => listPlaces(layout));
   const unused = ["Button", "Link"].flatMap((element) =>
     places
       .filter(
