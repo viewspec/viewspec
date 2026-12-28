@@ -10,7 +10,7 @@
     }
   ],
   "metadata": {
-    "version": "2026.12.2",
+    "version": "0.1.0",
     "license": "MIT",
     "description": "ViewLayout grammar for Tree-sitter",
     "links": { "repository": "https://github.com/viewspec/viewspec" }

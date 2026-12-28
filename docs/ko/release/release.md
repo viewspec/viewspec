@@ -1,22 +1,26 @@
 # 릴리스와 배포
 
-ViewSpec은 공개 패키지 버전에 CalVer를 사용합니다.
+ViewSpec은 npm 패키지, 태그, Neovim 확장, Zed 확장에 [SemVer](https://semver.org/lang/ko/)를 사용합니다. 모두 같은 버전을 씁니다. VS Code 확장만 버전이 따로 있습니다.
 
 ## 버전 형식
 
-형식:
+버전이 `0`으로 시작하는 동안에는 언어가 바뀔 수 있습니다.
 
-```text
-YYYY.M.PATCH
-```
+| 변경 | 올리는 자리 | 예 |
+| --- | --- | --- |
+| 되던 것이 안 되게 됨 | 두 번째 숫자 | `0.1.0`에서 `0.2.0` |
+| 그 밖의 모든 변경: 새 단어, 새 경고, 버그 수정 | 세 번째 숫자 | `0.1.0`에서 `0.1.1` |
 
-예:
+다음은 되던 것이 안 되게 되는 변경입니다.
 
-- `2026.7.0`
-- `2026.7.1`
-- `2026.8.0`
+- 오류가 없던 파일에서 `viewspec check`가 오류를 냅니다. 문서에 적힌 문법에 원래 어긋난 파일은 예외입니다.
+- 단어, 명령, 옵션, export가 없어지거나 뜻이 달라집니다.
 
-`PATCH`는 해당 월의 첫 릴리스에서 `0`으로 시작하고, 같은 달 추가 릴리스마다 증가합니다.
+`^0.1.0`은 `0.1.1`을 받지만 `0.2.0`은 받지 않습니다. 그래서 프로젝트가 직접 올리기 전에는 이런 변경을 받지 않습니다. `CHANGELOG.md` 항목은 **Breaking:** 으로 시작하고, 사용자가 무엇을 해야 하는지 적습니다.
+
+`1.0.0`은 `2.0.0` 전까지 기존 파일이 계속 동작한다고 약속할 때 배포합니다.
+
+**VS Code.** 확장은 `2027.1.0`처럼 `YYYY.M.PATCH`를 사용합니다. 이미 `2026.12.2`로 배포했고 VS Code는 더 높은 버전으로만 업데이트하므로, `0.x`로 바꾸면 기존 설치자가 업데이트를 받지 못합니다. `PATCH`는 매달 `0`부터 시작합니다.
 
 ## 패키지 매니저
 
@@ -55,7 +59,7 @@ done
 
 ## 릴리스
 
-1. 문서를 뺀 모든 곳의 이전 버전을 새 버전으로 바꿉니다. `git grep -F "<이전 버전>"`으로 파일을 찾습니다. `pnpm-lock.yaml`은 바꾸지 않습니다. 파서에도 버전이 들어 있으므로 `pnpm --filter tree-sitter-common generate`를 실행합니다.
+1. 문서를 뺀 모든 곳의 이전 버전을 새 버전으로 바꿉니다. `git grep -F "<이전 버전>"`으로 파일을 찾습니다. `pnpm-lock.yaml`은 바꾸지 않습니다. `editors/zed/Cargo.lock`에서는 `zed_viewspec` 항목만 바꿉니다. 다른 패키지의 버전이 우연히 같을 수 있기 때문입니다. 파서에도 버전이 들어 있으므로 `pnpm --filter tree-sitter-common generate`를 실행합니다. VS Code 확장을 마지막으로 배포한 뒤 `editors/vscode`, `packages/language-server`, `packages/core` 중 하나라도 바뀌었으면 `editors/vscode/package.json`의 버전도 올립니다. 확장에는 이 셋이 모두 들어갑니다. 마켓은 이미 있는 버전을 건너뜁니다.
 2. [CHANGELOG.md](../../../CHANGELOG.md)의 항목을 새 버전 아래로 옮깁니다.
 3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
 4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.

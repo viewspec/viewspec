@@ -398,7 +398,7 @@ Undisclosed AI-generated pull requests, generated bulk rewrites without an appro
 
 ## ADR-019: Use CalVer and npm provenance-ready public packages
 
-Status: Accepted
+Status: Accepted; ADR-039 supersedes CalVer
 
 ### Context
 
@@ -937,3 +937,38 @@ A form annotation or `run` uses an action. A value or a resource is used when it
 ### Consequences
 
 - A name that is only mentioned in free words counts as used, so some leftovers go unreported.
+
+## ADR-039: Use SemVer, starting again at 0.1.0
+
+Status: Accepted
+
+### Context
+
+ADR-019 chose CalVer. ViewSpec is a language: a release decides which files are valid. A CalVer number does not say whether existing files still work.
+
+`2026.12.2` looked like a patch, but it made several kinds of lines errors, including `type text`, which `2026.12.1` required. npm installs it for `^2026.12.0` without asking. It broke an example of the project's own website.
+
+The packages had been public for two days, and the VS Code Marketplace counted one install, so a change costs little now.
+
+### Decision
+
+The npm packages, the tags, and the Neovim and Zed extensions use SemVer and start at `0.1.0`. While the first number is `0`, a change that breaks files, commands, or exports raises the second number, and every other change raises the third. `docs/release/release.md` defines what breaks.
+
+The VS Code extension keeps `YYYY.M.PATCH` as its own version. VS Code updates only to the highest version, so an installed `2026.12.2` would never update to `0.x`.
+
+The publish workflow names the npm tag `latest` and marks the GitHub release as the latest. The npm CLI refuses a lower version without that tag; pnpm, which the workflow uses, does not, so there the tag only states the intent. GitHub otherwise picks the latest release from the date and the version, and may keep showing `v2026.12.2`.
+
+The `2026` versions stay on npm, marked as deprecated once `0.1.0` is out. Without that mark, pnpm 11 can still choose `2026.12.2` for `latest` while a newer version is less than 24 hours old.
+
+### Alternatives
+
+- Keep CalVer: rejected because users cannot see a breaking change, and npm's version ranges install it.
+- Start at `1.0.0`: rejected because the language still changes, and `1.0.0` promises stability.
+- Start above `2026`, such as `2027.0.0`: rejected because the first number would look like a year forever.
+- Unpublish the `2026` versions: rejected because it breaks projects that already installed them, and their numbers cannot be used again.
+
+### Consequences
+
+- `0.1.0` is newer than `2026.12.2` although it sorts lower. A project that depends on a `2026` version must change its range once.
+- A tool that picks the highest tag, such as lazy.nvim with `version = "*"`, stays on `v2026.12.2`. The documented installation follows the main branch and is not affected.
+- The VS Code extension shows another number than the CLI.

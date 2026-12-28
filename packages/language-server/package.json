@@ -1,6 +1,6 @@
 {
   "name": "@viewspec/language-server",
-  "version": "2026.12.2",
+  "version": "0.1.0",
   "description": "Completion, diagnostics, fixes, hover, and formatting for ViewLayout and ViewSpec in any editor.",
   "license": "MIT",
   "repository": {

@@ -2,23 +2,27 @@
 
 [한국어](../ko/release/release.md)
 
-ViewSpec uses CalVer for public package versions.
+ViewSpec uses [SemVer](https://semver.org) for its npm packages, its tags, and its Neovim and Zed extensions. They share one version. The VS Code extension has its own version.
 
 ## Version format
 
-Use:
+While the version starts with `0`, the language can still change:
 
-```text
-YYYY.M.PATCH
-```
+| Change | Raise | Example |
+| --- | --- | --- |
+| Something that worked stops working | the second number | `0.1.0` to `0.2.0` |
+| Anything else: a new word, a new warning, a fix | the third number | `0.1.0` to `0.1.1` |
 
-Examples:
+Something stops working when:
 
-- `2026.7.0`
-- `2026.7.1`
-- `2026.8.0`
+- `viewspec check` reports an error in a file that had none, unless the file was already against the documented grammar,
+- a word, a command, an option, or an export is removed or gets another meaning.
 
-`PATCH` starts at `0` for the first release in a month and increments for additional releases in the same month.
+`^0.1.0` accepts `0.1.1` but not `0.2.0`, so a project never gets such a change without asking for it. Start the entry in `CHANGELOG.md` with **Breaking:** and say what to do.
+
+Version `1.0.0` comes when the project promises to keep files working until `2.0.0`.
+
+**VS Code.** The extension uses `YYYY.M.PATCH`, such as `2027.1.0`. It was published as `2026.12.2`, and VS Code updates only to a higher version, so nobody who installed it would get `0.x`. `PATCH` starts at `0` each month.
 
 ## Package manager
 
@@ -57,7 +61,7 @@ A new package must exist on npm before it can trust the workflow, so publish its
 
 ## Release
 
-1. Set the new version everywhere the old one is written, except in documents: `git grep -F "<old version>"` lists the files. `pnpm-lock.yaml` is not one of them. Then run `pnpm --filter tree-sitter-common generate`, because the parsers contain the version.
+1. Set the new version everywhere the old one is written, except in documents: `git grep -F "<old version>"` lists the files. `pnpm-lock.yaml` is not one of them. In `editors/zed/Cargo.lock`, change only the entry `zed_viewspec`, because another package can have the same version. Then run `pnpm --filter tree-sitter-common generate`, because the parsers contain the version. If `editors/vscode`, `packages/language-server`, or `packages/core` changed since the last release of the VS Code extension, also raise the version in `editors/vscode/package.json`. The extension contains all three. The stores skip a version they already have.
 2. Move the entries of [CHANGELOG.md](../../CHANGELOG.md) under the new version.
 3. Run `pnpm run check` and `pnpm -r publish --dry-run --access public --no-git-checks`, and merge to `main`.
 4. If a grammar changed, set both `rev` values in `editors/zed/extension.toml` to a commit on `main` that contains the change. Zed downloads the Tree-sitter grammars from that commit.

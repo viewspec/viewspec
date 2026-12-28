@@ -18,4 +18,4 @@ Durable technical decisions must be recorded in [DECISIONS.md](../../DECISIONS.m
 
 ## Release authority
 
-Only maintainers with npm publishing access may publish packages. Releases follow the CalVer policy in [release.md](../release/release.md).
+Only maintainers with npm publishing access may publish packages. Releases follow the version policy in [release.md](../release/release.md).

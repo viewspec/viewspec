@@ -1,6 +1,11 @@
 # Changelog
 
-This project uses CalVer: `YYYY.M.PATCH`.
+This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
+
+## 0.1.0
+
+- Use SemVer instead of CalVer. This version does the same as `2026.12.2`, and it is newer although its number is lower. A project that depends on a `2026` version must ask for the new one once: `npm install @viewspec/cli@latest`.
+- Keep the CalVer versions of the VS Code extension, so installed extensions still update.
 
 ## 2026.12.2
 
