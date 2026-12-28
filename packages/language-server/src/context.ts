@@ -1,4 +1,4 @@
-import type { Diagnostic, DocumentKind, ParseResult } from "@viewspec/core";
+import type { Diagnostic, DocumentKind, PairedLayout, ParseResult } from "@viewspec/core";
 
 /** Everything a feature needs to know about the open document. */
 export interface DocumentContext {
@@ -7,12 +7,10 @@ export interface DocumentContext {
   result: ParseResult;
   /** The mistakes in the document, including labels that its layout does not have. */
   problems: Diagnostic[];
-  /** The file name without its extension; `screen` for an unsaved document. */
+  /** The file name before its first dot; `screen` for an unsaved document. */
   name: string;
-  /** The layout named by `uses`; absent for a layout document or a missing file. */
-  layout?: ParseResult;
-  /** The layout with the same file name, for a spec document that has no `uses` yet. */
-  sibling?: { uses: string; layout: ParseResult };
+  /** The layouts of a spec document; empty for a layout document or an unsaved one. */
+  layouts: PairedLayout[];
   /** Relative paths of the layout documents next to this one. */
   nearbyLayouts: string[];
 }

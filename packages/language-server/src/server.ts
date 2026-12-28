@@ -1,15 +1,18 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   draftViewSpec,
+  findLayouts,
   formatViewLayout,
   formatViewSpec,
   parseViewLayout,
   parseViewSpec,
+  screenFileName,
   validatePair,
   type Diagnostic as Problem,
   type DocumentKind,
+  type PairedLayout,
   type ParseResult,
   type Range as ProblemRange,
 } from "@viewspec/core";
@@ -157,26 +160,37 @@ export function startLanguageServer(version?: string): void {
     const path = toPath(uri);
     const problems = result.diagnostics;
     if (path === undefined) {
-      return { kind, source, result, problems, name: "screen", nearbyLayouts: [] };
+      return { kind, source, result, problems, name: "screen", layouts: [], nearbyLayouts: [] };
     }
-    const name = basename(path, extname(path));
+    const name = screenFileName(basename(path));
     if (kind === "vl") {
-      return { kind, source, result, problems, name, nearbyLayouts: [] };
+      return { kind, source, result, problems, name, layouts: [], nearbyLayouts: [] };
     }
-    const layout =
-      result.uses === undefined ? undefined : readLayout(resolve(dirname(path), result.uses));
-    const sibling = readLayout(join(dirname(path), `${name}.vl`));
+    const layouts = readLayouts(path);
     return {
       kind,
       source,
       result,
-      problems:
-        result.uses === undefined ? problems : [...problems, ...validatePair(result, layout)],
+      problems: [...problems, ...validatePair(result, basename(path), layouts)],
       name,
+      layouts,
       nearbyLayouts: listLayouts(dirname(path)),
-      ...(layout === undefined ? {} : { layout }),
-      ...(sibling === undefined ? {} : { sibling: { uses: `./${name}.vl`, layout: sibling } }),
     };
+  }
+
+  /** Reads the layouts of a spec: the saved ones and the open ones of its folder. */
+  function readLayouts(specPath: string): PairedLayout[] {
+    const folder = dirname(specPath);
+    const realFolder = toRealPath(folder);
+    const open = documents.all().flatMap(({ uri }) => {
+      const path = toPath(uri);
+      return path !== undefined && toRealPath(dirname(path)) === realFolder ? basename(path) : [];
+    });
+    const fileNames = new Set([...listLayouts(folder).map((path) => basename(path)), ...open]);
+    return findLayouts(basename(specPath), fileNames).flatMap((fileName) => {
+      const result = readLayout(join(folder, fileName));
+      return result === undefined ? [] : [{ fileName, result }];
+    });
   }
 
   /** Prefers the open document over the saved file. */
@@ -265,7 +279,7 @@ export function startLanguageServer(version?: string): void {
               edits: [
                 {
                   range: { start, end: start },
-                  newText: draftViewSpec(result, `./${name}.vl`),
+                  newText: draftViewSpec(result, `./${basename(layoutPath)}`),
                 },
               ],
             },
@@ -288,12 +302,13 @@ function toPath(uri: string): string | undefined {
   }
 }
 
-/** Follows links; a file that is not saved yet keeps its path. */
+/** Follows links; for a file that is not saved yet, those of its folder. */
 function toRealPath(path: string): string {
   try {
     return realpathSync.native(path);
   } catch {
-    return path;
+    const folder = dirname(path);
+    return folder === path ? path : join(toRealPath(folder), basename(path));
   }
 }
 

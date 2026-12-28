@@ -133,9 +133,9 @@ class Editor {
   }
 
   /** Sends a notification that says files changed on disk. */
-  async reportFileChange(path: string): Promise<void> {
+  async reportFileChange(path: string, type: 1 | 2 | 3 = 2): Promise<void> {
     await this.#connection.sendNotification("workspace/didChangeWatchedFiles", {
-      changes: [{ uri: this.uri(path), type: 2 }],
+      changes: [{ uri: this.uri(path), type }],
     });
   }
 
@@ -415,11 +415,11 @@ describe("completion in a spec", () => {
       "API keys",
     ],
     [
-      "the layout named by uses",
-      "login.vsp",
-      "screens/keys.vl",
+      "its only layout, which has a second name",
+      "mobile-only/keys.vsp",
+      "mobile-only/keys.mobile.vl",
       "API keys",
-      'uses "./screens/keys.vl"\n|',
+      "|",
       "API keys",
     ],
     [
@@ -810,7 +810,7 @@ describe("diagnostics", () => {
   it("reports a layout that does not exist, but not in an unsaved document", async () => {
     const text = 'screen "A"\n\nuses "./missing.vl"\n';
     await client.open("missing.vsp", text);
-    expect(await client.diagnose("missing.vsp")).toHaveLength(1);
+    expect(await client.diagnose("missing.vsp")).toMatchObject([{ code: "vsp.layout.missing" }]);
     await client.open("untitled:Untitled-1.vsp", text);
     expect(await client.diagnose("untitled:Untitled-1.vsp")).toEqual([]);
   });
@@ -820,14 +820,18 @@ describe("diagnostics", () => {
     symlinkSync(join(client.directory, "real"), join(client.directory, "link"));
     await client.open("real/linked.vl", layout.replace("Help", "Support"));
     const text =
-      'screen "Login"\n\nuses "./link/linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
-    await client.open("linked.vsp", text);
-    expect(await client.diagnose("linked.vsp")).toHaveLength(1);
+      'screen "Login"\n\nuses "./linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
+    await client.open("link/linked.vsp", text);
+    expect(await client.diagnose("link/linked.vsp")).toMatchObject([
+      { code: "vsp.when.unmatchedLabel" },
+    ]);
 
     client.save("folder/folder.vl/inner.txt", "");
-    await client.open("folder/a.vsp", 'screen "A"\n\nuses "./folder.vl"\n');
-    expect(await client.diagnose("folder/a.vsp")).toHaveLength(1);
-    expect(await client.labels("folder/a.vsp", 'screen "A"\n\nuses "|"')).toEqual([]);
+    await client.open("folder/folder.vsp", 'screen "A"\n\nuses "./folder.vl"\n');
+    expect(await client.diagnose("folder/folder.vsp")).toMatchObject([
+      { code: "vsp.layout.missing" },
+    ]);
+    expect(await client.labels("folder/folder.vsp", 'screen "A"\n\nuses "|"')).toEqual([]);
   });
 
   it("clears the problems of a closed document", async () => {
@@ -835,6 +839,50 @@ describe("diagnostics", () => {
     expect(await client.diagnose("closed.vl")).not.toEqual([]);
     await client.close("closed.vl");
     expect(await client.diagnose("closed.vl")).toEqual([]);
+  });
+});
+
+describe("a spec with several layouts", () => {
+  const view = (button: string) => `screen "Orders"\n\nView\n  Button "${button}"\n`;
+  const spec = (...buttons: string[]) =>
+    `screen "Orders"\n\nuses "./orders.vl"\n${buttons
+      .map((button) => `\nwhen "${button}" is pressed\n  do open it\n`)
+      .join("")}`;
+  const unmatched = { code: "vsp.when.unmatchedLabel" };
+
+  it("uses the unsaved content of a second layout", async () => {
+    client.save("unsaved/orders.vl", view("Sort"));
+    client.save("unsaved/orders.mobile.vl", view("Sort"));
+    await client.open("unsaved/orders.vsp", spec("Sort", "Filter"));
+    await client.open("unsaved/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("unsaved/orders.vsp")).toEqual([]);
+    await client.close("unsaved/orders.mobile.vl");
+    expect(await client.diagnose("unsaved/orders.vsp")).toMatchObject([unmatched]);
+  });
+
+  it("reads an open layout that was never saved, but not one of another folder", async () => {
+    client.save("fresh/orders.vl", view("Sort"));
+    await client.open("fresh/orders.vsp", spec("Sort", "Filter"));
+    await client.open("elsewhere/orders.vl", view("Filter"));
+    expect(await client.diagnose("fresh/orders.vsp")).toMatchObject([unmatched]);
+    await client.open("fresh/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("fresh/orders.vsp")).toEqual([]);
+    await client.close("fresh/orders.mobile.vl");
+    await client.close("elsewhere/orders.vl");
+  });
+
+  it("checks an open spec again when a layout file is created or deleted", async () => {
+    client.save("watched/orders.vl", view("Sort"));
+    await client.open("watched/orders.vsp", spec("Sort", "Filter"));
+    expect(await client.diagnose("watched/orders.vsp")).toMatchObject([unmatched]);
+
+    client.save("watched/orders.mobile.vl", view("Filter"));
+    await client.reportFileChange("watched/orders.mobile.vl", 1);
+    expect(await client.diagnose("watched/orders.vsp")).toEqual([]);
+
+    rmSync(join(client.directory, "watched/orders.mobile.vl"));
+    await client.reportFileChange("watched/orders.mobile.vl", 3);
+    expect(await client.diagnose("watched/orders.vsp")).toMatchObject([unmatched]);
   });
 });
 
@@ -870,8 +918,8 @@ describe("code actions", () => {
   });
 
   it("marks a problem that leaves the document valid as a warning", async () => {
-    await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
-    expect(await client.diagnose("warn.vsp")).toMatchObject([
+    await client.open("login.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
+    expect(await client.diagnose("login.vsp")).toMatchObject([
       { severity: 2, code: "vsp.button.unused" },
     ]);
   });

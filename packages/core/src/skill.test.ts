@@ -26,7 +26,10 @@ describe("agent skill", () => {
     const layout = parseViewLayout(layoutSource);
     const spec = parseViewSpec(specSource);
     expect(layout.screen).toBe("Loans");
-    expect([...layout.diagnostics, ...spec.diagnostics, ...validatePair(spec, layout)]).toEqual([]);
+    const pairProblems = validatePair(spec, "loans.vsp", [
+      { fileName: "loans.vl", result: layout },
+    ]);
+    expect([...layout.diagnostics, ...spec.diagnostics, ...pairProblems]).toEqual([]);
     expect(formatViewLayout(layoutSource)).toBe(layoutSource);
     expect(formatViewSpec(specSource)).toBe(specSource);
   });

@@ -238,8 +238,8 @@ function suggestLayoutLines(document: DocumentContext): Suggestion[] {
   return lines.filter(({ label }) => !document.result.nodes.some((node) => node.keyword === label));
 }
 
-function writeScreen({ layout, sibling, name }: DocumentContext): string {
-  const screen = (layout ?? sibling?.layout)?.screen || toScreenName(name);
+function writeScreen({ layouts, name }: DocumentContext): string {
+  const screen = layouts[0]?.result.screen || toScreenName(name);
   return `screen "\${1:${escapeSnippet(quote(screen).slice(1, -1))}}"`;
 }
 
@@ -342,7 +342,7 @@ function suggestInteractiveElements(): Suggestion[] {
 
 /** Lists the texts of the layout that the quoted argument of this line can name. */
 function suggestTexts(
-  { layout, nearbyLayouts }: DocumentContext,
+  { layouts, nearbyLayouts }: DocumentContext,
   before: string,
   ancestors: Ancestor[],
 ): string[] {
@@ -350,29 +350,29 @@ function suggestTexts(
   if (keyword === "uses") {
     return nearbyLayouts;
   }
-  if (layout === undefined) {
-    return [];
-  }
+  const listLayoutTexts = (names: Iterable<string>): string[] => [
+    ...new Set(layouts.flatMap(({ result }) => listTexts(result, names))),
+  ];
   if (keyword === "label" && ancestors[0]?.words[0] === "field") {
-    return listTexts(layout, controlElements).filter((text) => text !== "");
+    return listLayoutTexts(controlElements).filter((text) => text !== "");
   }
   if (keyword === "disable") {
-    return /"\s+when\s/.test(before) ? [] : listTexts(layout, disableElements);
+    return /"\s+when\s/.test(before) ? [] : listLayoutTexts(disableElements);
   }
   if (keyword === "when") {
-    return listTexts(layout, interactiveElements.has(element) ? [element] : interactiveElements);
+    return listLayoutTexts(interactiveElements.has(element) ? [element] : interactiveElements);
   }
   if (keyword === "show" && /"\s+when\s+"?$/.test(before)) {
-    return listTexts(layout, interactiveElements);
+    return listLayoutTexts(interactiveElements);
   }
   if (keyword === "show") {
-    return listTexts(layout, element === "each" ? repeatedElements : textElements);
+    return listLayoutTexts(element === "each" ? repeatedElements : textElements);
   }
   const isFreeWords = keyword === "do" || !stepNames.includes(keyword);
   if (["when", "success"].includes(ancestors[0]?.words[0] ?? "") && isFreeWords) {
-    return listTexts(layout, textElements);
+    return listLayoutTexts(textElements);
   }
-  return listTexts(layout, revealElements.get(keyword) ?? []);
+  return listLayoutTexts(revealElements.get(keyword) ?? []);
 }
 
 function suggestLines(document: DocumentContext, ancestors: Ancestor[]): Suggestion[] {
@@ -402,14 +402,14 @@ function suggestLines(document: DocumentContext, ancestors: Ancestor[]): Suggest
   return suggestKeywords(document, parentKeyword, parent);
 }
 
-function suggestDraft({ sibling, name }: DocumentContext): Suggestion[] {
-  if (sibling === undefined || sibling.layout.diagnostics.length > 0) {
+function suggestDraft({ layouts: [layout] }: DocumentContext): Suggestion[] {
+  if (layout === undefined || layout.result.diagnostics.length > 0) {
     return [];
   }
-  const source = draftViewSpec(sibling.layout, sibling.uses);
+  const source = draftViewSpec(layout.result, `./${layout.fileName}`);
   return [
     {
-      label: `screen: draft from ${name}.vl`,
+      label: `screen: draft from ${layout.fileName}`,
       text: source,
       kind: CompletionItemKind.File,
       detail: "Forms and interactions for the layout next to this file.",

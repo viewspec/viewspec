@@ -139,7 +139,8 @@ it("checks the files in a linked folder", () => {
 it("reads a linked folder as the folder it points to", () => {
   mkdirSync(join(directory, "shared", "specs"), { recursive: true });
   writeFileSync(join(directory, "shared", "a.vl"), 'screen "A"\n\nView\n  Buton "B"\n');
-  writeFileSync(join(directory, "shared", "specs", "a.vsp"), 'screen "A"\n\nuses "../a.vl"\n');
+  writeFileSync(join(directory, "shared", "specs", "a.vsp"), 'screen "A"\n\nuses "./a.vl"\n');
+  writeFileSync(join(directory, "shared", "specs", "a.vl"), 'screen "A"\n\nView\n');
   symlinkSync(join(directory, "shared", "specs"), join(directory, "linked"));
   symlinkSync(join(directory, "shared"), join(directory, "other"));
   expect(runCli("check", "linked/**/*.vsp")).toEqual({ status: 0, stderr: "" });
@@ -176,24 +177,13 @@ describe("viewspec check on a paired spec", () => {
     expect(stderr).toContain("login.vsp:5:6 vsp.when.unmatchedLabel");
   });
 
-  it("fails when the spec names another spec", () => {
-    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./login.vsp"));
-    const { status, stderr } = runCli("check", "login.vsp");
-    expect(status).toBe(1);
-    expect(stderr).toContain("login.vsp:3:6 vsp.uses.missing");
-  });
-
-  it("fails when the layout does not exist", () => {
-    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./missing.vl"));
-    const { status, stderr } = runCli("check", "login.vsp");
-    expect(status).toBe(1);
-    expect(stderr).toContain("login.vsp:3:6 vsp.uses.missing");
-  });
-
   it("fails when the layout is a link that points at itself", () => {
     symlinkSync(join(directory, "loop.vl"), join(directory, "loop.vl"));
-    writeFileSync(join(directory, "login.vsp"), spec.replace("./login.vl", "./loop.vl"));
-    expect(runCli("check", "login.vsp").stderr).toContain("login.vsp:3:6 vsp.uses.missing");
+    writeFileSync(join(directory, "loop.vsp"), spec.replace("./login.vl", "./loop.vl"));
+    const { status, stderr } = runCli("check", "loop.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toContain("loop.vsp:1:");
+    expect(stderr).toContain("vsp.layout.missing");
   });
 
   it("fails when a do line quotes a text that the layout does not have", () => {
@@ -223,7 +213,7 @@ describe("viewspec check on a paired spec", () => {
     writeFileSync(join(directory, "login.vsp"), 'screen "Login"\n\nuses "./login.vl"\n');
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(0);
-    expect(stderr).toContain("login.vsp:3:1 warning vsp.button.unused");
+    expect(stderr).toMatch(/login\.vsp:1:\d+ warning vsp\.button\.unused/);
   });
 
   it("warns about an unused name but succeeds", () => {
@@ -234,5 +224,79 @@ describe("viewspec check on a paired spec", () => {
     const { status, stderr } = runCli("check", "login.vsp");
     expect(status).toBe(0);
     expect(stderr).toContain("login.vsp:5:10 warning vsp.resource.unused");
+  });
+});
+
+describe("viewspec check pairs a spec by its file name", () => {
+  const view = (button: string, screen = "Orders") =>
+    `screen "${screen}"\n\nView\n  Button "${button}"\n`;
+  const spec = (...buttons: string[]) =>
+    `screen "Orders"\n\nuses "./orders.vl"\n${buttons
+      .map((button) => `\nwhen "${button}" is pressed\n  do open it\n`)
+      .join("")}`;
+
+  function save(path: string, text: string): void {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), text);
+  }
+
+  it("reads every layout of the spec from disk when only the spec is given", () => {
+    save("orders.vl", view("Sort"));
+    save("orders.mobile.vl", view("Filter"));
+    save("orders.vsp", spec("Sort", "Filter"));
+    expect(runCli("check", "orders.vsp")).toEqual({ status: 0, stderr: "" });
+  });
+
+  it("does not pair a layout whose name only starts the same", () => {
+    save("orders.vl", view("Sort"));
+    save("orders.mobile.vl", view("Filter"));
+    save("orders-old.vl", view("Export"));
+    save("orders.vsp", spec("Sort", "Filter", "Export"));
+    const { status, stderr } = runCli("check", "orders.vsp");
+    expect(status).toBe(1);
+    expect(stderr.trim().split("\n")).toEqual([
+      expect.stringMatching(/orders\.vsp:11:6 vsp\.when\.unmatchedLabel .*orders\.mobile\.vl/),
+    ]);
+  });
+
+  it("does not pair a layout in another folder", () => {
+    save("other/orders.vl", view("Sort"));
+    save("screens/orders.vsp", spec("Sort").replace("./orders.vl", "../other/orders.vl"));
+    const { status, stderr } = runCli("check", "**/orders.{vl,vsp}");
+    expect(status).toBe(1);
+    expect(stderr).toContain("vsp.layout.missing");
+  });
+
+  it("passes a spec whose only layout has a second name", () => {
+    save("orders.mobile.vl", view("Filter"));
+    save("orders.vsp", spec("Filter"));
+    expect(runCli("check", "orders.vsp")).toEqual({ status: 0, stderr: "" });
+  });
+
+  it("fails for a spec without a layout and names the file to add", () => {
+    save("orders.vsp", spec());
+    const { status, stderr } = runCli("check", "orders.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/orders\.vsp:1:\d+ vsp\.layout\.missing .*orders\.vl/);
+  });
+
+  it("fails for a second layout that names another screen", () => {
+    save("orders.vl", view("Sort"));
+    save("orders.mobile.vl", view("Sort", "Order list"));
+    save("orders.vsp", spec("Sort"));
+    const { status, stderr } = runCli("check", "orders.vsp");
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/orders\.vsp:1:8 vsp\.screen\.mismatch .*orders\.mobile\.vl/);
+  });
+
+  it("fails for a spec with a second dot in its name", () => {
+    save("orders.vl", view("Sort"));
+    save("orders.mobile.vl", view("Sort"));
+    save("orders.mobile.vsp", spec("Sort").replace("./orders.vl", "./orders.mobile.vl"));
+    const { status, stderr } = runCli("check", "orders.mobile.vsp");
+    expect(status).toBe(1);
+    expect(stderr.trim().split("\n")).toEqual([
+      expect.stringMatching(/orders\.mobile\.vsp:\d+:\d+ vsp\.name\.dot .*orders\.vsp/),
+    ]);
   });
 });

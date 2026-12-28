@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseViewLayout, parseViewSpec, validatePair } from "./index.js";
+import {
+  findLayouts,
+  parseViewLayout,
+  parseViewSpec,
+  screenFileName,
+  validatePair,
+  type ParseResult,
+} from "./index.js";
 
 const layout = parseViewLayout(`screen "Profile"
 
@@ -17,8 +24,12 @@ function parse(body: string) {
   return parseViewSpec(`screen "Profile"\n\nuses "./profile.vl"\n\n${body}`);
 }
 
+function pairWith(spec: ParseResult, name: string, paired: ParseResult) {
+  return validatePair(spec, `${name}.vsp`, [{ fileName: `${name}.vl`, result: paired }]);
+}
+
 function diagnoseAll(body: string) {
-  return validatePair(parse(body), layout);
+  return pairWith(parse(body), "profile", layout);
 }
 
 function diagnose(body: string) {
@@ -109,8 +120,8 @@ when isDriving becomes true
     const tabs = parseViewLayout('screen "T"\n\nView\n  Tabs\n    Tab "One"\n');
     const spec = (outcome: string) =>
       parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\naction a\n  success\n    ${outcome} "One"\n`);
-    expect(validatePair(spec("open"), tabs)).toEqual([]);
-    expect(validatePair(spec(keyword), tabs)).toMatchObject([{ code: "vsp.target.unmatched" }]);
+    expect(pairWith(spec("open"), "t", tabs)).toEqual([]);
+    expect(pairWith(spec(keyword), "t", tabs)).toMatchObject([{ code: "vsp.target.unmatched" }]);
   });
 
   it("reports an open target that is not an overlay, section, or tab", () => {
@@ -127,7 +138,9 @@ when isDriving becomes true
       .map((label) => `disable "${label}" when done is false`)
       .join("\n");
     const spec = parse(`state\n  done: boolean\n\n${lines}\n`);
-    expect(validatePair(spec, named).filter(({ severity }) => severity !== "warning")).toEqual([]);
+    expect(
+      pairWith(spec, "profile", named).filter(({ severity }) => severity !== "warning"),
+    ).toEqual([]);
   });
 
   it.each([
@@ -136,7 +149,7 @@ when isDriving becomes true
   ])("reports disable of %s", (_name, label, expected) => {
     const quiz = parseViewLayout('screen "Profile"\n\nView\n  Button "Submit"\n  Text "Answers"\n');
     const spec = parse(`state\n  done: boolean\n\ndisable "${label}" when done is false\n`);
-    const errors = validatePair(spec, quiz).filter(({ severity }) => severity !== "warning");
+    const errors = pairWith(spec, "profile", quiz).filter(({ severity }) => severity !== "warning");
     expect(errors).toMatchObject([
       { code: "vsp.disable.unmatchedText", line: 8, column: 9, ...expected },
     ]);
@@ -144,7 +157,9 @@ when isDriving becomes true
 
   it("reports only the syntax of a wrong disable line, whatever its text", () => {
     const spec = parse('state\n  done: boolean\n\ndisable "Nope" when done is ready\n');
-    const errors = validatePair(spec, layout).filter(({ severity }) => severity !== "warning");
+    const errors = pairWith(spec, "profile", layout).filter(
+      ({ severity }) => severity !== "warning",
+    );
     expect(errors).toEqual([]);
   });
 
@@ -160,7 +175,7 @@ when isDriving becomes true
       {
         code: "vsp.button.unused",
         severity: "warning",
-        line: 3,
+        line: 1,
         message: expect.stringContaining('"Edit"'),
       },
     ]);
@@ -174,7 +189,7 @@ when isDriving becomes true
     const spec = parseViewSpec(
       'screen "F"\n\nuses "./f.vl"\n\nform F @save\n  field name\n    label "Name"\n\naction save\n',
     );
-    const [warning, ...rest] = validatePair(spec, form);
+    const [warning, ...rest] = pairWith(spec, "f", form);
     expect(rest).toEqual([]);
     expect(warning?.message).toContain('"Cancel"');
     expect(warning?.message).not.toContain('"Save"');
@@ -187,7 +202,7 @@ when isDriving becomes true
     const spec = parseViewSpec(
       'screen "F"\n\nuses "./f.vl"\n\nform F @login\n  field name\n    label "Name"\n\naction login\n',
     );
-    expect(validatePair(spec, forms).map(({ message }) => message)).toEqual([
+    expect(pairWith(spec, "f", forms).map(({ message }) => message)).toEqual([
       'Nothing says what these buttons and links do: "Apply".',
     ]);
   });
@@ -206,7 +221,7 @@ when isDriving becomes true
     (_, body, line, column) => {
       const rows = parseViewLayout('screen "T"\n\nView\n  Text "Rows"\n');
       const spec = parseViewSpec(`screen "T"\n\nuses "./t.vl"\n\n${body}`);
-      const diagnostics = validatePair(spec, rows);
+      const diagnostics = pairWith(spec, "t", rows);
       expect(diagnostics).toMatchObject([
         { code: "vsp.step.unmatchedText", line, column, fix: { text: '"Rows"' } },
       ]);
@@ -220,7 +235,7 @@ when isDriving becomes true
       'screen "T"\n\nuses "./t.vl"\n\nwhen "Confirm" changes\n  do reread "Confirm"\n',
     );
     expect(
-      validatePair(spec, dialog).filter(({ code }) => code === "vsp.step.unmatchedText"),
+      pairWith(spec, "t", dialog).filter(({ code }) => code === "vsp.step.unmatchedText"),
     ).toEqual([]);
   });
 
@@ -229,8 +244,9 @@ when isDriving becomes true
       'screen "L"\n\nView\n  List "Items" label=hidden\n    Text "Mug"\n  Text "None"\n',
     );
     const check = (line: string) =>
-      validatePair(
+      pairWith(
         parseViewSpec(`screen "L"\n\nuses "./l.vl"\n\nresource Items\n\n${line}\n`),
+        "l",
         list,
       ).map((diagnostic) => diagnostic.code);
     expect(check('show each item in Items like the samples in "Items"')).toEqual([]);
@@ -253,7 +269,7 @@ when isDriving becomes true
     const spec = parseViewSpec(
       `screen "T"\n\nuses "./t.vl"\n\nform F @save\n  field a\n    label "${label}"\n    type ${type}\n\naction save\n`,
     );
-    return validatePair(spec, controls);
+    return pairWith(spec, "t", controls);
   }
 
   it.each(["TextArea", "Select", "Radio", "Checkbox", "Switch", "Slider", "Calendar"])(
@@ -266,7 +282,7 @@ when isDriving becomes true
           line: 8,
           column: 10,
           length: 8,
-          message: expect.stringContaining(`${element} in ./t.vl`),
+          message: expect.stringContaining(`${element} in t.vl`),
           fix: { title: "Remove this line", text: "", removesLine: true },
         },
       ]);
@@ -322,8 +338,9 @@ when isDriving becomes true
   });
 
   function diagnoseScreens(layoutScreen: string, specScreen: string) {
-    return validatePair(
+    return pairWith(
       parseViewSpec(`${specScreen}\n\nuses "./t.vl"\n`),
+      "t",
       parseViewLayout(`${layoutScreen}\n\nView\n  Text "Hello"\n`),
     );
   }
@@ -336,7 +353,7 @@ when isDriving becomes true
         line: 1,
         column: 8,
         length: 9,
-        message: expect.stringContaining('"Login" in ./t.vl'),
+        message: expect.stringContaining('"Login" in t.vl'),
         fix: { title: 'Change to "Login"', line: 1, column: 8, length: 9, text: '"Login"' },
       },
     ]);
@@ -354,8 +371,215 @@ when isDriving becomes true
     expect(diagnoseScreens(layoutScreen, specScreen)).toEqual([]);
   });
 
-  it("reports only uses when the layout of a differently named spec is missing", () => {
-    const spec = parseViewSpec('screen "Sign in"\n\nuses "./missing.vl"\n');
-    expect(validatePair(spec, undefined).map(({ code }) => code)).toEqual(["vsp.uses.missing"]);
+  it("reports only the missing layout of a spec that has none", () => {
+    const spec = parseViewSpec(
+      'screen "Sign in"\n\nuses "./t.vl"\n\nwhen "Help" is pressed\n  open "Menu"\n',
+    );
+    expect(validatePair(spec, "orders.vsp", [])).toMatchObject([
+      {
+        code: "vsp.layout.missing",
+        line: 1,
+        message: expect.stringContaining("orders.vl"),
+      },
+    ]);
+  });
+});
+
+describe("the screen name of a file", () => {
+  it.each([
+    ["orders.vl", "orders"],
+    ["orders.vsp", "orders"],
+    ["orders.mobile.vl", "orders"],
+    ["orders.mobile.dark.vl", "orders"],
+    ["orders-old.vl", "orders-old"],
+  ])("of %s is %s", (fileName, name) => {
+    expect(screenFileName(fileName)).toBe(name);
+  });
+
+  it("finds every layout of a spec, the one without a second name first", () => {
+    const fileNames = [
+      "orders.tv.vl",
+      "orders-old.vl",
+      "orders.vsp",
+      "orders.vl",
+      "invoices.vl",
+      "orders.notes.txt",
+      "orders.mobile.vl",
+    ];
+    expect(findLayouts("orders.vsp", fileNames)).toEqual([
+      "orders.vl",
+      "orders.mobile.vl",
+      "orders.tv.vl",
+    ]);
+    expect(findLayouts("orders.vsp", new Set(["orders.tv.vl", "orders.mobile.vl"]))).toEqual([
+      "orders.mobile.vl",
+      "orders.tv.vl",
+    ]);
+  });
+});
+
+describe("pairing a spec with several layouts", () => {
+  function screenLayout(body: string, screen = 'screen "Orders"') {
+    return parseViewLayout(`${screen}\n\nView\n${body}\n`);
+  }
+
+  function diagnose(body: string, base: string, mobile: string) {
+    return validatePair(
+      parseViewSpec(`screen "Orders"\n\nuses "./orders.vl"\n\n${body}`),
+      "orders.vsp",
+      [
+        { fileName: "orders.vl", result: screenLayout(base) },
+        { fileName: "orders.mobile.vl", result: screenLayout(mobile) },
+      ],
+    );
+  }
+
+  it("accepts a button that only one layout has, without a warning", () => {
+    expect(
+      diagnose('when "Filter" is pressed\n  do filter\n', '  Text "All"', '  Button "Filter"'),
+    ).toEqual([]);
+  });
+
+  it("accepts labels, typed fields, targets, and texts that are each in one layout", () => {
+    const body = `resource Items
+
+form F @save
+  field query
+    label "Query"
+    type password
+
+show "Empty" when Items is empty
+
+disable "Sort" when Items is empty
+
+action save
+  success
+    close "Help"
+    do scroll to "Empty"
+`;
+    expect(
+      diagnose(
+        body,
+        '  Button "Sort"\n  Checkbox "Query"',
+        '  Input "Query"\n  Text "Empty"\n  Overlay "Help"',
+      ).filter(({ severity }) => severity !== "warning"),
+    ).toEqual([]);
+  });
+
+  it("suggests a text of any layout for one that no layout has, and names the layouts", () => {
+    expect(
+      diagnose(
+        'when "Fliter" is pressed\n  do filter\n',
+        '  Text "All"',
+        '  Button "Filter"',
+      ).filter(({ severity }) => severity !== "warning"),
+    ).toMatchObject([
+      {
+        code: "vsp.when.unmatchedLabel",
+        message: expect.stringMatching(/orders\.vl.*orders\.mobile\.vl/),
+        fix: { text: '"Filter"' },
+      },
+    ]);
+  });
+
+  it("names the layouts whose controls cannot take the type of a field", () => {
+    const [diagnostic, ...rest] = diagnose(
+      'form F @save\n  field a\n    label "Agree"\n    type password\n\naction save\n',
+      '  Checkbox "Agree"',
+      '  Switch "Agree"',
+    );
+    expect(rest).toEqual([]);
+    expect(diagnostic?.code).toBe("vsp.field.typeElement");
+    expect(diagnostic?.message).toContain("orders.vl");
+    expect(diagnostic?.message).toContain("orders.mobile.vl");
+  });
+
+  it("warns once, on the screen line, about a button of two layouts that no line mentions", () => {
+    expect(diagnose("", '  Button "Filter"', '  Button "Filter"')).toMatchObject([
+      {
+        code: "vsp.button.unused",
+        severity: "warning",
+        line: 1,
+        message: 'Nothing says what these buttons and links do: "Filter".',
+      },
+    ]);
+  });
+
+  it("warns once about the unused buttons of all layouts together", () => {
+    const diagnostics = diagnose("", '  Button "Sort"', '  Button "Filter"');
+    expect(diagnostics.map(({ code }) => code)).toEqual(["vsp.button.unused"]);
+    expect(diagnostics[0]?.message).toContain('"Sort"');
+    expect(diagnostics[0]?.message).toContain('"Filter"');
+  });
+
+  it("does not warn about a button that submits a form in any layout", () => {
+    expect(
+      diagnose(
+        'form F @save\n  field a\n    label "Name"\n\naction save\n',
+        '  Button "Send"',
+        '  Form\n    Input "Name"\n    Button "Send"',
+      ),
+    ).toEqual([]);
+  });
+
+  function diagnoseNames(...screens: string[]) {
+    return validatePair(
+      parseViewSpec('screen "Orders"\n\nuses "./orders.vl"\n'),
+      "orders.vsp",
+      screens.map((screen, index) => ({
+        fileName: ["orders.vl", "orders.mobile.vl", "orders.tv.vl"][index] ?? "",
+        result: screenLayout('  Text "All"', screen),
+      })),
+    );
+  }
+
+  it("names the one layout whose screen differs, without a fix when another one agrees", () => {
+    const diagnostics = diagnoseNames('screen "Orders"', 'screen "Order list"');
+    expect(diagnostics).toMatchObject([
+      {
+        code: "vsp.screen.mismatch",
+        line: 1,
+        message: expect.stringContaining("orders.mobile.vl"),
+      },
+    ]);
+    expect(diagnostics[0]?.message).not.toContain("orders.vl");
+    expect(diagnostics[0]?.fix).toBeUndefined();
+  });
+
+  it.each([
+    ["every layout has that name", ['screen "Order list"', 'screen "Order list"']],
+    ["the only other layout has no screen name", ['screen "Order list"', ""]],
+  ])("reports one differing screen name once and offers it when %s", (_, screens) => {
+    expect(diagnoseNames(...screens)).toMatchObject([
+      { code: "vsp.screen.mismatch", fix: { text: '"Order list"' } },
+    ]);
+  });
+
+  it("names every layout that has the same differing screen name", () => {
+    const diagnostics = diagnoseNames('screen "Order list"', 'screen "Order list"');
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toContain("orders.vl");
+    expect(diagnostics[0]?.message).toContain("orders.mobile.vl");
+  });
+
+  it("reports each differing screen name without a fix", () => {
+    const diagnostics = diagnoseNames('screen "Order list"', 'screen "History"');
+    expect(diagnostics.map(({ code, fix }) => [code, fix])).toEqual([
+      ["vsp.screen.mismatch", undefined],
+      ["vsp.screen.mismatch", undefined],
+    ]);
+  });
+
+  it("reports only the name of a spec that has a second dot", () => {
+    const spec = parseViewSpec(
+      'screen "Order list"\n\nuses "./orders.vl"\n\nwhen "Nope" is pressed\n  do filter\n',
+    );
+    const layouts = [{ fileName: "orders.vl", result: screenLayout('  Button "Filter"') }];
+    for (const paired of [layouts, []]) {
+      expect(validatePair(spec, "orders.mobile.vsp", paired)).toMatchObject([
+        { code: "vsp.name.dot", message: expect.stringContaining("orders.vsp") },
+      ]);
+      expect(validatePair(spec, "orders.mobile.vsp", paired)).toHaveLength(1);
+    }
   });
 });

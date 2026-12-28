@@ -28,7 +28,10 @@ function check(source: string): unknown[] {
   const text = draftViewSpec(layout, "./screen.vl");
   const spec = parseViewSpec(text);
   expect(formatViewSpec(text)).toBe(text);
-  return [...layout.diagnostics, ...spec.diagnostics, ...validatePair(spec, layout)];
+  const pairProblems = validatePair(spec, "screen.vsp", [
+    { fileName: "screen.vl", result: layout },
+  ]);
+  return [...layout.diagnostics, ...spec.diagnostics, ...pairProblems];
 }
 
 describe("draftViewSpec", () => {

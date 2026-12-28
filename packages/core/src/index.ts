@@ -40,7 +40,7 @@ export {
   valueTypes,
 } from "./language.js";
 export { parseViewLayout, readAttribute, type AttributeToken } from "./layout.js";
-export { listTexts, validatePair } from "./pair.js";
+export { findLayouts, listTexts, screenFileName, validatePair, type PairedLayout } from "./pair.js";
 export {
   listDeclarations,
   listValues,

@@ -1,9 +1,18 @@
 #!/usr/bin/env node
 
-import { existsSync, globSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  findLayouts,
   formatViewLayout,
   formatViewSpec,
   layoutTemplates,
@@ -173,11 +182,16 @@ function validateSpecLayoutLinks(
 ): Array<Diagnostic & { file: string }> {
   const layouts = new Map(documents.map((document) => [document.path, document.result]));
   return documents
-    .filter(({ result }) => result.kind === "vsp" && result.uses !== undefined)
+    .filter(({ result }) => result.kind === "vsp")
     .flatMap((spec) => {
-      const path = resolve(dirname(spec.path), spec.result.uses ?? "");
-      const layout = extname(path) === ".vl" ? (layouts.get(path) ?? readLayout(path)) : undefined;
-      return validatePair(spec.result, layout).map((diagnostic) => ({
+      const folder = dirname(spec.path);
+      const specName = basename(spec.path);
+      const paired = findLayouts(specName, readdirSync(folder)).flatMap((fileName) => {
+        const path = join(folder, fileName);
+        const result = layouts.get(path) ?? readLayout(path);
+        return result === undefined ? [] : [{ fileName, result }];
+      });
+      return validatePair(spec.result, specName, paired).map((diagnostic) => ({
         ...diagnostic,
         file: spec.path,
       }));
