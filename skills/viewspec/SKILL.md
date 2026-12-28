@@ -105,7 +105,7 @@ action renewLoan
 ### Choices that go wrong
 
 - **Another arrangement is another layout, not another `.vsp`.** For a mobile arrangement, write `login.mobile.vl` with the same `screen` name and keep the one `login.vsp`. A button that only one layout has is fine; its `when` goes in that `.vsp`.
-- **Say which one only when it matters.** `when "Cancel" in "Delete order" is pressed` narrows a line to an `Overlay`, `Section`, `Tab`, `List`, or `Table`. A text in two dialogs needs it.
+- **Say which one only when it matters.** `when "Cancel" in "Delete order" is pressed` narrows a line to an `Overlay`, `Section`, `Tab`, `List`, or `Table`. For a text in two dialogs, a line without `in` is an error unless other lines with `in` leave it only one.
 - **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
 - **`show` or `when`.** `show` says while a text is visible; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
 - **`action` is for work that can fail, a form, or steps used twice.** Opening a menu is a step under `when`.

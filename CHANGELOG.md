@@ -6,7 +6,7 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 
 - **Breaking:** Pair a `.vsp` with its layouts by file name, and remove `uses`. `orders.vsp` belongs to `orders.vl` and every `orders.<name>.vl` in the same folder. To update a file, delete its `uses` line, which the editor's quick fix does, and give the layout the file name of the `.vsp`. A `.vsp` with no layout, with a second dot in its name, or with another `screen` name than a layout is an error.
 - Add `in "area"` to `when` and `disable` lines, such as `when "Cancel" in "Delete order" is pressed`, for a text that stands in several places. The area is an `Overlay`, `Section`, `Tab`, `List`, or `Table`.
-- **Breaking:** A `when` or `disable` line without `in` is an error when its text stands in two or more `Overlay`s of a layout. Add `in` with the title of one.
+- **Breaking:** A `when` or `disable` line without `in` is an error when its text stands in two or more `Overlay`s of a layout that other lines with `in` do not cover. Add `in` with the title of one.
 - Make the warning about buttons and links with no `when` line cover each place, so a button that only a line with `in` names elsewhere is reported.
 - Make `viewspec check` print each pair, and each `.vl` that has no `.vsp`.
 - Add `viewspec init <screen>.<name>`, such as `orders.mobile`, which adds another layout to a screen.

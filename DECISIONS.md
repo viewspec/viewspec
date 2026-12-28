@@ -1074,7 +1074,7 @@ A `.vsp` names an element by its visible text, and a line applies to every eleme
 
 - `in "area"` after the text of a `when` or `disable` line narrows it to what is inside an `Overlay`, `Section`, `Tab`, `List`, or `Table`, named by its text.
 - Without `in`, a line applies to every place. Where several lines reach one place, the narrower one applies, and `when` lines compete only within one interaction.
-- A line without `in` is an error when its text stands in two or more `Overlay`s of one layout that no line of its kind names with `in`.
+- A line without `in` is an error when two or more `Overlay`s of one layout have a place of its text that no line with `in` covers. Only lines of the same keyword count, and for `when` of the same interaction.
 
 ### Alternatives
 

@@ -207,7 +207,7 @@ The interactions need no particular device:
 | `is scrolled to the start` | Its first item is reached by scrolling. |
 | `comes into view` | Scrolling makes it visible. |
 
-`check` warns about each place of a button or link that no `when` line reaches and that does not submit a form of the document.
+`check` warns about each place of a button or link that no `when` line reaches. A text that submits a form of the document is not warned about.
 
 `check` also warns about an `action`, a `resource`, or a `state` value that nothing uses. A form annotation or `run` uses an action. A value or a resource is used when it is named, as a whole word, by `show`, `disable`, `when … becomes`, `update` (its note included), `persist`, `invalidate`, or a `do` line, or by an `input` or `output` entry of an action. A resource is also used as the type of a `state` or `shared` value. `shared` values are never warned about, because another screen may use them. These names are reported only when the document has no error. Warnings do not make `check` fail.
 
@@ -249,7 +249,7 @@ disable "Cancel" in "Edit order" when isSaving is true
 - `in` comes once, after the last text, and covers every text of the line: `"Cancel" or "Close" in "Edit order"`.
 - Without `in`, a line applies to every place of its text.
 - Where several lines reach one place, the narrower one applies: a line with `in` over one without, and an inner area over an outer one. `when` lines compete only with lines of the same interaction.
-- A line without `in` is an error when, in one layout, its text stands in two or more `Overlay`s that are left to it. An `Overlay` is not left to it when another line names the same text in it with `in`: a `when` line with the same interaction for a `when` line, a `disable` line for a `disable` line. The screen and one `Overlay` are not an error.
+- A line without `in` is an error when, in one layout, two or more `Overlay`s have a place of its text that is left to it. A place is not left to it when another line covers it with `in`: a `when` line with the same interaction for a `when` line, a `disable` line for a `disable` line. The screen and one `Overlay` are not an error.
 - The area, and the text inside it, must be in at least one layout.
 - `in` is for `when` and `disable`. In `show goal in "350"`, `in` says where a value is shown.
 
