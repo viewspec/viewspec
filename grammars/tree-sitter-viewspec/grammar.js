@@ -6,7 +6,7 @@
  */
 const steps = ["persist", "invalidate", "transition", "open", "close", "toggle", "update", "run"];
 
-/** Rules, field types, and events are not listed here: `@viewspec/core` checks them. */
+/** Rules, field types, events on elements, and conditions are not listed here: `@viewspec/core` checks them. */
 export default grammar({
   name: "viewspec",
 
@@ -85,12 +85,24 @@ export default grammar({
     when: ($) =>
       seq(
         "when",
-        optional(field("element", $.type_name)),
-        field("text", $.string),
-        repeat(seq(choice(",", "or", seq(",", "or")), field("text", $.string))),
-        field("event", $.event),
+        choice(
+          seq(
+            optional(field("element", $.type_name)),
+            field("text", $.string),
+            repeat(seq(choice(",", "or", seq(",", "or")), field("text", $.string))),
+            field("event", $.event),
+          ),
+          field("event", alias($.screen_event, $.event)),
+          seq(
+            field("value", $._name),
+            "becomes",
+            optional("not"),
+            field("condition", alias($.identifier, $.condition)),
+          ),
+        ),
         lines($, $._step),
       ),
+    screen_event: () => seq("the", "screen", choice("opens", "closes")),
     _step: ($) => choice($.step, $.description),
     step: ($) =>
       seq(

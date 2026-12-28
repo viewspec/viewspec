@@ -34,6 +34,9 @@
   "at"
   "samples"
   "or"
+  "opens"
+  "closes"
+  "becomes"
   "optional"
   "list"
   "of"
@@ -53,6 +56,7 @@
 (rule argument: (identifier) @property)
 (step argument: (identifier) @property)
 (show value: (identifier) @property)
+(when value: (identifier) @property)
 (case name: (identifier) @constant)
 
 ":" @operator

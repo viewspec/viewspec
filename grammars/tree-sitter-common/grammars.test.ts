@@ -176,6 +176,43 @@ describe.each([
     const misspelled = capture('when "A" is pressed\n  opne "B"\n');
     expect(misspelled.get('opne "B"')).toBe("comment");
   });
+
+  it.runIf(extension === "vsp")("highlights the lines that start without the user", () => {
+    const captures = capture(
+      [
+        "when the screen opens",
+        "  invalidate Trips",
+        "when the screen closes",
+        "  do stop the guidance",
+        "when Trips becomes empty",
+        "  run reload",
+        "when isDriving becomes not empty",
+        '  close "Menu"',
+        "",
+      ].join("\n"),
+    );
+    const expected = {
+      when: "keyword",
+      the: "keyword",
+      screen: "keyword",
+      opens: "keyword",
+      closes: "keyword",
+      becomes: "keyword",
+      not: "keyword",
+      empty: "constant.builtin",
+      isDriving: "property",
+      Trips: "type",
+      invalidate: "function",
+      do: "function",
+      run: "function",
+      reload: "property",
+      close: "function",
+      '"Menu"': "string",
+    };
+    expect(
+      Object.fromEntries(Object.keys(expected).map((word) => [word, captures.get(word)])),
+    ).toEqual(expected);
+  });
 });
 
 /** Writes a line that uses a keyword, taken from its example. */

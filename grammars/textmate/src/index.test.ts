@@ -96,6 +96,23 @@ describe("TextMate grammars", () => {
     });
     expect(scopesOf("      match password")).toMatchObject({ password: value });
   });
+
+  it("colors the lines that start without the user", () => {
+    const keyword = "keyword.control.viewspec";
+    for (const phrase of ["the screen opens", "the screen closes"]) {
+      expect(scopesOf(`when ${phrase}`)).toEqual({ when: keyword, [phrase]: keyword });
+    }
+    expect(scopesOf("when Trips becomes empty")).toEqual({
+      when: keyword,
+      Trips: "entity.name.type.viewspec",
+      "becomes empty": keyword,
+    });
+    expect(scopesOf("when isDriving becomes not empty")).toEqual({
+      when: keyword,
+      isDriving: "variable.other.property.viewspec",
+      "becomes not empty": keyword,
+    });
+  });
 });
 
 /** Reads the scope of each colored part of a line, the way an editor applies the rules. */
