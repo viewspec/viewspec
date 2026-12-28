@@ -536,6 +536,11 @@ action save
     expect(diagnostics[0]?.fix).toBeUndefined();
   });
 
+  it("says to use the same screen name in the spec and every layout", () => {
+    const [diagnostic] = diagnoseNames('screen "Orders"', 'screen "Order list"');
+    expect(diagnostic?.message).toMatch(/same (`screen`|screen) name/i);
+  });
+
   it.each([
     ["every layout has that name", ['screen "Order list"', 'screen "Order list"']],
     ["the only other layout has no screen name", ['screen "Order list"', ""]],

@@ -162,7 +162,7 @@ export function validatePair(
           result,
           token,
           "vsp.screen.mismatch",
-          `The screen name "${specScreen}" does not match "${other}" in ${fileNames.join(", ")}.`,
+          `The screen name "${specScreen}" does not match "${other}" in ${fileNames.join(", ")}. Use the same screen name in the .vsp and every layout.`,
           screens.size === 1 ? replaceWith(token, quote(other)) : undefined,
         );
       }
