@@ -8,7 +8,7 @@
     <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=111111" alt="Supported Node.js versions"></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
   </p>
-  <p><a href="../../README.md">English</a> · <a href="#빠른-시작">빠른 시작</a> · <a href="#에디터">에디터</a> · <a href="#문서">문서</a></p>
+  <p><a href="../../README.md">English</a> · <a href="https://viewspec.github.io/ko/">웹사이트</a> · <a href="#빠른-시작">빠른 시작</a> · <a href="#에디터">에디터</a> · <a href="#문서">문서</a></p>
 </div>
 
 흔한 화면인데도 AI에게 설명하려면 말이 길어질 때가 있습니다. *"전송 버튼을 입력창 안 오른쪽 아래에 고정해 줘. 입력창은 글을 따라 커지되 여섯 줄까지만 커지고, 그다음부터는 스크롤되게…"* ViewSpec에서는 `pin=bottom-right`와 `lines=1-6`이면 됩니다.

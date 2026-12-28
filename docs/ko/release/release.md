@@ -60,6 +60,7 @@ done
 3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
 4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.
 5. `main`에서 **Publish** 워크플로를 실행합니다. npm 패키지를 배포하고, `CHANGELOG.md`의 항목으로 태그와 GitHub 릴리스를 만들고, Neovim 확장을 `viewspec.nvim`에 복사하고, VS Code 확장을 Visual Studio Marketplace와 Open VSX에 배포합니다. 이미 배포한 것은 건너뛰므로 실패하면 다시 실행해도 됩니다.
+6. 24시간이 지나면 [viewspec.github.io](https://github.com/viewspec/viewspec.github.io)의 `@viewspec/core`와 `@viewspec/renderer-svg`를 새 버전으로 올립니다. 웹사이트가 그 버전을 보여 줍니다. 그 전에는 웹사이트 워크플로의 설치가 실패합니다. 배포한 지 24시간이 안 된 패키지가 lockfile에 있으면 pnpm이 거부하기 때문입니다.
 
 `"private": true`인 패키지는 배포하지 않습니다.
 
