@@ -13,8 +13,12 @@ View
     Input "Name"
 `);
 
+function parse(body: string) {
+  return parseViewSpec(`screen "Profile"\n\nuses "./profile.vl"\n\n${body}`);
+}
+
 function diagnoseAll(body: string) {
-  return validatePair(parseViewSpec(`screen "Profile"\n\nuses "./profile.vl"\n\n${body}`), layout);
+  return validatePair(parse(body), layout);
 }
 
 function diagnose(body: string) {
@@ -47,8 +51,7 @@ action save
   });
 
   it("accepts when lines that name no element", () => {
-    expect(
-      diagnose(`state
+    const body = `state
   isDriving: boolean
 
 resource Trips
@@ -58,8 +61,9 @@ when the screen opens
 
 when isDriving becomes true
   close "Edit profile"
-`),
-    ).toEqual([]);
+`;
+    expect(parse(body).diagnostics.filter(({ severity }) => severity !== "warning")).toEqual([]);
+    expect(diagnose(body)).toEqual([]);
   });
 
   it("points to a field label without a control and suggests the closest one", () => {
