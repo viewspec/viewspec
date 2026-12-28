@@ -883,6 +883,20 @@ describe("a text in two or more Overlays", () => {
     expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line }]);
   });
 
+  it.each([
+    ["an area without quotes", 'when "Cancel" in A is pressed'],
+    ["an unterminated area", 'when "Cancel" in "A is pressed'],
+    ["a misspelled interaction", 'when "Cancel" is presed'],
+    ["a text after the area", 'when "Cancel" in "A" or "Cancel" is pressed'],
+  ])("does not ask for in on a when line with %s", (_name, line) => {
+    const spec = parseViewSpec(`screen "Orders"\n\n${line}\n  do stop\n`);
+    expect(spec.diagnostics.filter(({ severity }) => severity !== "warning")).not.toEqual([]);
+    const diagnostics = validatePair(spec, "orders.vsp", [
+      { fileName: "orders.vl", result: three },
+    ]);
+    expect(diagnostics.filter(({ code }) => code === "vsp.area.required")).toEqual([]);
+  });
+
   it("counts only elements that can be disabled for a disable line", () => {
     const mixed = screenLayout(
       '  Overlay "A"\n    Button "Reason"\n  Overlay "B"\n    Section "Reason"\n      Text "Why"',
@@ -994,6 +1008,19 @@ describe("buttons and links that no line reaches", () => {
         nested,
       ),
     ).toEqual([]);
+  });
+
+  it("skips an area that also holds a place a line already reaches", () => {
+    const footers = ["A", "B"]
+      .map((title) => `  Overlay "${title}"\n    Section "Footer"\n      Button "Cancel"`)
+      .join("\n");
+    expect(warned(when('"Cancel" in "A"'), footers)).toEqual(['"Cancel" in "B"']);
+  });
+
+  it("names the innermost area when every area of the place holds a reached one", () => {
+    const nested =
+      '  Overlay "B"\n    Button "Cancel"\n    Section "Footer"\n      Button "Cancel"';
+    expect(warned(when('"Cancel" in "Footer"'), nested)).toEqual(['"Cancel" in "B"']);
   });
 
   it("names only the text of a place outside every area", () => {

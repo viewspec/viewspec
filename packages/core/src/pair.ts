@@ -15,6 +15,7 @@ import {
   areaElements,
   controlElements,
   disableElements,
+  events,
   fieldTypes,
   interactiveElements,
   repeatedElements,
@@ -196,7 +197,8 @@ export function validatePair(
       checkType(node, parent);
     }
     if (node.keyword === "when" && parent === undefined) {
-      const { element, labels, area } = readWhen(node);
+      const { element, labels, area, event, isList } = readWhen(node);
+      const isParsed = isList && events.some(({ name }) => name === event?.text);
       if (checkArea(area)) {
         for (const label of labels) {
           if (element === undefined) {
@@ -204,7 +206,7 @@ export function validatePair(
           } else if (interactiveElements.has(element.text)) {
             check(label, [element.text], "vsp.when.unmatchedLabel", element.text, area);
           }
-          if (area === undefined) {
+          if (area === undefined && isParsed) {
             requireArea(node, label, element?.text);
           }
         }
@@ -387,7 +389,8 @@ function listNarrowings(spec: ParseResult, line: SyntaxNode, text: string): Narr
 
 /**
  * Warns about the places of buttons and links that no `when` line reaches and that
- * submit no form. A text that a line with `in` names is written with the area of the place.
+ * submit no form. A text that a line with `in` names is written with an area of the place:
+ * the innermost one that holds no reached place of that text, when there is one.
  */
 function warnAboutUnused(
   result: ParseResult,
@@ -405,6 +408,14 @@ function warnAboutUnused(
   const narrowed = new Set(
     whens.flatMap((when) => (when.area ? when.labels.map((label) => label.quoted) : [])),
   );
+  const isReached = (place: LayoutPlace): boolean =>
+    whens.some(
+      (when) =>
+        (when.element === undefined || when.element.text === place.element) &&
+        (when.area === undefined || place.areas.includes(when.area.quoted ?? "")) &&
+        when.labels.some((label) => label.quoted === place.text),
+    );
+  const reached = places.filter(isReached);
   const unused = ["Button", "Link"].flatMap((element) =>
     places
       .filter(
@@ -412,15 +423,13 @@ function warnAboutUnused(
           place.element === element &&
           !submits.includes(place.text) &&
           !actions.includes(place.text.replaceAll(/[^\p{L}\p{N}]/gu, "").toLowerCase()) &&
-          !whens.some(
-            (when) =>
-              (when.element === undefined || when.element.text === element) &&
-              (when.area === undefined || place.areas.includes(when.area.quoted ?? "")) &&
-              when.labels.some((label) => label.quoted === place.text),
-          ),
+          !isReached(place),
       )
       .map(({ text, areas }) => {
-        const area = areas.at(-1);
+        const free = areas.findLast(
+          (name) => !reached.some((place) => place.text === text && place.areas.includes(name)),
+        );
+        const area = free ?? areas.at(-1);
         return area !== undefined && narrowed.has(text)
           ? `${quote(text)} in ${quote(area)}`
           : quote(text);
