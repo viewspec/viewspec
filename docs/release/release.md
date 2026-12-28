@@ -61,7 +61,7 @@ A new package must exist on npm before it can trust the workflow, so publish its
 
 ## Release
 
-1. Set the new version everywhere the old one is written, except in documents: `git grep -F "<old version>"` lists the files. `pnpm-lock.yaml` is not one of them. Then run `pnpm --filter tree-sitter-common generate`, because the parsers contain the version. If the release changes the VS Code extension or the language server, which the extension contains, also raise the version in `editors/vscode/package.json`. The stores skip a version they already have.
+1. Set the new version everywhere the old one is written, except in documents: `git grep -F "<old version>"` lists the files. `pnpm-lock.yaml` is not one of them. In `editors/zed/Cargo.lock`, change only the entry `zed_viewspec`, because another package can have the same version. Then run `pnpm --filter tree-sitter-common generate`, because the parsers contain the version. If `editors/vscode`, `packages/language-server`, or `packages/core` changed since the last release of the VS Code extension, also raise the version in `editors/vscode/package.json`. The extension contains all three. The stores skip a version they already have.
 2. Move the entries of [CHANGELOG.md](../../CHANGELOG.md) under the new version.
 3. Run `pnpm run check` and `pnpm -r publish --dry-run --access public --no-git-checks`, and merge to `main`.
 4. If a grammar changed, set both `rev` values in `editors/zed/extension.toml` to a commit on `main` that contains the change. Zed downloads the Tree-sitter grammars from that commit.

@@ -59,7 +59,7 @@ done
 
 ## 릴리스
 
-1. 문서를 뺀 모든 곳의 이전 버전을 새 버전으로 바꿉니다. `git grep -F "<이전 버전>"`으로 파일을 찾습니다. `pnpm-lock.yaml`은 바꾸지 않습니다. 파서에도 버전이 들어 있으므로 `pnpm --filter tree-sitter-common generate`를 실행합니다. VS Code 확장이나 확장에 들어가는 언어 서버가 바뀌었으면 `editors/vscode/package.json`의 버전도 올립니다. 마켓은 이미 있는 버전을 건너뜁니다.
+1. 문서를 뺀 모든 곳의 이전 버전을 새 버전으로 바꿉니다. `git grep -F "<이전 버전>"`으로 파일을 찾습니다. `pnpm-lock.yaml`은 바꾸지 않습니다. `editors/zed/Cargo.lock`에서는 `zed_viewspec` 항목만 바꿉니다. 다른 패키지의 버전이 우연히 같을 수 있기 때문입니다. 파서에도 버전이 들어 있으므로 `pnpm --filter tree-sitter-common generate`를 실행합니다. VS Code 확장을 마지막으로 배포한 뒤 `editors/vscode`, `packages/language-server`, `packages/core` 중 하나라도 바뀌었으면 `editors/vscode/package.json`의 버전도 올립니다. 확장에는 이 셋이 모두 들어갑니다. 마켓은 이미 있는 버전을 건너뜁니다.
 2. [CHANGELOG.md](../../../CHANGELOG.md)의 항목을 새 버전 아래로 옮깁니다.
 3. `pnpm run check`와 `pnpm -r publish --dry-run --access public --no-git-checks`를 실행하고 `main`에 병합합니다.
 4. grammar가 바뀌었으면 `editors/zed/extension.toml`의 `rev` 두 곳을 그 변경이 들어 있는 `main`의 커밋으로 바꿉니다. Zed가 그 커밋에서 Tree-sitter grammar를 내려받습니다.

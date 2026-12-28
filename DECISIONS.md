@@ -946,7 +946,7 @@ Status: Accepted
 
 ADR-019 chose CalVer. ViewSpec is a language: a release decides which files are valid. A CalVer number does not say whether existing files still work.
 
-`2026.12.2` looked like a patch, but it made two kinds of lines errors that `2026.12.1` accepted. npm installs it for `^2026.12.0` without asking. It broke an example of the project's own website.
+`2026.12.2` looked like a patch, but it made several kinds of lines errors, including `type text`, which `2026.12.1` required. npm installs it for `^2026.12.0` without asking. It broke an example of the project's own website.
 
 The packages had been public for two days, and the VS Code Marketplace counted one install, so a change costs little now.
 
@@ -956,9 +956,9 @@ The npm packages, the tags, and the Neovim and Zed extensions use SemVer and sta
 
 The VS Code extension keeps `YYYY.M.PATCH` as its own version. VS Code updates only to the highest version, so an installed `2026.12.2` would never update to `0.x`.
 
-The publish workflow names the npm tag `latest` and marks the GitHub release as the latest. Otherwise npm refuses a version lower than the published one, and GitHub may keep showing `v2026.12.2`.
+The publish workflow names the npm tag `latest` and marks the GitHub release as the latest. The npm CLI refuses a lower version without that tag; pnpm, which the workflow uses, does not, so there the tag only states the intent. GitHub otherwise picks the latest release from the date and the version, and may keep showing `v2026.12.2`.
 
-The `2026` versions stay on npm, marked as deprecated.
+The `2026` versions stay on npm, marked as deprecated once `0.1.0` is out. Without that mark, pnpm 11 can still choose `2026.12.2` for `latest` while a newer version is less than 24 hours old.
 
 ### Alternatives
 
