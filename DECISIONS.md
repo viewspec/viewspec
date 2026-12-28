@@ -812,7 +812,7 @@ What scrolling causes belongs to the spec document: `is scrolled to the end`, `c
 ### Consequences
 
 - The wireframe marks a pinned element with a thick line, because a still picture cannot show what moves.
-- Pinch, swipe, voice, and other input that scrolling does not cover still has no word. Neither has something that happens without the user, such as a timer.
+- Pinch, swipe, voice, and other input that scrolling does not cover still has no word. Neither has a timer. ADR-040 covers other things that happen without the user.
 
 ## ADR-034: Release the Neovim extension from its own repository
 
@@ -972,3 +972,33 @@ The `2026` versions stay on npm, marked as deprecated once `0.1.0` is out. Witho
 - `0.1.0` is newer than `2026.12.2` although it sorts lower. A project that depends on a `2026` version must change its range once.
 - A tool that picks the highest tag, such as lazy.nvim with `version = "*"`, stays on `v2026.12.2`. The documented installation follows the main branch and is not affected.
 - The VS Code extension shows another number than the CLI.
+
+## ADR-040: Say what starts without the user with `when`
+
+Status: Accepted
+
+### Context
+
+Every line under `when` started with something the user did to an element. A screen that loads its list again each time it is shown, or a car screen that closes a search box once driving starts, had no place in either file. It ended up in a `do` step under an unrelated line, or outside the documents.
+
+The words have to fit a web page, a phone, a desktop window, a watch, and a car.
+
+### Decision
+
+`when` takes two more subjects:
+
+- `when the screen opens` and `when the screen closes`. Coming back from another screen opens it, and a system back action closes it. An `Overlay` on top, switching to another app, and the display turning off are neither. Closing may not run when the app is forced to end, so nothing that must be kept is saved there.
+- `when <value> becomes true`, `false`, `empty`, or `not empty`, with a value of `state` or `shared`, or a `resource`. It runs once at the change while the screen is open, and not when the value is already so as the screen opens.
+
+`show` keeps `is`, which means "for as long as". The change gets its own word, `becomes`. The `.vl` language does not change.
+
+### Alternatives
+
+- `when <value> is true`: rejected because `is` already means "for as long as" in `show`. Three AI models read each wording five times: with `is`, 13 of 15 readings could not tell whether the line runs again, and with `becomes`, 15 of 15 read it as once, at the change, and not at opening.
+- A `lifecycle` block or annotations: rejected because they are a second way to say `when`.
+- Also running a `becomes` line at opening when the value is already so: rejected because all 15 readings understood `becomes` otherwise.
+
+### Consequences
+
+- A timer, moving the focus, and "only the first time" still have no word.
+- Two lines that change each other's value are not checked for a loop.
