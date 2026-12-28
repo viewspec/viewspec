@@ -1,13 +1,15 @@
 import { quote, type ParseResult, type SyntaxNode } from "./document.js";
-import { controlElements } from "./language.js";
+import { controlElements, interactiveElements } from "./language.js";
 import { findSubmit, labelOf, readAttribute, walkOutsideForms } from "./layout.js";
+import { listOpenOverlays, listPlaces } from "./pair.js";
 
 const passwordPattern = /password|비밀번호/i;
 const emailPattern = /e-?mail|이메일/i;
 
 /**
  * Writes a first spec document for a layout document: a form and its action for
- * every Form, and a `when` line for every button and link that submits none.
+ * every Form, and a `when` line for every button and link that submits none. A
+ * text in two or more Overlays gets a line with `in` for each of them.
  *
  * Names come from the English words of a label, and are numbered when a label
  * has none.
@@ -19,6 +21,7 @@ export function draftViewSpec(layout: ParseResult): string {
   const interactions: string[] = [];
   const actions: string[] = [];
   const handled = new Set<string>();
+  const places = listPlaces(layout);
 
   draftNodes(layout.nodes);
 
@@ -59,9 +62,35 @@ export function draftViewSpec(layout: ParseResult): string {
       return;
     }
     handled.add(label);
+    if (listOpenOverlays(places, label, interactiveElements).length < 2) {
+      addWhen(node.keyword, label, quote(label));
+      return;
+    }
+    const pressable = places.filter(
+      ({ element, text }) => text === label && ["Button", "Link"].includes(element),
+    );
+    const inOverlays = new Map(
+      pressable.flatMap(({ element, overlay }) =>
+        overlay === undefined ? [] : [[overlay, element] as const],
+      ),
+    );
+    for (const [overlay, element] of inOverlays) {
+      addWhen(element, label, `${quote(label)} in ${quote(overlay)}`);
+    }
+    const narrowings = [...inOverlays.keys()].map((area) => ({ area }));
+    const isNamed = listOpenOverlays(places, label, interactiveElements, narrowings).length > 1;
+    const outside = new Set(
+      pressable.flatMap(({ element, overlay }) => (overlay === undefined ? [element] : [])),
+    );
+    for (const element of isNamed ? outside : [...outside].slice(0, 1)) {
+      addWhen(element, label, `${isNamed ? `${element} ` : ""}${quote(label)}`);
+    }
+  }
+
+  function addWhen(element: string, label: string, target: string): void {
     interactions.push(
-      `when ${quote(label)} is pressed\n  ${
-        node.keyword === "Link" ? `transition ${quote(label)}` : "do describe what happens"
+      `when ${target} is pressed\n  ${
+        element === "Link" ? `transition ${quote(label)}` : "do describe what happens"
       }`,
     );
   }

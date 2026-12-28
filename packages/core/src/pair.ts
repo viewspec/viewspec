@@ -26,41 +26,84 @@ import { findSubmits } from "./layout.js";
 import { closest } from "./similarity.js";
 import { readDisabled, readShow, readStrings, readWhen } from "./spec.js";
 
-/** Lists the texts of the named elements in a layout document, in document order. */
-export function listTexts(layout: ParseResult, elements: Iterable<string>): string[] {
-  const names = new Set(elements);
-  const texts = new Set<string>();
-  walkNodes(layout.nodes, (node) => {
-    const text = node.tokens[0]?.quoted;
-    if (text !== undefined && names.has(node.keyword)) {
-      texts.add(text);
-    }
-  });
-  return [...texts];
-}
-
 /** A text in a layout document, with the element that has it and the areas around that element. */
 export interface LayoutPlace {
   element: string;
   text: string;
   /** The texts of the area elements the element is inside, outermost first. */
   areas: readonly string[];
+  /** The title of the Overlay the element is inside. */
+  overlay?: string;
 }
 
 /** Lists every place of a text in a layout document, in document order. */
 export function listPlaces(layout: ParseResult): LayoutPlace[] {
   const places: LayoutPlace[] = [];
-  const visit = (nodes: readonly SyntaxNode[], areas: readonly string[]): void => {
+  const visit = (
+    nodes: readonly SyntaxNode[],
+    areas: readonly string[],
+    overlay?: string,
+  ): void => {
     for (const { keyword: element, tokens, children } of nodes) {
       const text = tokens[0]?.quoted;
       if (text !== undefined) {
-        places.push({ element, text, areas });
+        places.push({ element, text, areas, ...(overlay === undefined ? {} : { overlay }) });
       }
-      visit(children, text !== undefined && areaElements.has(element) ? [...areas, text] : areas);
+      visit(
+        children,
+        text !== undefined && areaElements.has(element) ? [...areas, text] : areas,
+        element === "Overlay" ? text : overlay,
+      );
     }
   };
   visit(layout.nodes, []);
   return places;
+}
+
+/**
+ * Lists the texts of the named elements in a layout document, in document order;
+ * only those inside the area, when one is given.
+ */
+export function listTexts(
+  layout: ParseResult,
+  elements: Iterable<string>,
+  area?: string,
+): string[] {
+  const names = new Set(elements);
+  const texts = listPlaces(layout).flatMap(({ element, text, areas }) =>
+    names.has(element) && (area === undefined || areas.includes(area)) ? [text] : [],
+  );
+  return [...new Set(texts)];
+}
+
+/** What a line with `in` covers: the places inside the area, of the element when it names one. */
+export interface Narrowing {
+  element?: string;
+  area: string;
+}
+
+/**
+ * Lists the Overlays in which a line without `in` would still mean this text:
+ * those that have it on one of the elements, at a place that no narrowing covers.
+ */
+export function listOpenOverlays(
+  places: readonly LayoutPlace[],
+  text: string,
+  elements: ReadonlySet<string>,
+  narrowings: readonly Narrowing[] = [],
+): string[] {
+  const overlays = places.flatMap((place) =>
+    place.overlay !== undefined &&
+    place.text === text &&
+    elements.has(place.element) &&
+    !narrowings.some(
+      ({ element, area }) =>
+        place.areas.includes(area) && (element === undefined || element === place.element),
+    )
+      ? [place.overlay]
+      : [],
+  );
+  return [...new Set(overlays)];
 }
 
 /** A layout document that belongs to a spec document. */
@@ -145,6 +188,9 @@ export function validatePair(
           } else if (interactiveElements.has(element.text)) {
             check(label, [element.text], "vsp.when.unmatchedLabel", element.text, area);
           }
+          if (area === undefined) {
+            requireArea(node, label, element?.text);
+          }
         }
       }
     }
@@ -158,6 +204,9 @@ export function validatePair(
           "element that can be disabled",
           disabled.area,
         );
+        if (disabled.area === undefined) {
+          requireArea(node, disabled.text);
+        }
       }
     }
     if (node.keyword === "show" && parent === undefined) {
@@ -233,6 +282,29 @@ export function validatePair(
     );
   }
 
+  /** Reports a text of a line without `in` that stands in two or more Overlays of a layout. */
+  function requireArea(line: SyntaxNode, token: Token, element?: string): void {
+    const text = token.quoted;
+    if (text === undefined) {
+      return;
+    }
+    const ofElement = element === undefined ? undefined : new Set([element]);
+    const elements = ofElement ?? (line.keyword === "when" ? interactiveElements : disableElements);
+    const narrowings = listNarrowings(spec, line, text);
+    for (const { fileName, result: layout } of layouts) {
+      const overlays = listOpenOverlays(listPlaces(layout), text, elements, narrowings);
+      if (overlays.length > 1) {
+        report(
+          result,
+          token,
+          "vsp.area.required",
+          `"${text}" is in the Overlays ${overlays.map(quote).join(", ")} of ${fileName}. Add in to say which one, as in ${quote(text)} in ${quote(overlays[0] ?? "")}.`,
+        );
+        return;
+      }
+    }
+  }
+
   /** Whether the texts of a line can be checked: it names no area, or one that a layout has. */
   function checkArea(area: Token | undefined): boolean {
     return (
@@ -273,15 +345,36 @@ function listAllTexts(
   elements: Iterable<string>,
   area?: string,
 ): string[] {
-  const names = new Set(elements);
-  const places = layouts.flatMap(({ result }) => listPlaces(result));
-  return [
-    ...new Set(
-      places.flatMap(({ element, text, areas }) =>
-        names.has(element) && (area === undefined || areas.includes(area)) ? [text] : [],
-      ),
-    ),
-  ];
+  return [...new Set(layouts.flatMap(({ result }) => listTexts(result, elements, area)))];
+}
+
+/**
+ * Lists what the lines with `in` cover of a text for a line without it: lines of
+ * the same keyword, and for `when` of the same interaction.
+ */
+function listNarrowings(spec: ParseResult, line: SyntaxNode, text: string): Narrowing[] {
+  const event = line.keyword === "when" ? readWhen(line).event?.text : undefined;
+  return spec.nodes
+    .filter((node) => node.keyword === line.keyword)
+    .flatMap((node) => {
+      if (node.keyword === "disable") {
+        const disabled = readDisabled(node);
+        return disabled?.text.quoted === text && disabled.area?.quoted !== undefined
+          ? [{ area: disabled.area.quoted }]
+          : [];
+      }
+      const when = readWhen(node);
+      return when.area?.quoted !== undefined &&
+        when.event?.text === event &&
+        when.labels.some((label) => label.quoted === text)
+        ? [
+            {
+              area: when.area.quoted,
+              ...(when.element === undefined ? {} : { element: when.element.text }),
+            },
+          ]
+        : [];
+    });
 }
 
 /** Warns about the buttons and links that no `when` line mentions and that submit no form. */
