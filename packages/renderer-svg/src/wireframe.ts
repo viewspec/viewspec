@@ -1190,7 +1190,8 @@ function buildInput(node: SyntaxNode, width: number, context: Context): Box {
   const start = context.isRtl ? "right" : "left";
   const endsAtSlots = node.children.every((child) => sidesOf(child).includes(start));
   const slotsWidth = slots * slotSize(slots, room) + (slots - 1) * 8;
-  context.fields.push(endsAtSlots ? box.width - Math.max(0, room - slotsWidth) : box.width);
+  const drawn = Math.max(box.width - room + slotsWidth, pinnedWidth(node, context));
+  context.fields.push(endsAtSlots ? Math.min(box.width, drawn) : box.width);
   return box;
 }
 
