@@ -19,6 +19,8 @@ export type {
   KeywordDefinition,
 } from "./language.js";
 export {
+  areaElements,
+  areaWord,
   attributes,
   conditions,
   controlElements,

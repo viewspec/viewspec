@@ -1,4 +1,5 @@
 import {
+  areaWord,
   findAttribute,
   findElement,
   findKeywords,
@@ -26,10 +27,21 @@ export function hover({ kind, result }: DocumentContext, position: Position): Ho
       found = toHover(node, node.keyword.length, describeKeyword(kind, node, parentKeyword));
       return;
     }
-    const token = node.tokens.find(
+    const index = node.tokens.findIndex(
       (item) => column >= item.column && column < item.column + item.length,
     );
+    const token = node.tokens[index];
     if (token === undefined || token.quoted !== undefined) {
+      return;
+    }
+    const isAreaWord =
+      kind === "vsp" &&
+      parent === undefined &&
+      (node.keyword === "when" || node.keyword === "disable") &&
+      token.text === areaWord.name &&
+      node.tokens[index - 1]?.quoted !== undefined;
+    if (isAreaWord) {
+      found = toHover(token, token.length, describe(areaWord, "viewspec"));
       return;
     }
     const name = token.text.split("=")[0] ?? "";
