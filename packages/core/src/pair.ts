@@ -377,7 +377,10 @@ function listNarrowings(spec: ParseResult, line: SyntaxNode, text: string): Narr
     });
 }
 
-/** Warns about the buttons and links that no `when` line mentions and that submit no form. */
+/**
+ * Warns about the places of buttons and links that no `when` line reaches and that
+ * submit no form. A text that a line with `in` names is written with the area of the place.
+ */
 function warnAboutUnused(
   result: ParseResult,
   spec: ParseResult,
@@ -390,20 +393,33 @@ function warnAboutUnused(
   const fields = forms.flatMap((form) => form.children.flatMap((field) => field.children));
   const labels = fields.flatMap((line) => (line.keyword === "label" ? (readText(line) ?? []) : []));
   const submits = layouts.flatMap(({ result: layout }) => findSubmits(layout, labels));
+  const narrowed = new Set(
+    whens.flatMap((when) => (when.area ? when.labels.map((label) => label.quoted) : [])),
+  );
+  const places = layouts.flatMap(({ result: layout }) => listPlaces(layout));
   const unused = ["Button", "Link"].flatMap((element) =>
-    listAllTexts(layouts, [element]).filter(
-      (text) =>
-        !submits.includes(text) &&
-        !actions.includes(text.replaceAll(/[^\p{L}\p{N}]/gu, "").toLowerCase()) &&
-        !whens.some(
-          (when) =>
-            (when.element === undefined || when.element.text === element) &&
-            when.labels.some((label) => label.quoted === text),
-        ),
-    ),
+    places
+      .filter(
+        (place) =>
+          place.element === element &&
+          !submits.includes(place.text) &&
+          !actions.includes(place.text.replaceAll(/[^\p{L}\p{N}]/gu, "").toLowerCase()) &&
+          !whens.some(
+            (when) =>
+              (when.element === undefined || when.element.text === element) &&
+              (when.area === undefined || place.areas.includes(when.area.quoted ?? "")) &&
+              when.labels.some((label) => label.quoted === place.text),
+          ),
+      )
+      .map(({ text, areas }) => {
+        const area = areas.at(-1);
+        return area !== undefined && narrowed.has(text)
+          ? `${quote(text)} in ${quote(area)}`
+          : quote(text);
+      }),
   );
   if (unused.length > 0) {
-    const names = [...new Set(unused)].map(quote).join(", ");
+    const names = [...new Set(unused)].join(", ");
     reportWarning(
       result,
       top,

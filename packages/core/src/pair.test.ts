@@ -886,3 +886,131 @@ describe("a text in two or more Overlays", () => {
     expect(diagnose(when('"Help"'))).toMatchObject([{ code: "vsp.area.required" }]);
   });
 });
+
+describe("buttons and links that no line reaches", () => {
+  function screenLayout(body: string) {
+    return parseViewLayout(`screen "Orders"\n\nView\n${body}\n`);
+  }
+
+  const cancel = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Cancel"`;
+
+  function diagnose(body: string, base: string, mobile?: string) {
+    const spec = parseViewSpec(`screen "Orders"\n\n${body}\n`);
+    expect(spec.diagnostics.filter(({ severity }) => severity !== "warning")).toEqual([]);
+    return validatePair(spec, "orders.vsp", [
+      { fileName: "orders.vl", result: screenLayout(base) },
+      ...(mobile === undefined
+        ? []
+        : [{ fileName: "orders.mobile.vl", result: screenLayout(mobile) }]),
+    ]);
+  }
+
+  /** The names the one warning lists, sorted. */
+  function warned(body: string, base: string, mobile?: string): string[] {
+    const diagnostics = diagnose(body, base, mobile);
+    expect(diagnostics).toMatchObject([{ code: "vsp.button.unused", severity: "warning" }]);
+    const list = /^Nothing says what these buttons and links do: (.*)\.$/.exec(
+      diagnostics[0]?.message ?? "",
+    )?.[1];
+    return list?.split(", ").toSorted() ?? [];
+  }
+
+  const when = (target: string) => `when ${target} is pressed\n  do stop`;
+
+  it("names the area of the place that an in line leaves out", () => {
+    expect(warned(when('"Cancel" in "Delete order"'), cancel)).toEqual([
+      '"Cancel" in "Edit order"',
+    ]);
+  });
+
+  it.each([
+    [
+      "in lines name every area",
+      `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel" in "Edit order"')}`,
+    ],
+    [
+      "a line without in takes the rest",
+      `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`,
+    ],
+  ])("does not warn when %s", (_name, body) => {
+    expect(diagnose(body, cancel)).toEqual([]);
+  });
+
+  it("names the innermost area around the place", () => {
+    const nested = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Section "Footer"
+      Button "Cancel"`;
+    expect(warned(when('"Cancel" in "Delete order"'), nested)).toEqual(['"Cancel" in "Footer"']);
+    expect(
+      diagnose(
+        `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel" in "Edit order"')}`,
+        nested,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names only the text of a place outside every area", () => {
+    const filters = '  Button "Clear"\n  Section "Filters"\n    Button "Clear"';
+    expect(warned(when('"Clear" in "Filters"'), filters)).toEqual(['"Clear"']);
+  });
+
+  it("covers only Buttons with a when Button line", () => {
+    const help = '  Overlay "Guide"\n    Button "Help"\n    Link "Help"';
+    expect(warned(when('Button "Help" in "Guide"'), help)).toEqual(['"Help" in "Guide"']);
+  });
+
+  it("writes once a text that no in line names, though it is in two areas", () => {
+    expect(warned("", cancel)).toEqual(['"Cancel"']);
+  });
+
+  it("writes once two uncovered places of the same name", () => {
+    const twice = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Cancel"
+    Link "Cancel"`;
+    expect(warned(when('"Cancel" in "Delete order"'), twice)).toEqual(['"Cancel" in "Edit order"']);
+  });
+
+  it.each([
+    ["the first", cancel, '  Overlay "Delete order"\n    Button "Cancel"'],
+    ["the second", '  Overlay "Delete order"\n    Button "Cancel"', cancel],
+    ["both", cancel, cancel],
+  ])("warns once about a place left out in %s of two layouts", (_name, base, mobile) => {
+    expect(warned(when('"Cancel" in "Delete order"'), base, mobile)).toEqual([
+      '"Cancel" in "Edit order"',
+    ]);
+  });
+
+  it("writes each name once when the layouts leave out different places", () => {
+    expect(
+      warned(
+        when('"Cancel" in "Delete order"'),
+        cancel,
+        '  Button "Cancel"\n  Overlay "Delete order"\n    Button "Cancel"',
+      ),
+    ).toEqual(['"Cancel"', '"Cancel" in "Edit order"']);
+  });
+
+  it.each([
+    [
+      "submits a form",
+      'form F @send\n  field a\n    label "Name"\n\naction send',
+      '  Form\n    Input "Name"\n    Button "Save"\n  Overlay "Edit order"\n    Button "Save"',
+      '"Save" in "Edit order"',
+    ],
+    [
+      "has the name of the action of a form",
+      'form F @cancel\n  field a\n    label "Name"\n\naction cancel',
+      `  Input "Name"\n${cancel}`,
+      '"Cancel" in "Delete order"',
+    ],
+  ])("does not warn about a button that %s", (_name, form, layout, target) => {
+    expect(diagnose(`${form}\n\n${when(target)}`, layout)).toEqual([]);
+  });
+});
