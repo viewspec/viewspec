@@ -4,7 +4,7 @@
 
 ViewSpec is a free and open source UI documentation language. Contributions are welcome when they preserve the project's core goal: describe UI intent without turning the language into a framework or programming runtime.
 
-Everyone who takes part follows the [code of conduct](../../.github/CODE_OF_CONDUCT.md).
+Everyone who takes part follows the [code of conduct](../../CODE_OF_CONDUCT.md).
 
 ## Ways to help
 
