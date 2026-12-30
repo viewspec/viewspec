@@ -1,3 +1,5 @@
+<!-- Write in English or Korean. 영어로도 한국어로도 쓸 수 있습니다. -->
+
 ## Summary
 
 <!-- What changed and why? -->

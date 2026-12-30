@@ -2,7 +2,7 @@
 
 [한국어](../ko/community/support.md)
 
-Use GitHub issues for bugs, documentation problems, and feature proposals.
+Use GitHub issues for bugs, documentation problems, and feature proposals. Write in English or Korean.
 
 Before opening an issue:
 
