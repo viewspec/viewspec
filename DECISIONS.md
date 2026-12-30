@@ -351,7 +351,7 @@ Do not introduce Turborepo yet. pnpm recursive scripts are sufficient until the 
 
 ## ADR-017: Use MIT licensing and maintainer-led open source governance
 
-Status: Accepted
+Status: Accepted; ADR-045 moves the contributing guide and the code of conduct
 
 ### Context
 
@@ -1133,8 +1133,8 @@ ADR-020 moved community documents under `docs/community/` to keep the root easy 
 ### Decision
 
 - `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` are in the root. No other copy or pointer file exists for them.
-- Their Korean versions stay in `docs/ko/community/`, and the first line of each English file links to its Korean one.
-- This replaces the part of ADR-020 about these two files. Security, support, governance, AI policy, and release documents stay where ADR-020 put them.
+- Their Korean versions stay in `docs/ko/community/`, and a link under the title of each English file leads to its Korean one.
+- This replaces the paths of these two files in ADR-017 and the part of ADR-020 about them. Security, support, governance, AI policy, and release documents stay where ADR-020 put them.
 - A test checks that the relative links in the Markdown files lead to files that exist.
 
 ### Alternatives
