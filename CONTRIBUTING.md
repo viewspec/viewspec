@@ -20,7 +20,7 @@ Open an issue before you write code for a new element, attribute, or keyword, or
 
 ## Set up
 
-You need Node.js 24 or later (22.13 or later also works), [pnpm](https://pnpm.io/installation) 11, and a C compiler, which the grammar tests use. [Fork the repository](https://github.com/viewspec/viewspec/fork), then:
+You need Node.js 24 or later (or 22.13 or later in the 22 line), [pnpm](https://pnpm.io/installation) 11, and a C compiler, which the grammar tests use. [Fork the repository](https://github.com/viewspec/viewspec/fork), then:
 
 ```bash
 git clone https://github.com/<your-name>/viewspec.git
@@ -90,7 +90,7 @@ After an issue has settled the change, a new word needs:
 
 1. `packages/core/src/language.ts` and the parser, with tests
 2. the specifications in `docs/` and `docs/ko/`, and the copy in `skills/`
-3. highlighting in `grammars/textmate` and `grammars/tree-sitter-*`; after changing a `grammar.js`, run `pnpm --dir grammars/tree-sitter-common run generate`. The editors hold copies: `editors/vscode/syntaxes`, `editors/neovim/queries`, and `editors/zed/languages`. A word that holds other lines also goes in the indentation rules of the editors
+3. highlighting in `grammars/textmate` and `grammars/tree-sitter-*`; after changing a `grammar.js`, run `pnpm --dir grammars/tree-sitter-common run generate`. Then copy the changed files to the editors: `editors/vscode/syntaxes`, `editors/neovim/queries`, and `editors/zed/languages`. A word with lines indented under it also goes in the indentation rules: `editors/vscode/language-configuration.json`, `editors/neovim/ftplugin/*.lua`, and `editors/zed/languages/*/config.toml`
 4. an example
 5. a decision record in [DECISIONS.md](DECISIONS.md)
 
@@ -119,7 +119,7 @@ pnpm exec vitest run editors/neovim
 pnpm run format:code
 pnpm run check
 git add --all
-git commit -m "fix(core): report a duplicate field"
+git commit -m "fix(core): keep the caption of a table"
 git push -u origin fix/table-caption
 ```
 
