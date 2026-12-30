@@ -3,12 +3,13 @@
   <h1>ViewSpec</h1>
   <p>화면을 텍스트로 한 번만 적어 모든 플랫폼에서 씁니다.<br>사람은 검토하고, AI 코딩 에이전트는 그대로 구현합니다.</p>
   <p>
-    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=111111" alt="npm version"></a>
-    <a href="https://github.com/viewspec/viewspec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/viewspec/viewspec/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
-    <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/%40viewspec%2Fcli?label=Node.js&amp;color=111111" alt="Supported Node.js versions"></a>
-    <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
+    <a href="https://www.npmjs.com/package/@viewspec/cli"><img src="https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&amp;color=CB3837&amp;logo=npm" alt="npm version"></a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=viewspec.viewspec-vscode"><img src="https://img.shields.io/badge/VS_Code-Marketplace-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyBmaWxsPSJ3aGl0ZSIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI%2BPHBhdGggZD0iTTIzLjE1IDIuNTg3TDE4LjIxLjIxYTEuNDk0IDEuNDk0IDAgMCAwLTEuNzA1LjI5bC05LjQ2IDguNjMtNC4xMi0zLjEyOGEuOTk5Ljk5OSAwIDAgMC0xLjI3Ni4wNTdMLjMyNyA3LjI2MUExIDEgMCAwIDAgLjMyNiA4Ljc0TDMuODk5IDEyIC4zMjYgMTUuMjZhMSAxIDAgMCAwIC4wMDEgMS40NzlMMS42NSAxNy45NGEuOTk5Ljk5OSAwIDAgMCAxLjI3Ni4wNTdsNC4xMi0zLjEyOCA5LjQ2IDguNjNhMS40OTIgMS40OTIgMCAwIDAgMS43MDQuMjlsNC45NDItMi4zNzdBMS41IDEuNSAwIDAgMCAyNCAyMC4wNlYzLjkzOWExLjUgMS41IDAgMCAwLS44NS0xLjM1MnptLTUuMTQ2IDE0Ljg2MUwxMC44MjYgMTJsNy4xNzgtNS40NDh2MTAuODk2eiIvPjwvc3ZnPg%3D%3D" alt="VS Code Marketplace"></a>
+    <a href="https://open-vsx.org/extension/viewspec/viewspec-vscode"><img src="https://img.shields.io/badge/Open_VSX-extension-C160EF?logo=eclipseide&amp;logoColor=white" alt="Open VSX"></a>
+    <a href="https://github.com/viewspec/viewspec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/viewspec/viewspec/ci.yml?branch=main&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="CI status"></a>
+    <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-3DA639?logo=opensourceinitiative&amp;logoColor=white" alt="MIT license"></a>
   </p>
-  <p><a href="../../README.md">English</a> · <a href="https://viewspec.github.io/ko/">웹사이트</a> · <a href="#빠른-시작">빠른 시작</a> · <a href="#에디터">에디터</a> · <a href="#문서">문서</a></p>
+  <p><a href="../../README.md">English</a> · <a href="https://viewspec.github.io/ko/">웹사이트</a> · <a href="#빠른-시작">빠른 시작</a> · <a href="#에디터">에디터</a> · <a href="#문서">문서</a> · <a href="#기여">기여</a></p>
 </div>
 
 흔한 화면인데도 AI에게 설명하려면 말이 길어질 때가 있습니다. *"전송 버튼을 입력창 안 오른쪽 아래에 고정해 줘. 입력창은 글을 따라 커지되 여섯 줄까지만 커지고, 그다음부터는 스크롤되게…"* ViewSpec에서는 `pin=bottom-right`와 `lines=1-6`이면 됩니다.
@@ -207,13 +208,13 @@ screens/checkout.vl과 screens/checkout.vsp를 SwiftUI로 구현해 줘.
 
 ## 패키지
 
-| 패키지 | 내용 |
-| --- | --- |
-| [`@viewspec/cli`](../../packages/cli/README.md) | `viewspec` 명령 |
-| [`@viewspec/core`](../../packages/core/README.md) | 파서, 검사, 포매터 |
-| [`@viewspec/renderer-svg`](../../packages/renderer-svg/README.md) | 와이어프레임 |
-| [`@viewspec/language-server`](../../packages/language-server/README.md) | 에디터 기능 |
-| [`@viewspec/syntax-textmate`](../../grammars/textmate/README.md) | TextMate grammar |
+| 패키지 | 내용 | npm |
+| --- | --- | --- |
+| [`@viewspec/cli`](../../packages/cli/README.md) | `viewspec` 명령 | [![npm의 @viewspec/cli](https://img.shields.io/npm/v/%40viewspec%2Fcli?label=npm&color=CB3837&logo=npm)](https://www.npmjs.com/package/@viewspec/cli) |
+| [`@viewspec/core`](../../packages/core/README.md) | 파서, 검사, 포매터 | [![npm의 @viewspec/core](https://img.shields.io/npm/v/%40viewspec%2Fcore?label=npm&color=CB3837&logo=npm)](https://www.npmjs.com/package/@viewspec/core) |
+| [`@viewspec/renderer-svg`](../../packages/renderer-svg/README.md) | 와이어프레임 | [![npm의 @viewspec/renderer-svg](https://img.shields.io/npm/v/%40viewspec%2Frenderer-svg?label=npm&color=CB3837&logo=npm)](https://www.npmjs.com/package/@viewspec/renderer-svg) |
+| [`@viewspec/language-server`](../../packages/language-server/README.md) | 에디터 기능 | [![npm의 @viewspec/language-server](https://img.shields.io/npm/v/%40viewspec%2Flanguage-server?label=npm&color=CB3837&logo=npm)](https://www.npmjs.com/package/@viewspec/language-server) |
+| [`@viewspec/syntax-textmate`](../../grammars/textmate/README.md) | TextMate grammar | [![npm의 @viewspec/syntax-textmate](https://img.shields.io/npm/v/%40viewspec%2Fsyntax-textmate?label=npm&color=CB3837&logo=npm)](https://www.npmjs.com/package/@viewspec/syntax-textmate) |
 
 ## 기여
 
