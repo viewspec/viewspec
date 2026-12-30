@@ -25,9 +25,13 @@ function linksIn(file: string): string[] {
 
 describe("Markdown links", () => {
   it("lead to files and folders that exist", () => {
-    const files = execFileSync("git", ["ls-files", "-z", "*.md"], { cwd: root, encoding: "utf8" })
+    const files = execFileSync(
+      "git",
+      ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"],
+      { cwd: root, encoding: "utf8" },
+    )
       .split("\0")
-      .filter(Boolean);
+      .filter((file) => file && existsSync(resolve(root, file)));
     const links = files.flatMap((file) =>
       linksIn(file)
         .filter((target) => !/^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(target))
