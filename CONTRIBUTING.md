@@ -2,7 +2,7 @@
 
 [한국어](docs/ko/community/contributing.md)
 
-ViewSpec describes UI intent in plain text. Contributions are welcome when they keep the two languages independent of any platform, framework, or UI library.
+ViewSpec describes UI intent in plain text. Contributions are welcome when they keep its two languages, ViewLayout (`.vl`) and ViewSpec (`.vsp`), independent of any platform, framework, or UI library.
 
 Write issues and pull requests in English or Korean. Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
@@ -20,7 +20,7 @@ Open an issue before you write code for a new element, attribute, or keyword, or
 
 ## Set up
 
-You need Node.js 22 or later, [pnpm](https://pnpm.io/installation) 11, and a C compiler, which the grammar tests use. [Fork the repository](https://github.com/viewspec/viewspec/fork), then:
+You need Node.js 24 or later (22.13 or later also works), [pnpm](https://pnpm.io/installation) 11, and a C compiler, which the grammar tests use. [Fork the repository](https://github.com/viewspec/viewspec/fork), then:
 
 ```bash
 git clone https://github.com/<your-name>/viewspec.git
@@ -90,7 +90,7 @@ After an issue has settled the change, a new word needs:
 
 1. `packages/core/src/language.ts` and the parser, with tests
 2. the specifications in `docs/` and `docs/ko/`, and the copy in `skills/`
-3. highlighting in `grammars/textmate` and `grammars/tree-sitter-*`; after changing a `grammar.js`, run `pnpm --dir grammars/tree-sitter-common run generate`
+3. highlighting in `grammars/textmate` and `grammars/tree-sitter-*`; after changing a `grammar.js`, run `pnpm --dir grammars/tree-sitter-common run generate`. The editors hold copies: `editors/vscode/syntaxes`, `editors/neovim/queries`, and `editors/zed/languages`. A word that holds other lines also goes in the indentation rules of the editors
 4. an example
 5. a decision record in [DECISIONS.md](DECISIONS.md)
 
@@ -118,6 +118,8 @@ pnpm exec vitest run editors/neovim
 ```bash
 pnpm run format:code
 pnpm run check
+git add --all
+git commit -m "fix(core): report a duplicate field"
 git push -u origin fix/table-caption
 ```
 

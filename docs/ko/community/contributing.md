@@ -2,7 +2,7 @@
 
 [English](../../../CONTRIBUTING.md)
 
-ViewSpec은 UI 의도를 글로 적는 언어입니다. 두 언어가 특정 플랫폼, 프레임워크, UI 라이브러리에 묶이지 않는 기여라면 환영합니다.
+ViewSpec은 UI 의도를 글로 적는 언어입니다. 두 언어인 ViewLayout(`.vl`)과 ViewSpec(`.vsp`)이 특정 플랫폼, 프레임워크, UI 라이브러리에 묶이지 않게 하는 기여라면 환영합니다.
 
 이슈와 PR은 영어로도 한국어로도 쓸 수 있습니다. 참여하는 모든 사람은 [행동 강령](code-of-conduct.md)을 지킵니다.
 
@@ -20,7 +20,7 @@ ViewSpec은 UI 의도를 글로 적는 언어입니다. 두 언어가 특정 플
 
 ## 준비
 
-Node.js 22 이상, [pnpm](https://pnpm.io/installation) 11, 그리고 문법 테스트가 쓰는 C 컴파일러가 필요합니다. [저장소를 fork](https://github.com/viewspec/viewspec/fork)한 뒤 실행합니다.
+Node.js 24 이상(22.13 이상도 됩니다), [pnpm](https://pnpm.io/installation) 11, 그리고 문법 테스트가 쓰는 C 컴파일러가 필요합니다. [저장소를 fork](https://github.com/viewspec/viewspec/fork)한 뒤 실행합니다.
 
 ```bash
 git clone https://github.com/<your-name>/viewspec.git
@@ -90,7 +90,7 @@ git switch -c fix/table-caption
 
 1. `packages/core/src/language.ts`와 파서, 그리고 테스트
 2. `docs/`와 `docs/ko/`의 명세, `skills/`의 사본
-3. `grammars/textmate`와 `grammars/tree-sitter-*`의 구문 강조. `grammar.js`를 바꾼 뒤에는 `pnpm --dir grammars/tree-sitter-common run generate`를 실행합니다
+3. `grammars/textmate`와 `grammars/tree-sitter-*`의 구문 강조. `grammar.js`를 바꾼 뒤에는 `pnpm --dir grammars/tree-sitter-common run generate`를 실행합니다. 에디터에는 사본이 있습니다(`editors/vscode/syntaxes`, `editors/neovim/queries`, `editors/zed/languages`). 아래에 다른 줄을 품는 단어라면 에디터의 들여쓰기 규칙에도 넣습니다
 4. 예시
 5. [DECISIONS.md](../../../DECISIONS.md)의 결정 기록
 
@@ -118,6 +118,8 @@ pnpm exec vitest run editors/neovim
 ```bash
 pnpm run format:code
 pnpm run check
+git add --all
+git commit -m "fix(core): report a duplicate field"
 git push -u origin fix/table-caption
 ```
 
@@ -141,7 +143,7 @@ git push -u origin fix/table-caption
 
 - AI의 도움을 받은 부분을 PR에 적습니다.
 - 모든 변경을 직접 검토하고 이해합니다.
-- AI로 대량 생성한 rewrite나 라이선스를 확인할 수 없는 곳에서 가져온 내용은 보내지 않습니다.
+- AI로 대량 생성한 재작성이나, 독점이거나 라이선스가 불분명한 출처에서 베낀 내용은 보내지 않습니다.
 
 정책을 따르지 않은 기여는 관리자가 닫을 수 있습니다.
 
