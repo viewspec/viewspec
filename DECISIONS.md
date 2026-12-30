@@ -426,7 +426,7 @@ Use npm public access and provenance-capable publishing when available.
 
 ## ADR-020: Keep root documentation minimal
 
-Status: Accepted
+Status: Accepted; ADR-045 moves the contributing guide and the code of conduct to the root
 
 ### Context
 
@@ -1121,3 +1121,28 @@ The npm versions stay, because npm cannot rename a version. The `package.json` i
 
 - The `v2026.12.*` tags and their releases are gone, so links to them stop working.
 - A tool that picks the highest tag now picks a SemVer version.
+
+## ADR-045: Keep the contributing guide and the code of conduct at the root
+
+Status: Accepted
+
+### Context
+
+ADR-020 moved community documents under `docs/community/` to keep the root easy to scan. A newcomer looks for `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` in the root, and reached the guide through a file in `.github/` that only pointed on to `docs/community/`.
+
+### Decision
+
+- `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` are in the root. No other copy or pointer file exists for them.
+- Their Korean versions stay in `docs/ko/community/`, and the first line of each English file links to its Korean one.
+- This replaces the part of ADR-020 about these two files. Security, support, governance, AI policy, and release documents stay where ADR-020 put them.
+- A test checks that the relative links in the Markdown files lead to files that exist.
+
+### Alternatives
+
+- Keeping the guide in `docs/community/` with a pointer in `.github/`: rejected because a reader opens two files to read one.
+- Putting both files in `.github/`: rejected because a reader of the file list does not see them.
+
+### Consequences
+
+- The root has two more files.
+- Links to the old paths from outside the repository stop working. The website has two, which change with its own repository.
