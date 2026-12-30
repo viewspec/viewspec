@@ -1,6 +1,6 @@
 # Changelog
 
-This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
+This project uses SemVer. See the [version policy](docs/release/release.md#version-format). npm has no `0.0.1` or `0.0.2`: they are published there as `2026.12.0` and `2026.12.1`, and `2026.12.2` is the same as `0.1.0`.
 
 ## 0.2.0
 
@@ -31,11 +31,6 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 
 ## 0.1.0
 
-- Use SemVer instead of CalVer. This version does the same as `2026.12.2`, and it is newer although its number is lower. A project that depends on a `2026` version must ask for the new one once: `npm install @viewspec/cli@latest`.
-- Keep the CalVer versions of the VS Code extension, so installed extensions still update.
-
-## 2026.12.2
-
 - Make `viewspec check` warn about an `action`, `resource`, or `state` value that nothing in the `.vsp` uses. Warnings do not fail `check`.
 - Make `type text`, `select`, `checkbox`, `radio`, and `textarea` in ViewSpec an error, and no longer require `type`. Remove the line; the editor's quick fix does it. Check that the `.vl` control says the same kind.
 - Make `type` on a ViewSpec field an error when its control in the `.vl` is not an `Input`. Remove the line; the editor's quick fix does it.
@@ -45,12 +40,12 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 - Make a `.vsp` `screen` name that differs from the one in its `.vl` an error. Use the `.vl` name; the editor's quick fix does it.
 - Make `viewspec format` collapse several spaces inside a line to one. Quoted text stays, and a line with an unclosed quote is left as it is.
 
-## 2026.12.1
+## 0.0.2
 
 - Add a skill that teaches AI agents to write, change, and build from both formats.
 - Make the `viewspec` command the first install step in the Neovim README. Without it, only highlighting works.
 
-## 2026.12.0
+## 0.0.1
 
 - Prepare open source governance, contribution, AI contribution, security, and release documents.
 - Prepare npm package metadata for public packages.

@@ -866,7 +866,7 @@ Status: Accepted
 
 ### Context
 
-On 2026.12.0 only the step words were checked. A typo such as `opne "Menu"` was at most a warning, and `zebra crossing` passed silently.
+On 0.0.1 only the step words were checked. A typo such as `opne "Menu"` was at most a warning, and `zebra crossing` passed silently.
 
 This replaces two choices of ADR-032: "A step that starts with an unknown word is a description" and "Rejecting unknown steps: rejected".
 
@@ -883,7 +883,7 @@ A `do` line that quotes a text missing from the layout is also an error.
 
 ### Consequences
 
-- Documents written for 2026.12.1 or earlier with free-word steps now fail `check`. The fix of the error says how to repair them.
+- Documents written for 0.0.2 or earlier with free-word steps now fail `check`. The fix of the error says how to repair them.
 - Both highlighting grammars color `do` as a step. An unknown line still looks like a comment.
 
 ## ADR-037: Let each file say one thing and check what joins them
@@ -913,7 +913,7 @@ The files connect only through the screen name and visible texts, and both are c
 
 ### Consequences
 
-- Documents written for 2026.12.1 or earlier with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
+- Documents written for 0.0.2 or earlier with `type text`, `select`, `checkbox`, `radio`, or `textarea`, with `type` beside another control, or with two screen names now fail `check`.
 - A numeric or date value entered in an `Input` still says so with `type`.
 
 ## ADR-038: Warn about names that nothing uses
@@ -940,7 +940,7 @@ A form annotation or `run` uses an action. A value or a resource is used when it
 
 ## ADR-039: Use SemVer, starting again at 0.1.0
 
-Status: Accepted
+Status: Accepted; ADR-044 renumbers the CalVer releases
 
 ### Context
 
@@ -1091,3 +1091,33 @@ A `.vsp` names an element by its visible text, and a line applies to every eleme
 - Two areas with the same title cannot be told apart, and the screen outside every area has no name.
 - `show` cannot be narrowed, because `in` there already says where a value is shown.
 
+
+## ADR-044: Give the CalVer releases SemVer numbers
+
+Status: Accepted
+
+### Context
+
+ADR-039 moved to SemVer at `0.1.0` and left the three earlier releases with CalVer numbers. Those sort above every `0.x`, so the history reads out of order and a tool that picks the highest tag picks a CalVer one.
+
+### Decision
+
+The changelog, the documents, the tags, and the GitHub releases use SemVer numbers for these releases too.
+
+| CalVer | SemVer | Why |
+| --- | --- | --- |
+| `2026.12.0` | `0.0.1` | The first release. |
+| `2026.12.1` | `0.0.2` | It only adds features. |
+| `2026.12.2` | part of `0.1.0` | `0.1.0` does the same, and the change broke files, so the version rules raise the second number. |
+
+The npm versions stay, because npm cannot rename a version. The `package.json` in the old commits keeps its CalVer number, and the VS Code extension stays on CalVer (ADR-039).
+
+### Alternatives
+
+- `0.0.3` for `2026.12.2`: rejected because `0.1.0` does the same and is on npm, and a change that breaks files raises the second number.
+- Rewriting ADR-019 and ADR-039: rejected because they record why the format changed.
+
+### Consequences
+
+- The `v2026.12.*` tags and their releases are gone, so links to them stop working.
+- A tool that picks the highest tag now picks a SemVer version.
