@@ -1,7 +1,5 @@
 screen "Sign Up"
 
-uses "./signup.vl"
-
 form SignUpForm @signUp
   field name
     label "Name"

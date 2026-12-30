@@ -1,7 +1,5 @@
 screen "Account Access"
 
-uses "./account-access.vl"
-
 form CredentialsForm @updateSecurity
   field emailAddress
     label "Email Address"

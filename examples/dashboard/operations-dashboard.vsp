@@ -1,7 +1,5 @@
 screen "Operations Dashboard"
 
-uses "./operations-dashboard.vl"
-
 resource DashboardMetrics
 
 resource RecentActivity

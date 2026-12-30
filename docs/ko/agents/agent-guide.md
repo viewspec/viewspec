@@ -39,10 +39,10 @@ ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존
 코드를 작성하기 전에 에이전트는 다음을 확인해야 합니다.
 
 - 두 파일이 같은 `screen`을 가리키는지,
-- `.vsp`의 `uses` 경로가 의도한 `.vl` 파일을 가리키는지,
-- 모든 `.vsp` form field가 `.vl`에서 보이는 label을 가지는지,
+- `orders.vsp`의 `orders.vl`, `orders.mobile.vl`처럼, `.vsp`와 파일 이름이 같은 배치를 모두 읽었는지,
+- 모든 `.vsp` form field의 label이 배치 중 하나에는 보이는지,
 - 모든 form annotation과 `run`이 존재하는 action을 가리키는지,
-- 모든 `when` label과 `open`, `close`, `toggle` 대상이 `.vl`에 있는지,
+- 모든 `when` label과 `open`, `close`, `toggle` 대상이 배치 중 하나에는 있는지,
 - invalidation 대상 resource가 존재하는지,
 - validation rule이 언어 명세에서 지원되는지,
 - source document에 framework-specific 용어가 없는지.

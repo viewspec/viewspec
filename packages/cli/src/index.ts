@@ -1,14 +1,24 @@
 #!/usr/bin/env node
 
-import { existsSync, globSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import {
+  existsSync,
+  globSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  findLayouts,
   formatViewLayout,
   formatViewSpec,
   layoutTemplates,
   parseViewLayout,
   parseViewSpec,
+  screenFileName,
   validatePair,
   type Diagnostic,
   type ParseResult,
@@ -59,7 +69,11 @@ function runCheck(patterns: string[]): number {
     document.result.diagnostics.map((diagnostic) => ({ ...diagnostic, file: document.path })),
   );
 
-  diagnostics = diagnostics.concat(validateSpecLayoutLinks(documents));
+  const pairs = checkPairs(documents);
+  diagnostics = diagnostics.concat(pairs.diagnostics);
+  for (const line of pairs.lines) {
+    console.log(line);
+  }
 
   for (const diagnostic of diagnostics) {
     console.error(
@@ -168,20 +182,47 @@ function loadDocument(path: string): LoadedDocument | undefined {
   return undefined;
 }
 
-function validateSpecLayoutLinks(
-  documents: LoadedDocument[],
-): Array<Diagnostic & { file: string }> {
+/** Checks each spec against its layouts, and says which files of a screen belong together. */
+function checkPairs(documents: LoadedDocument[]): {
+  diagnostics: Array<Diagnostic & { file: string }>;
+  lines: string[];
+} {
   const layouts = new Map(documents.map((document) => [document.path, document.result]));
-  return documents
-    .filter(({ result }) => result.kind === "vsp" && result.uses !== undefined)
-    .flatMap((spec) => {
-      const path = resolve(dirname(spec.path), spec.result.uses ?? "");
-      const layout = extname(path) === ".vl" ? (layouts.get(path) ?? readLayout(path)) : undefined;
-      return validatePair(spec.result, layout).map((diagnostic) => ({
-        ...diagnostic,
-        file: spec.path,
-      }));
+  const diagnostics: Array<Diagnostic & { file: string }> = [];
+  const lines: string[] = [];
+  const folders = new Map<string, string[]>();
+  const listFolder = (folder: string): string[] => {
+    const names = folders.get(folder) ?? readdirSync(folder);
+    folders.set(folder, names);
+    return names;
+  };
+  for (const { path: documentPath, result: document } of documents) {
+    const folder = dirname(documentPath);
+    const documentName = basename(documentPath);
+    const shownPath = relative(process.cwd(), documentPath);
+    const specName = `${screenFileName(documentName)}.vsp`;
+    if (document.kind !== "vsp") {
+      if (!listFolder(folder).some((name) => name.normalize() === specName.normalize())) {
+        lines.push(`${shownPath}: no .vsp`);
+      }
+      continue;
+    }
+    const paired = findLayouts(documentName, listFolder(folder)).flatMap((fileName) => {
+      const path = join(folder, fileName);
+      const result = layouts.get(path) ?? readLayout(path);
+      return result === undefined ? [] : [{ fileName, result }];
     });
+    if (documentName === specName && paired.length > 0) {
+      lines.push(`${shownPath}: ${paired.map(({ fileName }) => fileName).join(", ")}`);
+    }
+    diagnostics.push(
+      ...validatePair(document, documentName, paired).map((diagnostic) => ({
+        ...diagnostic,
+        file: documentPath,
+      })),
+    );
+  }
+  return { diagnostics, lines };
 }
 
 function readLayout(path: string): ParseResult | undefined {

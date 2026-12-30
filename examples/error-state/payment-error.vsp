@@ -1,7 +1,5 @@
 screen "Payment Failed"
 
-uses "./payment-error.vl"
-
 state
   paymentIntentId: text
 

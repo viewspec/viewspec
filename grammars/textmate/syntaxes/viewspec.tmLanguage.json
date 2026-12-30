@@ -68,7 +68,7 @@
     },
     {
       "name": "keyword.control.viewspec",
-      "match": "^(screen|uses|form|state|shared|resource|action)(?=\\s|$)"
+      "match": "^(screen|form|state|shared|resource|action)(?=\\s|$)"
     },
     {
       "name": "keyword.control.viewspec",

@@ -18,16 +18,20 @@ function layout(body: string): string {
 }
 
 function spec(body: string): string {
-  return `screen "Test"\n\nuses "./test.vl"\n\n${body}\n\naction save\n`;
+  return `screen "Test"\n\n${body}\n\naction save\n`;
 }
 
 function parseLayout(source: string): ParseResult {
   return parseViewLayout(source);
 }
 
+function pairProblems(result: ParseResult, paired: ParseResult): Diagnostic[] {
+  return validatePair(result, "test.vsp", [{ fileName: "test.vl", result: paired }]);
+}
+
 function parsePairedSpec(source: string): ParseResult {
   const result = parseViewSpec(source);
-  return { ...result, diagnostics: [...result.diagnostics, ...validatePair(result, pairedLayout)] };
+  return { ...result, diagnostics: [...result.diagnostics, ...pairProblems(result, pairedLayout)] };
 }
 
 function withoutUnused({ diagnostics }: ParseResult): Diagnostic[] {
@@ -234,7 +238,7 @@ describe("applying a fix resolves the problem", () => {
     const before = 'form F @save\n  field a\n    label "Agree"';
     for (const newline of ["\n", "\r\n"]) {
       const source = spec(`${before}\n    type password`).replaceAll("\n", newline);
-      const fix = validatePair(parseViewSpec(source), checkbox).find((item) => item.fix)?.fix;
+      const fix = pairProblems(parseViewSpec(source), checkbox).find((item) => item.fix)?.fix;
       expect(fix && applyFix(source, fix)).toBe(spec(before).replaceAll("\n", newline));
     }
   });
@@ -244,12 +248,27 @@ describe("applying a fix resolves the problem", () => {
     ["a name with a double quote", '"Say \\"hi\\""'],
   ])("renames the screen of a spec to %s of its layout", (_name, screen) => {
     const login = parseViewLayout(`screen ${screen}\n\nView\n`);
-    const source = 'screen "Sign in"\n\nuses "./test.vl"\n';
-    const fix = validatePair(parseViewSpec(source), login).find((item) => item.fix)?.fix;
+    const source = 'screen "Sign in"\n';
+    const fix = pairProblems(parseViewSpec(source), login).find((item) => item.fix)?.fix;
     const fixed = fix && applyFix(source, fix);
     expect(fixed).toBe(source.replace('"Sign in"', () => screen));
-    expect(validatePair(parseViewSpec(fixed ?? ""), login)).toEqual([]);
+    expect(pairProblems(parseViewSpec(fixed ?? ""), login)).toEqual([]);
   });
+
+  it.each(['uses "./test.vl"', 'uses "/etc/test.vl"', 'uses "./test.vl'])(
+    "removes the line %s and leaves a clean document",
+    (line) => {
+      const clean =
+        'screen "Test"\n\nresource Items\n\nwhen the screen opens\n  invalidate Items\n';
+      for (const newline of ["\n", "\r\n"]) {
+        const source = clean.replace("resource", `${line}\nresource`).replaceAll("\n", newline);
+        const [diagnostic] = parseViewSpec(source).diagnostics;
+        const fixed = diagnostic?.fix && applyFix(source, diagnostic.fix);
+        expect(fixed).toBe(clean.replaceAll("\n", newline));
+        expect(parseViewSpec(fixed ?? "").diagnostics).toEqual([]);
+      }
+    },
+  );
 
   it("keeps an account name in a label it closes", () => {
     const body = 'form F @save\n  field a\n    label "Email @work';
@@ -299,7 +318,7 @@ describe("no fix is offered", () => {
     ["OK", "No"],
   ])("between the short labels %s and %s", (written, existing) => {
     const other = parseViewLayout(layout(`  Button "${existing}"`));
-    const [diagnostic] = validatePair(
+    const [diagnostic] = pairProblems(
       parseViewSpec(spec(`when "${written}" is pressed\n  run save`)),
       other,
     );
@@ -367,9 +386,7 @@ describe("no fix is offered", () => {
 
   it("with a name that is not valid itself", () => {
     const diagnostics = withoutUnused(
-      parseViewSpec(
-        'screen "Test"\n\nuses "./test.vl"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n',
-      ),
+      parseViewSpec('screen "Test"\n\nwhen "Save" is pressed\n  run save\n\naction Save\n'),
     );
     expect(diagnostics.map(({ code, fix }) => [code, fix?.text])).toEqual([
       ["vsp.action.name", "save"],
@@ -382,6 +399,6 @@ it("compares long texts without slowing down", () => {
   const long = "a".repeat(20_000);
   const other = parseViewLayout(layout(`  Button "${long}b"`));
   const started = performance.now();
-  validatePair(parseViewSpec(spec(`when "c${long}" is pressed\n  run save`)), other);
+  pairProblems(parseViewSpec(spec(`when "c${long}" is pressed\n  run save`)), other);
   expect(performance.now() - started).toBeLessThan(1000);
 });

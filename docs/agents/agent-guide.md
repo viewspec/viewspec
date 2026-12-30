@@ -41,10 +41,10 @@ To write the files as well, install the [ViewSpec skill](../../skills/viewspec/S
 Before writing implementation code, an agent should check:
 
 - both files refer to the same `screen`,
-- the `.vsp` `uses` path points to the intended `.vl` file,
-- every `.vsp` form field has a visible label in `.vl`,
+- every layout with the file name of the `.vsp` is read, such as `orders.vl` and `orders.mobile.vl` for `orders.vsp`,
+- every `.vsp` form field has a visible label in at least one layout,
 - every form annotation and `run` points to an existing action,
-- every `when` label and `open`, `close`, or `toggle` target exists in `.vl`,
+- every `when` label and `open`, `close`, or `toggle` target exists in at least one layout,
 - every invalidated resource exists,
 - validation rules are supported by the language specification,
 - no framework-specific terms appear in source documents.

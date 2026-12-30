@@ -167,7 +167,7 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     expect(captureAt(4, 0)).toEqual(["type.builtin"]);
     await neovim.edit("login.vsp", spec);
     expect(neovim.read("vim.bo.filetype")).toBe("viewspec");
-    expect(captureAt(4, 0)).toEqual(["keyword"]);
+    expect(captureAt(2, 0)).toEqual(["keyword"]);
     expect(neovim.read(problems)).toEqual([]);
     expect(neovim.read("_G.notes")).toEqual([]);
   });
@@ -245,18 +245,15 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     await neovim.waitFor(() => neovim.text().includes("Stack column"));
     expect(neovim.text()).toContain("\n  Stack column");
 
-    await neovim.edit("login.vsp", 'screen "Login"\n\nuses "./login.vl"\n\n');
+    await neovim.edit("login.vsp", 'screen "Login"\n\n');
     neovim.type('Gowhen "');
     expect(await neovim.menu()).toContain("Forgot Password?");
     neovim.type("<C-e>");
   });
 
   it("indents the lines of a longer suggestion", async () => {
-    await neovim.edit(
-      "login.vsp",
-      'screen "Login"\n\nuses "./login.vl"\n\nform F @a\n\naction a\n',
-    );
-    neovim.type("5Gofie<C-x><C-o>");
+    await neovim.edit("login.vsp", 'screen "Login"\n\nform F @a\n\naction a\n');
+    neovim.type("3Gofie<C-x><C-o>");
     await neovim.menu();
     neovim.type("<C-n><C-y>");
     await neovim.waitFor(() => neovim.text().includes("label "));
@@ -309,7 +306,7 @@ describe.skipIf(!hasNeovim)("Neovim extension", () => {
     neovim.type("<C-n><C-n><C-y><Esc>:write<CR>");
     await neovim.waitFor(() => neovim.text().endsWith("pin=bottom-right"));
 
-    await neovim.edit("chat.vsp", 'screen "Chat"\n\nuses "./chat.vl"\n');
+    await neovim.edit("chat.vsp", 'screen "Chat"\n');
     neovim.type('Goshow "Newest" when "Messages" is n');
     expect(await neovim.menu()).toEqual(["not at the end", "not at the start"]);
     neovim.type('<C-e><Esc>ccwhen "Messages" is scrolled to the e');

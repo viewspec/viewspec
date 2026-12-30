@@ -1,7 +1,5 @@
 screen "Chart"
 
-uses "./chart.vl"
-
 resource Visitors
 
 state

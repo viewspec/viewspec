@@ -1,7 +1,5 @@
 screen "Direction"
 
-uses "./direction.vl"
-
 form LoginForm @login
   field email
     label "البريد الإلكتروني"

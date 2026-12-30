@@ -1,7 +1,5 @@
 screen "Native Select"
 
-uses "./native-select.vl"
-
 state
   status: text
 

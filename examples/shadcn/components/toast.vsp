@@ -1,7 +1,5 @@
 screen "Toast"
 
-uses "./toast.vl"
-
 when "Show Toast" is pressed
   open "Event has been created"
 

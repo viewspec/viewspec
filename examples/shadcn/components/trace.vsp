@@ -1,7 +1,5 @@
 screen "Trace"
 
-uses "./trace.vl"
-
 resource Messages
 
 when "Thought for 5s" is pressed

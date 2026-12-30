@@ -1,7 +1,5 @@
 screen "Tabs"
 
-uses "./tabs.vl"
-
 when Tab "Overview" is pressed
   open "Overview"
 

@@ -172,10 +172,6 @@
           "named": true
         },
         {
-          "type": "uses",
-          "named": true
-        },
-        {
           "type": "when",
           "named": true
         }
@@ -604,22 +600,6 @@
     }
   },
   {
-    "type": "uses",
-    "named": true,
-    "fields": {
-      "path": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "string",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
     "type": "validation",
     "named": true,
     "fields": {},
@@ -879,10 +859,6 @@
   {
     "type": "type_name",
     "named": true
-  },
-  {
-    "type": "uses",
-    "named": false
   },
   {
     "type": "validation",

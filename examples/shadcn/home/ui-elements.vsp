@@ -1,7 +1,5 @@
 screen "UI Elements"
 
-uses "./ui-elements.vl"
-
 state
   name: text
   message: text

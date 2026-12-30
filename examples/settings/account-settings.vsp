@@ -1,7 +1,5 @@
 screen "Account Settings"
 
-uses "./account-settings.vl"
-
 shared AccountSettingsState
   displayName: text
   email: text

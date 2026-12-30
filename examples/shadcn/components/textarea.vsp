@@ -1,7 +1,5 @@
 screen "Textarea"
 
-uses "./textarea.vl"
-
 state
   message: text
 

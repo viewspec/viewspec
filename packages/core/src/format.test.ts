@@ -92,7 +92,6 @@ function summarize(result: ParseResult) {
   });
   return {
     screen: result.screen,
-    uses: result.uses,
     nodes: result.nodes.map(readNode),
   };
 }

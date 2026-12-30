@@ -1,7 +1,5 @@
 screen "Accordion"
 
-uses "./accordion.vl"
-
 when "What are your shipping options?" is pressed
   toggle "What are your shipping options?"
   close "What is your return policy?"

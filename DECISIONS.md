@@ -1032,3 +1032,32 @@ Three AI models read the line five times each. In 14 or 15 of the 15 readings it
 - Read-only and two conditions joined by "and" still have no word. For the latter, declare one value for both.
 - `check` does not require the screen to show why something is disabled. The specification advises it.
 - `disable` does not say what a button does, so the warning about a button that no `when` line mentions stays.
+
+## ADR-042: Pair a spec with its layouts by file name
+
+Status: Accepted
+
+### Context
+
+A `.vsp` named its one layout with a line such as `uses "./login.vl"`. A screen often needs more than one arrangement, such as one for a mobile and one for a wide window, while what it does stays the same. With `uses`, each arrangement needs either a copy of the `.vsp` or a list of paths in it. In all 100 example pairs, the two files already had the same name.
+
+### Decision
+
+- `orders.vsp` describes `orders.vl` and every `orders.<name>.vl` in the same folder. The screen's file name is everything before the first dot. `<name>` is free and means nothing to the language.
+- Pairing ignores the Unicode normalization form of a file name, because macOS can store a Korean name decomposed. It is case-sensitive on every disk, so that a pair on macOS is also a pair on Linux.
+- The same text in several layouts is the same thing. A text, a field, or an open target needs to be in at least one layout. Missing from the others is not reported.
+- `uses` is removed. Writing it is an error whose quick fix removes the line.
+- A `.vsp` with no layout, a layout with another `screen` name, and a `.vsp` with a second dot in its name are errors.
+- `check` prints each pair, and each `.vl` that has no `.vsp`.
+
+### Alternatives
+
+- Keeping `uses` with several paths: rejected because a new arrangement changes the `.vsp`, and each path repeats the file name.
+- Warning about a text that some layouts do not have: rejected because a text that only the mobile layout has is normal, so the warning would appear on a correct pair.
+- Accepting `uses` and ignoring it: rejected because it would be two ways to say one thing, and a wrong path would look valid.
+
+### Consequences
+
+- Every `.vsp` with a `uses` line fails `check` until the line is removed, and a pair whose files had different names must be renamed.
+- A `.vsp` alone does not say which layouts it has, so a reader needs the list of files and the rule. `check` prints the pairs for that reason. In cold readings by language models, nine of nine answers were right with the file list and the rule, and six of nine with the list alone. With only the `.vsp`, all nine said they could not tell, and none answered wrongly.
+- One layout can no longer serve two `.vsp` files, and the two files of a screen must be in the same folder. Screens with different names could not share a layout with `uses` either, because the `screen` names had to match. Until an element that includes a shared layout exists, a common layout is copied. That element is held back because it would bring behavior from another `.vsp` through the `.vl`. Adding it, or an optional path line, later breaks no file.

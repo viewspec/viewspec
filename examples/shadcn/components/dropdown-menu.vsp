@@ -1,7 +1,5 @@
 screen "Dropdown Menu"
 
-uses "./dropdown-menu.vl"
-
 when "Open" is pressed
   toggle "My Account"
 

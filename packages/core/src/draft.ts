@@ -8,12 +8,11 @@ const emailPattern = /e-?mail|이메일/i;
 /**
  * Writes a first spec document for a layout document: a form and its action for
  * every Form, and a `when` line for every button and link that submits none.
- * `uses` is the relative path of the layout, such as `./login.vl`.
  *
  * Names come from the English words of a label, and are numbered when a label
  * has none.
  */
-export function draftViewSpec(layout: ParseResult, uses: string): string {
+export function draftViewSpec(layout: ParseResult): string {
   const nameForm = createNamer("Form");
   const nameAction = createNamer("action");
   const forms: string[] = [];
@@ -25,7 +24,6 @@ export function draftViewSpec(layout: ParseResult, uses: string): string {
 
   return `${[
     `screen ${quote(layout.screen ?? "Screen")}`,
-    `uses ${quote(uses)}`,
     ...forms,
     ...interactions,
     ...actions,

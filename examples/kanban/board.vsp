@@ -1,7 +1,5 @@
 screen "Project Board"
 
-uses "./board.vl"
-
 resource BoardTasks
 
 form QuickTaskForm @addTask

@@ -14,10 +14,6 @@
           },
           {
             "type": "SYMBOL",
-            "name": "uses"
-          },
-          {
-            "type": "SYMBOL",
             "name": "form"
           },
           {
@@ -57,27 +53,6 @@
         {
           "type": "FIELD",
           "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "string"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_newline"
-        }
-      ]
-    },
-    "uses": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "uses"
-        },
-        {
-          "type": "FIELD",
-          "name": "path",
           "content": {
             "type": "SYMBOL",
             "name": "string"

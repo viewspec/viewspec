@@ -1,7 +1,5 @@
 screen "Select"
 
-uses "./select.vl"
-
 state
   fruit: text
 

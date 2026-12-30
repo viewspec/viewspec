@@ -7,6 +7,7 @@ import {
   walkNodes,
   type Diagnostic,
   type ParseResult,
+  type Range,
   type SyntaxNode,
   type Token,
 } from "./document.js";
@@ -37,36 +38,69 @@ export function listTexts(layout: ParseResult, elements: Iterable<string>): stri
   return [...texts];
 }
 
+/** A layout document that belongs to a spec document. */
+export interface PairedLayout {
+  fileName: string;
+  result: ParseResult;
+}
+
+/** The name of the screen a document file belongs to: everything before the first dot. */
+export function screenFileName(fileName: string): string {
+  return fileName.split(".", 1)[0] ?? "";
+}
+
 /**
- * Checks the names a spec document shares with its layout document.
- * Pass `undefined` when `uses` does not name an existing layout document.
+ * Picks the layouts of a spec document among the files of its folder:
+ * `<name>.vl` first, then every `<name>.<other>.vl`, sorted. Names match in any
+ * Unicode normalization form and are returned as given.
  */
-export function validatePair(spec: ParseResult, layout: ParseResult | undefined): Diagnostic[] {
+export function findLayouts(specFileName: string, fileNames: Iterable<string>): string[] {
+  const name = screenFileName(specFileName).normalize();
+  const base = `${name}.vl`;
+  return [...fileNames]
+    .filter((fileName) => fileName.endsWith(".vl") && screenFileName(fileName).normalize() === name)
+    .sort()
+    .sort(
+      (first, second) => Number(second.normalize() === base) - Number(first.normalize() === base),
+    );
+}
+
+/**
+ * Checks the names a spec document shares with its layout documents.
+ *
+ * @param layouts - The documents that `findLayouts` picks for `specFileName`.
+ */
+export function validatePair(
+  spec: ParseResult,
+  specFileName: string,
+  layouts: readonly PairedLayout[],
+): Diagnostic[] {
   const result: ParseResult = { kind: "vsp", nodes: [], diagnostics: [] };
-  if (layout === undefined) {
-    const token = spec.nodes.find((node) => node.keyword === "uses")?.tokens[0];
-    if (token?.quoted !== undefined) {
-      report(
-        result,
-        token,
-        "vsp.uses.missing",
-        `uses must name an existing .vl file, but found "${token.quoted}".`,
-      );
-    }
+  const screenLine = spec.nodes.find((node) => node.keyword === "screen");
+  const screen = screenLine?.tokens[0];
+  const top = screen ?? screenLine ?? { line: 1, column: 1, length: 0 };
+  const name = screenFileName(specFileName);
+  if (specFileName !== `${name}.vsp`) {
+    report(
+      result,
+      top,
+      "vsp.name.dot",
+      `A spec name has no second dot: write the behavior of every layout in ${name}.vsp.`,
+    );
+    return result.diagnostics;
+  }
+  if (layouts.length === 0) {
+    report(
+      result,
+      top,
+      "vsp.layout.missing",
+      `This spec has no layout: add ${name}.vl to the same folder.`,
+    );
     return result.diagnostics;
   }
 
-  const screen = spec.nodes.find((node) => node.keyword === "screen")?.tokens[0];
-  if (screen !== undefined && spec.screen !== undefined && layout.screen) {
-    if (spec.screen !== layout.screen) {
-      report(
-        result,
-        screen,
-        "vsp.screen.mismatch",
-        `The screen name "${spec.screen}" does not match "${layout.screen}" in ${spec.uses ?? "the layout"}.`,
-        replaceWith(screen, quote(layout.screen)),
-      );
-    }
+  if (screen !== undefined && spec.screen !== undefined) {
+    checkScreens(screen, spec.screen);
   }
 
   walkNodes(spec.nodes, (node, parent) => {
@@ -115,25 +149,50 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
       }
     }
   });
-  warnAboutUnused(result, spec, layout);
+  warnAboutUnused(result, spec, layouts, top);
   return result.diagnostics;
+
+  function checkScreens(token: Token, specScreen: string): void {
+    const screens = new Map<string, string[]>();
+    for (const { fileName, result: layout } of layouts) {
+      if (layout.screen) {
+        screens.set(layout.screen, [...(screens.get(layout.screen) ?? []), fileName]);
+      }
+    }
+    for (const [other, fileNames] of screens) {
+      if (other !== specScreen) {
+        report(
+          result,
+          token,
+          "vsp.screen.mismatch",
+          `The screen name "${specScreen}" does not match "${other}" in ${fileNames.join(", ")}. Use the same screen name in the .vsp and every layout.`,
+          screens.size === 1 ? replaceWith(token, quote(other)) : undefined,
+        );
+      }
+    }
+  }
 
   function checkType(node: SyntaxNode, field: SyntaxNode): void {
     const label = field.children.find((child) => child.keyword === "label");
     const text = label && readText(label);
     const [value] = node.tokens;
-    if (layout === undefined || value === undefined || !text || !fieldTypes.includes(node.args)) {
+    if (value === undefined || !text || !fieldTypes.includes(node.args)) {
       return;
     }
-    const found = [...controlElements].filter((name) => listTexts(layout, [name]).includes(text));
+    const found = [...controlElements].filter((control) =>
+      listAllTexts(layouts, [control]).includes(text),
+    );
     if (found.length === 0 || found.some((name) => typedElements.includes(name))) {
       return;
     }
+    const fileNames = layouts
+      .filter(({ result: layout }) => listTexts(layout, found).includes(text))
+      .map(({ fileName }) => fileName);
     report(
       result,
       value,
       "vsp.field.typeElement",
-      `Remove this line: "${text}" is a ${found.join(" and a ")} in ${spec.uses ?? "the layout"}, and only a field of an ${typedElements.join(" or ")} takes a type.`,
+      `Remove this line: "${text}" is a ${found.join(" and a ")} in ${fileNames.join(", ")}, and only a field of an ${typedElements.join(" or ")} takes a type.`,
       { ...value, title: "Remove this line", text: "", removesLine: true },
     );
   }
@@ -144,35 +203,42 @@ export function validatePair(spec: ParseResult, layout: ParseResult | undefined)
     code: string,
     kind: string,
   ): void {
-    if (token?.quoted === undefined || layout === undefined) {
+    if (token?.quoted === undefined) {
       return;
     }
-    const texts = listTexts(layout, elements);
+    const texts = listAllTexts(layouts, elements);
     if (!texts.includes(token.quoted)) {
       const similar = closest(token.quoted, texts);
       report(
         result,
         token,
         code,
-        `"${token.quoted}" does not match any ${kind} in ${spec.uses ?? "the layout"}.`,
+        `"${token.quoted}" does not match any ${kind} in ${layouts.map(({ fileName }) => fileName).join(", ")}.`,
         similar === undefined ? undefined : replaceWith(token, quote(similar)),
       );
     }
   }
 }
 
+function listAllTexts(layouts: readonly PairedLayout[], elements: Iterable<string>): string[] {
+  return [...new Set(layouts.flatMap(({ result }) => listTexts(result, elements)))];
+}
+
 /** Warns about the buttons and links that no `when` line mentions and that submit no form. */
-function warnAboutUnused(result: ParseResult, spec: ParseResult, layout: ParseResult): void {
+function warnAboutUnused(
+  result: ParseResult,
+  spec: ParseResult,
+  layouts: readonly PairedLayout[],
+  top: Range,
+): void {
   const whens = spec.nodes.filter((node) => node.keyword === "when").map(readWhen);
   const forms = spec.nodes.filter((node) => node.keyword === "form");
   const actions = forms.map((node) => node.tokens[1]?.text.slice(1).toLowerCase());
   const fields = forms.flatMap((form) => form.children.flatMap((field) => field.children));
-  const submits = findSubmits(
-    layout,
-    fields.flatMap((line) => (line.keyword === "label" ? (readText(line) ?? []) : [])),
-  );
+  const labels = fields.flatMap((line) => (line.keyword === "label" ? (readText(line) ?? []) : []));
+  const submits = layouts.flatMap(({ result: layout }) => findSubmits(layout, labels));
   const unused = ["Button", "Link"].flatMap((element) =>
-    listTexts(layout, [element]).filter(
+    listAllTexts(layouts, [element]).filter(
       (text) =>
         !submits.includes(text) &&
         !actions.includes(text.replaceAll(/[^\p{L}\p{N}]/gu, "").toLowerCase()) &&
@@ -183,12 +249,11 @@ function warnAboutUnused(result: ParseResult, spec: ParseResult, layout: ParseRe
         ),
     ),
   );
-  const uses = spec.nodes.find((node) => node.keyword === "uses");
-  if (unused.length > 0 && uses !== undefined) {
+  if (unused.length > 0) {
     const names = [...new Set(unused)].map(quote).join(", ");
     reportWarning(
       result,
-      uses,
+      top,
       "vsp.button.unused",
       `Nothing says what these buttons and links do: ${names}.`,
     );

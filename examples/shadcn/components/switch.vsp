@@ -1,7 +1,5 @@
 screen "Switch"
 
-uses "./switch.vl"
-
 state
   isAirplaneModeOn: boolean
 

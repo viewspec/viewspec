@@ -20,8 +20,6 @@ top-level declaration 사이에는 빈 줄을 둡니다.
 ```vsp
 screen "Login"
 
-uses "./login.vl"
-
 form LoginForm @login
   ...
 
@@ -53,14 +51,13 @@ action login
 
 ## 문자열
 
-visible string과 path는 큰따옴표를 사용합니다.
+visible string은 큰따옴표를 사용합니다.
 
 ```vl
 Text "Welcome"
 ```
 
 ```vsp
-uses "./login.vl"
 message "Invalid email or password"
 transition "Home"
 ```

@@ -1,7 +1,5 @@
 screen "Questionnaire"
 
-uses "./questionnaire.vl"
-
 state
   currentQuestion: number
 

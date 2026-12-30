@@ -36,7 +36,7 @@ Spacing tokens such as `sm`, `md`, and `lg` are relative design intentions. Map 
 
 ## Step 3: Read the paired ViewSpec
 
-Use the `uses` declaration to identify the paired layout file.
+The spec has the file name of its layouts: `orders.vsp` belongs to `orders.vl` and `orders.mobile.vl`. A line applies in every layout that has the text it names.
 
 Extract:
 

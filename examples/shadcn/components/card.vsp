@@ -1,7 +1,5 @@
 screen "Card"
 
-uses "./card.vl"
-
 form LoginForm @login
   field email
     label "Email"

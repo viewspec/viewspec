@@ -1,7 +1,5 @@
 screen "New Milestone"
 
-uses "./new-milestone.vl"
-
 resource Milestones
 
 form MilestoneForm @createGoal

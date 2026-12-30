@@ -1,7 +1,5 @@
 screen "Drawer"
 
-uses "./drawer.vl"
-
 state
   goal: number
 

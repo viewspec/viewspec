@@ -1,7 +1,5 @@
 screen "Resizable"
 
-uses "./resizable.vl"
-
 state
   firstColumnPercent: number
   secondRowPercent: number

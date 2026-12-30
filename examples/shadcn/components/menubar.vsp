@@ -1,7 +1,5 @@
 screen "Menubar"
 
-uses "./menubar.vl"
-
 when "File" is pressed
   toggle "File"
   close "Edit"

@@ -1,7 +1,5 @@
 screen "Context Menu"
 
-uses "./context-menu.vl"
-
 when "Right click here" is secondary-pressed or long-pressed
   open "Page actions"
 

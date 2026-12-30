@@ -1,7 +1,5 @@
 screen "Data Table"
 
-uses "./data-table.vl"
-
 resource Payments
 
 state

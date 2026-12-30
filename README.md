@@ -34,6 +34,8 @@ A screen has two small files. Neither names a platform, framework, or UI library
 | `.vl` (ViewLayout) | what the user sees | `Button "Send" pin=bottom-right` |
 | `.vsp` (ViewSpec) | what the screen does | `when "Send" is pressed` |
 
+The file name pairs them: `chat.vsp` belongs to `chat.vl`, and to other arrangements of the same screen such as `chat.mobile.vl`.
+
 ## Examples
 
 ### A chat that follows new messages
@@ -58,8 +60,6 @@ View
 
 ```vsp
 screen "Chat"
-
-uses "./chat.vl"
 
 resource Messages
 
@@ -113,7 +113,7 @@ View
 
 The thick lines mark what stays in place.
 
-More examples: [ten everyday patterns](examples/patterns/README.md), every [shadcn/ui component](examples/shadcn/README.md), and whole screens such as [login](examples/login) and a [product catalog](examples/ecommerce).
+More examples: [ten everyday patterns](examples/patterns/README.md), every [shadcn/ui component](examples/shadcn/README.md), and whole screens such as [login](examples/login) and a [product catalog](examples/ecommerce). [Orders](examples/orders) is one screen with a mobile layout, a desktop layout, and one `.vsp`.
 
 ## Quick start
 
@@ -125,7 +125,7 @@ viewspec init screens/login --template form
 viewspec preview screens/login.vl
 ```
 
-`init` writes `login.vl` from a template and a first `login.vsp` for it. `preview` prints a local address that shows the wireframe and updates every time you save.
+`init` writes `login.vl` from a template and a first `login.vsp` for it. `viewspec init screens/login.mobile` adds another layout of the same screen, `login.mobile.vl`. `preview` prints a local address that shows the wireframe and updates every time you save.
 
 Before you hand the files to someone, check them:
 
@@ -133,7 +133,7 @@ Before you hand the files to someone, check them:
 viewspec check "screens/**/*.{vl,vsp}"
 ```
 
-`check` points at each mistake, and at names in the `.vsp` that do not exist in the `.vl`.
+`check` points at each mistake, and at names in the `.vsp` that no layout of the screen has. It also prints which layouts each `.vsp` was read with.
 
 ### Let an AI agent install it
 
@@ -152,7 +152,7 @@ Install ViewSpec for me.
 3. Install the ViewSpec skill for this agent, so that you can write the files: npx skills add viewspec/viewspec
 4. In a new temporary folder, run: viewspec init login --template form
    Then run: viewspec check login.vl login.vsp
-   It prints nothing when the files are correct.
+   It exits with 0 and reports no error when the files are correct.
 5. Tell me what you installed, what you changed, and the result of the check.
 
 Ask me before you change a settings file or install anything else.

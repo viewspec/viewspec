@@ -1,7 +1,5 @@
 screen "Dialog"
 
-uses "./dialog.vl"
-
 form ProfileForm @saveProfile
   field name
     label "Name"

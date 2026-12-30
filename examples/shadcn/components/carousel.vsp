@@ -1,7 +1,5 @@
 screen "Carousel"
 
-uses "./carousel.vl"
-
 state
   currentSlide: number
 

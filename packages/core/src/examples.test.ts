@@ -1,8 +1,9 @@
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  findLayouts,
   formatViewLayout,
   formatViewSpec,
   parseViewLayout,
@@ -42,11 +43,11 @@ describe("shadcn/ui examples", () => {
     const layout = parseViewLayout(layoutSource);
     const spec = parseViewSpec(specSource);
 
-    expect(resolve(dirname(specPath), spec.uses ?? "")).toBe(layoutPath);
+    expect(specSource).not.toMatch(/^uses\b/m);
     expect(spec.screen).toBe(layout.screen);
-    const pairErrors = validatePair(spec, layout).filter(
-      ({ code }) => code !== "vsp.button.unused",
-    );
+    const pairErrors = validatePair(spec, basename(specPath), [
+      { fileName: basename(layoutPath), result: layout },
+    ]).filter(({ code }) => code !== "vsp.button.unused");
     expect([...layout.diagnostics, ...spec.diagnostics, ...pairErrors]).toEqual([]);
     expect(formatViewLayout(layoutSource)).toBe(layoutSource);
     expect(formatViewSpec(specSource)).toBe(specSource);
@@ -65,10 +66,63 @@ describe("pattern examples", () => {
 
   it.each(layouts)("%s has a spec and no mistake or warning", (path) => {
     const layout = parseViewLayout(readFileSync(resolve(patterns, path), "utf8"));
-    const spec = parseViewSpec(
-      readFileSync(resolve(patterns, path.replace(".vl", ".vsp")), "utf8"),
-    );
-    expect([spec.uses, spec.screen]).toEqual([`./${path}`, layout.screen]);
-    expect([...layout.diagnostics, ...spec.diagnostics, ...validatePair(spec, layout)]).toEqual([]);
+    const specName = path.replace(".vl", ".vsp");
+    const specSource = readFileSync(resolve(patterns, specName), "utf8");
+    const spec = parseViewSpec(specSource);
+    expect(specSource).not.toMatch(/^uses\b/m);
+    expect(spec.screen).toBe(layout.screen);
+    const pairProblems = validatePair(spec, specName, [{ fileName: path, result: layout }]);
+    expect([...layout.diagnostics, ...spec.diagnostics, ...pairProblems]).toEqual([]);
+  });
+});
+
+describe("the example with two layouts", () => {
+  const orders = fileURLToPath(new URL("../../../examples/orders/", import.meta.url));
+  const read = (file: string) => readFileSync(resolve(orders, file), "utf8");
+  const pair = () => {
+    const spec = parseViewSpec(read("orders.vsp"));
+    const layouts = findLayouts("orders.vsp", readdirSync(orders)).map((fileName) => ({
+      fileName,
+      result: parseViewLayout(read(fileName)),
+    }));
+    return { spec, layouts };
+  };
+
+  it("has a desktop layout, a mobile layout, and one spec that pairs with both", () => {
+    expect(globSync("*.{vl,vsp}", { cwd: orders }).toSorted()).toEqual([
+      "orders.mobile.vl",
+      "orders.vl",
+      "orders.vsp",
+    ]);
+    expect(pair().layouts.map(({ fileName }) => fileName)).toEqual([
+      "orders.vl",
+      "orders.mobile.vl",
+    ]);
+  });
+
+  it("has no mistake or warning", () => {
+    const { spec, layouts } = pair();
+    expect([
+      ...layouts.flatMap(({ result }) => result.diagnostics),
+      ...spec.diagnostics,
+      ...validatePair(spec, "orders.vsp", layouts),
+    ]).toEqual([]);
+  });
+
+  it("is formatted", () => {
+    for (const file of ["orders.vl", "orders.mobile.vl"]) {
+      expect(formatViewLayout(read(file))).toBe(read(file));
+    }
+    expect(formatViewSpec(read("orders.vsp"))).toBe(read("orders.vsp"));
+  });
+
+  it("names something that only one of the layouts has", () => {
+    const { spec, layouts } = pair();
+    for (const layout of layouts) {
+      const errors = validatePair(spec, "orders.vsp", [layout]).filter(
+        ({ severity }) => severity !== "warning",
+      );
+      expect(errors, layout.fileName).not.toEqual([]);
+    }
   });
 });

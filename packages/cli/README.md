@@ -20,6 +20,10 @@ viewspec --version
 
 `init` creates `<name>.vl` from a template (`blank`, `form`, `list`, or `dialog`) and a first `<name>.vsp` with its forms and interactions. When `<name>.vl` already exists, only the spec is written for it. It never overwrites a file.
 
+`init <name>.<other>`, such as `init screens/orders.mobile`, adds another layout to a screen: it creates `orders.mobile.vl`, and `orders.vsp` only when there is none.
+
+`check` reads a `.vsp` together with every layout of its file name: `orders.vl` and every `orders.<other>.vl` in the same folder. It prints each pair, such as `orders.vsp: orders.vl, orders.mobile.vl`, and each `.vl` that has no `.vsp`. Mistakes go to standard error.
+
 `lsp` starts the language server for an editor. See [editor support](https://github.com/viewspec/viewspec/blob/main/docs/editor-support.md).
 
 `preview` serves the wireframe on `127.0.0.1` and updates it on every save. It uses a free port unless `--port` is given.

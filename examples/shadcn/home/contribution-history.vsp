@@ -1,7 +1,5 @@
 screen "Contribution History"
 
-uses "./contribution-history.vl"
-
 resource Contributions
 
 show Contributions in "Last 6 months of contribution activity"

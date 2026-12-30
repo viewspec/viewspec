@@ -133,9 +133,9 @@ class Editor {
   }
 
   /** Sends a notification that says files changed on disk. */
-  async reportFileChange(path: string): Promise<void> {
+  async reportFileChange(path: string, type: 1 | 2 | 3 = 2): Promise<void> {
     await this.#connection.sendNotification("workspace/didChangeWatchedFiles", {
-      changes: [{ uri: this.uri(path), type: 2 }],
+      changes: [{ uri: this.uri(path), type }],
     });
   }
 
@@ -217,8 +217,6 @@ View
 `;
 
 const spec = `screen "Login"
-
-uses "./login.vl"
 
 form LoginForm @login
   field email
@@ -394,7 +392,7 @@ describe("completion in a layout", () => {
 
 describe("completion in a spec", () => {
   const complete = (marked: string): Promise<string[]> => client.labels("login.vsp", marked);
-  const start = 'screen "Login"\n\nuses "./login.vl"\n\n';
+  const start = 'screen "Login"\n\n';
 
   it("offers a draft for the layout with the same name in an empty file", async () => {
     expect((await complete("|"))[0]).toBe("screen: draft from login.vl");
@@ -402,7 +400,15 @@ describe("completion in a spec", () => {
     await client.open("login.vsp", draft);
     expect(await client.diagnose("login.vsp")).toEqual([]);
     expect(draft).toContain("form LoginForm @signIn");
+    expect(draft).not.toMatch(/^uses\b/m);
     expect(await client.labels("nothing.vsp", "|")).not.toContain("screen: draft from nothing.vl");
+  });
+
+  it("offers a draft for the only layout, which has a second name", async () => {
+    client.save("draft-only/keys.mobile.vl", layout);
+    expect((await client.labels("draft-only/keys.vsp", "|"))[0]).toBe(
+      "screen: draft from keys.mobile.vl",
+    );
   });
 
   it.each([
@@ -415,11 +421,11 @@ describe("completion in a spec", () => {
       "API keys",
     ],
     [
-      "the layout named by uses",
-      "login.vsp",
-      "screens/keys.vl",
+      "its only layout, which has a second name",
+      "mobile-only/keys.vsp",
+      "mobile-only/keys.mobile.vl",
       "API keys",
-      'uses "./screens/keys.vl"\n|',
+      "|",
       "API keys",
     ],
     [
@@ -437,9 +443,10 @@ describe("completion in a spec", () => {
     );
   });
 
-  it("offers the layout files next to it", async () => {
-    expect(await complete('screen "Login"\n\nuses "|"')).toEqual(["./login.vl", "./other.vl"]);
-    expect(await complete('screen "Login"\n\nuses |')).toEqual(['"./login.vl"', '"./other.vl"']);
+  it("does not offer uses in a new document or between its lines", async () => {
+    expect(await client.labels("nothing.vsp", "|")).not.toContain("uses");
+    expect(await complete('screen "Login"\n\n|')).not.toContain("uses");
+    expect(await complete('screen "Login"\n\n|\n\nresource Sessions\n')).not.toContain("uses");
   });
 
   it("offers the labels of the layout where a label belongs", async () => {
@@ -458,7 +465,7 @@ describe("completion in a spec", () => {
 
   it("replaces the whole word or string and keeps the rest of the line", async () => {
     client.save("quoted.vl", 'screen "A"\n\nView\n  Button "Say \\"hi\\""\n');
-    const quoted = 'screen "A"\n\nuses "./quoted.vl"\n\n';
+    const quoted = 'screen "A"\n\n';
     expect(await client.accept("quoted.vsp", `${quoted}when "Say \\"h|"`, 'Say "hi"')).toBe(
       `${quoted}when "Say \\"hi\\""`,
     );
@@ -635,7 +642,7 @@ View
     Text "The terms"
 `,
     );
-    const text = 'screen "Controls"\n\nuses "./controls.vl"\n\ndisable ';
+    const text = 'screen "Controls"\n\ndisable ';
     const names = ["Send", "Skip", "Agree", "Fruit", "Apple", "Overview"];
     expect(await client.labels("disable/controls.vsp", `${text}|`)).toEqual(
       names.map((name) => `"${name}"`),
@@ -660,7 +667,7 @@ View
 
   it("offers the changes of a value that is named like an element", async () => {
     client.save("photos.vl", 'screen "Photos"\n\nView\n  Image "Cover"\n  Link "More"\n');
-    const text = 'screen "Photos"\n\nuses "./photos.vl"\n\nresource Image\n\nwhen ';
+    const text = 'screen "Photos"\n\nresource Image\n\nwhen ';
     const changes = ["empty", "not empty", "true", "false"].map(
       (condition) => `becomes ${condition}`,
     );
@@ -679,7 +686,7 @@ View
 
   it("offers the labels after several typed words that follow an element", async () => {
     client.save("links.vl", 'screen "Links"\n\nView\n  Link "More"\n');
-    const text = 'screen "Links"\n\nuses "./links.vl"\n\nwhen Link See Mo|';
+    const text = 'screen "Links"\n\nwhen Link See Mo|';
     expect(await client.labels("links.vsp", text)).toEqual(['"More"']);
   });
 
@@ -717,7 +724,6 @@ View
     expect(await complete(`${start}action a\n  exception\n    network\n      |`)).toEqual([
       "message",
     ]);
-    expect(await complete(`${start}|`)).not.toContain("uses");
     const types = await complete(`${start}form F @a\n  field a\n    type |`);
     expect(types.toSorted()).toEqual(["date", "datetime", "file", "number", "password"]);
   });
@@ -792,7 +798,7 @@ describe("diagnostics", () => {
     client.save("pair.vl", layout);
     await client.open(
       "pair.vsp",
-      'screen "Login"\n\nuses "./pair.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n',
+      'screen "Login"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n',
     );
     expect(await client.diagnose("pair.vsp")).toEqual([]);
 
@@ -808,9 +814,9 @@ describe("diagnostics", () => {
   });
 
   it("reports a layout that does not exist, but not in an unsaved document", async () => {
-    const text = 'screen "A"\n\nuses "./missing.vl"\n';
+    const text = 'screen "A"\n';
     await client.open("missing.vsp", text);
-    expect(await client.diagnose("missing.vsp")).toHaveLength(1);
+    expect(await client.diagnose("missing.vsp")).toMatchObject([{ code: "vsp.layout.missing" }]);
     await client.open("untitled:Untitled-1.vsp", text);
     expect(await client.diagnose("untitled:Untitled-1.vsp")).toEqual([]);
   });
@@ -820,14 +826,17 @@ describe("diagnostics", () => {
     symlinkSync(join(client.directory, "real"), join(client.directory, "link"));
     await client.open("real/linked.vl", layout.replace("Help", "Support"));
     const text =
-      'screen "Login"\n\nuses "./link/linked.vl"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
-    await client.open("linked.vsp", text);
-    expect(await client.diagnose("linked.vsp")).toHaveLength(1);
+      'screen "Login"\n\nwhen "Help", "Sign in", or "Create account" is pressed\n  open "Terms"\n';
+    await client.open("link/linked.vsp", text);
+    expect(await client.diagnose("link/linked.vsp")).toMatchObject([
+      { code: "vsp.when.unmatchedLabel" },
+    ]);
 
     client.save("folder/folder.vl/inner.txt", "");
-    await client.open("folder/a.vsp", 'screen "A"\n\nuses "./folder.vl"\n');
-    expect(await client.diagnose("folder/a.vsp")).toHaveLength(1);
-    expect(await client.labels("folder/a.vsp", 'screen "A"\n\nuses "|"')).toEqual([]);
+    await client.open("folder/folder.vsp", 'screen "A"\n');
+    expect(await client.diagnose("folder/folder.vsp")).toMatchObject([
+      { code: "vsp.layout.missing" },
+    ]);
   });
 
   it("clears the problems of a closed document", async () => {
@@ -835,6 +844,83 @@ describe("diagnostics", () => {
     expect(await client.diagnose("closed.vl")).not.toEqual([]);
     await client.close("closed.vl");
     expect(await client.diagnose("closed.vl")).toEqual([]);
+  });
+});
+
+describe("a spec with several layouts", () => {
+  const view = (button: string) => `screen "Orders"\n\nView\n  Button "${button}"\n`;
+  const spec = (...buttons: string[]) =>
+    `screen "Orders"\n${buttons
+      .map((button) => `\nwhen "${button}" is pressed\n  do open it\n`)
+      .join("")}`;
+  const unmatched = { code: "vsp.when.unmatchedLabel" };
+
+  it("uses the unsaved content of a second layout", async () => {
+    client.save("unsaved/orders.vl", view("Sort"));
+    client.save("unsaved/orders.mobile.vl", view("Sort"));
+    await client.open("unsaved/orders.vsp", spec("Sort", "Filter"));
+    await client.open("unsaved/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("unsaved/orders.vsp")).toEqual([]);
+    await client.close("unsaved/orders.mobile.vl");
+    expect(await client.diagnose("unsaved/orders.vsp")).toMatchObject([unmatched]);
+  });
+
+  it("reads an open layout that was never saved, but not one of another folder", async () => {
+    client.save("fresh/orders.vl", view("Sort"));
+    await client.open("fresh/orders.vsp", spec("Sort", "Filter"));
+    await client.open("elsewhere/orders.vl", view("Filter"));
+    expect(await client.diagnose("fresh/orders.vsp")).toMatchObject([unmatched]);
+    await client.open("fresh/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("fresh/orders.vsp")).toEqual([]);
+    await client.close("fresh/orders.mobile.vl");
+    await client.close("elsewhere/orders.vl");
+  });
+
+  it("names a layout once when it is saved and opened in different Unicode forms", async () => {
+    const composed = "주문".normalize("NFC");
+    const other = 'screen "History"\n\nView\n';
+    client.save(`forms/${"주문".normalize("NFD")}.vl`, other);
+    await client.open(`forms/${composed}.vl`, other);
+    await client.open(`forms/${composed}.vsp`, spec());
+    const diagnostics = await client.diagnose(`forms/${composed}.vsp`);
+    expect(diagnostics).toMatchObject([{ code: "vsp.screen.mismatch" }]);
+    const message = diagnostics[0]?.message;
+    expect(String(message).normalize().split(`${composed}.vl`)).toHaveLength(2);
+    await client.close(`forms/${composed}.vl`);
+  });
+
+  it("reads a never-saved layout of a linked folder", async () => {
+    client.save("target/orders.vl", view("Sort"));
+    symlinkSync(join(client.directory, "target"), join(client.directory, "shortcut"));
+    await client.open("shortcut/orders.vsp", spec("Sort", "Filter"));
+    await client.open("target/orders.mobile.vl", view("Filter"));
+    expect(await client.diagnose("shortcut/orders.vsp")).toEqual([]);
+    await client.close("target/orders.mobile.vl");
+  });
+
+  it("completes the texts of every layout once", async () => {
+    const two = (second: string) => `${view("All")}  Button "${second}"\n`;
+    client.save("both/orders.vl", two("Sort"));
+    client.save("both/orders.mobile.vl", two("Filter"));
+    expect(await client.labels("both/orders.vsp", 'screen "Orders"\n\nwhen "|"')).toEqual([
+      "All",
+      "Sort",
+      "Filter",
+    ]);
+  });
+
+  it("checks an open spec again when a layout file is created or deleted", async () => {
+    client.save("watched/orders.vl", view("Sort"));
+    await client.open("watched/orders.vsp", spec("Sort", "Filter"));
+    expect(await client.diagnose("watched/orders.vsp")).toMatchObject([unmatched]);
+
+    client.save("watched/orders.mobile.vl", view("Filter"));
+    await client.reportFileChange("watched/orders.mobile.vl", 1);
+    expect(await client.diagnose("watched/orders.vsp")).toEqual([]);
+
+    rmSync(join(client.directory, "watched/orders.mobile.vl"));
+    await client.reportFileChange("watched/orders.mobile.vl", 3);
+    expect(await client.diagnose("watched/orders.vsp")).toMatchObject([unmatched]);
   });
 });
 
@@ -870,10 +956,24 @@ describe("code actions", () => {
   });
 
   it("marks a problem that leaves the document valid as a warning", async () => {
-    await client.open("warn.vsp", 'screen "Login"\n\nuses "./login.vl"\n');
-    expect(await client.diagnose("warn.vsp")).toMatchObject([
+    await client.open("login.vsp", 'screen "Login"\n');
+    expect(await client.diagnose("login.vsp")).toMatchObject([
       { severity: 2, code: "vsp.button.unused" },
     ]);
+  });
+
+  it("removes a uses line", async () => {
+    const text = spec.replace("form LoginForm", 'uses "./login.vl"\n\nform LoginForm');
+    const [fix, ...others] = await client.fixes("login.vsp", text, ["quickfix"]);
+    expect(others).toEqual([]);
+    expect(fix).toMatchObject({
+      title: expect.stringMatching(/remove/i),
+      kind: "quickfix",
+      isPreferred: true,
+      diagnostics: [{ code: "vsp.uses.removed" }],
+    });
+    const [edit] = fix?.edit?.changes?.[client.uri("login.vsp")] ?? [];
+    expect(edit && applyEdit(text, edit)).toBe(spec.replace("form LoginForm", "\nform LoginForm"));
   });
 
   it("fixes a label that does not match the layout", async () => {
@@ -918,7 +1018,20 @@ describe("code actions", () => {
     const [create, write] = action?.edit?.documentChanges ?? [];
     expect(create).toMatchObject({ kind: "create", uri: client.uri("other.vsp") });
     const draft = write !== undefined && "edits" in write ? write.edits[0] : undefined;
-    expect(draft).toMatchObject({ newText: expect.stringContaining('uses "./other.vl"') });
+    expect(draft).toMatchObject({ newText: expect.stringMatching(/^screen "Login"\n/) });
+    expect(draft).toMatchObject({ newText: expect.not.stringMatching(/^uses\b/m) });
+  });
+
+  it("creates the spec of the screen from a layout with a second name, once", async () => {
+    const path = "second-name/orders.mobile.vl";
+    const [action] = await client.fixes(path, layout, ["refactor"]);
+    expect(action?.title).toBe("Create orders.vsp from this layout");
+    const [create, write] = action?.edit?.documentChanges ?? [];
+    expect(create).toMatchObject({ kind: "create", uri: client.uri("second-name/orders.vsp") });
+    const draft = write !== undefined && "edits" in write ? write.edits[0] : undefined;
+    expect(draft).toMatchObject({ newText: expect.not.stringMatching(/^uses\b/m) });
+    client.save("second-name/orders.vsp", spec);
+    expect(await client.fixes(path, layout, ["refactor"])).toEqual([]);
   });
 
   it("does not offer a spec that exists, that has a broken layout, or that cannot be created", async () => {
@@ -943,6 +1056,10 @@ describe("hover", () => {
       ? undefined
       : (result.contents as { value: string }).value;
   };
+
+  it("says nothing about uses", async () => {
+    expect(await hoverText("login.vsp", 'screen "Login"\n\nus|es "./login.vl"\n')).toBeUndefined();
+  });
 
   it("explains do", async () => {
     const step = `${spec}\nwhen "Help" is pressed\n  d|o copy the code\n`;
@@ -1007,7 +1124,6 @@ describe("an editor without snippets", () => {
     const accept = (marked: string, label: string): Promise<string> =>
       basic.accept("$a}.vsp", marked, label);
     expect(await accept("|", "screen")).toBe('screen "$a}"');
-    expect(await accept('screen "A"\n\n|', "uses")).toBe('screen "A"\n\nuses "./$a}.vl"');
     const field = await accept('screen "A"\n\nform F @a\n  |\n\naction a\n', "field");
     expect(field).toBe('screen "A"\n\nform F @a\n  field name\n    label ""\n\naction a\n');
     const items = await basic.complete("$a}.vsp", 'screen "A"\n\n|');

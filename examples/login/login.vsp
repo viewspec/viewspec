@@ -1,7 +1,5 @@
 screen "Login"
 
-uses "./login.vl"
-
 form LoginForm @login
   field email
     label "Email"

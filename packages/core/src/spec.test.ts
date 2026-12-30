@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { keywords, parseViewSpec, stepNames, type Diagnostic } from "./index.js";
 
 function diagnose(body: string): Diagnostic[] {
-  return parseViewSpec(`screen "Test"\n\nuses "./test.vl"\n\n${body}\n`).diagnostics;
+  return parseViewSpec(`screen "Test"\n\n${body}\n`).diagnostics;
 }
 
 const isNotUnused = ({ code }: Diagnostic) => !code.endsWith(".unused");
@@ -233,7 +233,7 @@ describe("ViewSpec vocabulary", () => {
     expect(diagnostics).toMatchObject([
       {
         code: "vsp.step.unknown",
-        line: 6,
+        line: 4,
         column: 3,
         length,
         message: expect.stringContaining(advice),
@@ -316,13 +316,13 @@ describe("earlier notation", () => {
     expect(diagnostics).toEqual([
       expect.objectContaining({
         code: "vsp.field.type",
-        line: 8,
+        line: 6,
         column: 10,
         length: type.length,
         message: expect.stringMatching(/remove.*password/is),
         fix: expect.objectContaining({
           title: "Remove this line",
-          line: 8,
+          line: 6,
           text: "",
           removesLine: true,
         }),
@@ -345,25 +345,48 @@ describe("earlier notation", () => {
   });
 });
 
-describe("uses", () => {
-  const parse = (path: string) => parseViewSpec(`screen "S"\n\nuses ${JSON.stringify(path)}\n`);
+describe("a uses line", () => {
+  it.each([
+    ["a relative path", 'uses "./a.vl"'],
+    ["an absolute path", 'uses "/etc/a.vl"'],
+    ["a path with a drive letter", 'uses "C:\\\\a.vl"'],
+    ["an unterminated path", 'uses "./a.vl'],
+    ["no path", "uses"],
+  ])("is one error that offers to remove it, with %s", (_name, line) => {
+    const result = parseViewSpec(`screen "S"\n\n${line}\n`);
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: "vsp.uses.removed",
+        line: 3,
+        column: 1,
+        message: expect.stringMatching(/remove/i),
+        fix: {
+          title: expect.stringMatching(/remove/i),
+          line: 3,
+          text: "",
+          removesLine: true,
+        },
+      },
+    ]);
+    expect(result.diagnostics[0]?.message).toContain(".vl");
+    expect(result.diagnostics[0]?.severity).toBeUndefined();
+    expect(result).not.toHaveProperty("uses");
+  });
 
-  it.each(["/etc/a.vl", "//host/share/a.vl", "\\\\host\\share\\a.vl", "C:\\a.vl"])(
-    "does not follow %s, which is not a path from the file",
-    (path) => {
-      const { diagnostics, uses } = parse(path);
-      expect(diagnostics).toMatchObject([{ code: "vsp.uses.absolute", line: 3, column: 6 }]);
-      expect(uses).toBeUndefined();
-    },
-  );
+  it("reports a line indented under it as well", () => {
+    expect(parseViewSpec('screen "S"\n\nuses "./a.vl"\n  "./b.vl"\n').diagnostics).toMatchObject([
+      { code: "vsp.uses.removed", line: 3 },
+      { code: "vsp.child.unexpected", line: 4 },
+    ]);
+  });
 
-  it.each(["./a.vl", "../a.vl", "a.vl"])("accepts %s", (path) => {
-    expect(parse(path)).toMatchObject({ diagnostics: [], uses: path });
+  it("is not needed by a document", () => {
+    expect(parseViewSpec('screen "S"\n').diagnostics).toEqual([]);
   });
 });
 
 describe("repeated lines", () => {
-  const header = 'screen "S"\n\nuses "./s.vl"\n\n';
+  const header = 'screen "S"\n\n';
   const codes = (body: string) =>
     parseViewSpec(`${header}${body}\n`)
       .diagnostics.filter(isNotUnused)
@@ -418,7 +441,7 @@ when "A" is long-pressed
 
 it.each(["length -1", "length 2.5"])("rejects %s", (rule) => {
   const { diagnostics } = parseViewSpec(
-    `screen "S"\n\nuses "./s.vl"\n\nform F @a\n  field b\n    label "B"\n    validation\n      ${rule}\n\naction a\n`,
+    `screen "S"\n\nform F @a\n  field b\n    label "B"\n    validation\n      ${rule}\n\naction a\n`,
   );
   expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["vsp.argument.value"]);
 });
@@ -436,14 +459,14 @@ describe("unused names", () => {
       }));
 
   it.each([
-    ["an action", "action save", "vsp.action.unused", "save", 5, 8],
-    ["a resource", "resource Products", "vsp.resource.unused", "Products", 5, 10],
+    ["an action", "action save", "vsp.action.unused", "save", 3, 8],
+    ["a resource", "resource Products", "vsp.resource.unused", "Products", 3, 10],
     [
       "a state value",
       'state\n  used: number\n  goal: number\n\nshow used in "1"',
       "vsp.state.unused",
       "goal",
-      7,
+      5,
       3,
     ],
   ])("warns about %s that nothing uses", (_name, body, code, name, line, column) => {
@@ -501,7 +524,7 @@ describe("unused names", () => {
       {
         code: "vsp.resource.unused",
         severity: "warning",
-        line: 4 + source.split("\n").length,
+        line: 2 + source.split("\n").length,
         column: 10,
         length: "Spare".length,
       },
@@ -513,7 +536,7 @@ describe("unused names", () => {
       "a position show, which names an element text",
       'resource Messages\n\nshow "Latest" when "Messages" is not at the end',
       "vsp.resource.unused",
-      5,
+      3,
       10,
       "Messages",
     ],
@@ -521,7 +544,7 @@ describe("unused names", () => {
       "a do line, for an action",
       'when "A" is pressed\n  do save the form\n\naction save',
       "vsp.action.unused",
-      8,
+      6,
       8,
       "save",
     ],
@@ -529,7 +552,7 @@ describe("unused names", () => {
       "a name that is only part of a word",
       'state\n  cart: number\n\nwhen "A" is pressed\n  do draw a cartoon',
       "vsp.state.unused",
-      6,
+      4,
       3,
       "cart",
     ],
@@ -537,7 +560,7 @@ describe("unused names", () => {
       "a when label or an open target",
       'state\n  goal: number\n\nwhen "goal" is pressed\n  open "goal"',
       "vsp.state.unused",
-      6,
+      4,
       3,
       "goal",
     ],
@@ -545,7 +568,7 @@ describe("unused names", () => {
       "the sample text of a show",
       'state\n  goal: number\n  other: text\n\nshow other in "goal"',
       "vsp.state.unused",
-      6,
+      4,
       3,
       "goal",
     ],
@@ -553,7 +576,7 @@ describe("unused names", () => {
       "a word in another case",
       'state\n  goal: number\n\nwhen "A" is pressed\n  do reach the Goal',
       "vsp.state.unused",
-      6,
+      4,
       3,
       "goal",
     ],
@@ -561,7 +584,7 @@ describe("unused names", () => {
       "a form field and its label",
       'state\n  goal: number\n\nform F @save\n  field goal\n    label "goal"\n\naction save',
       "vsp.state.unused",
-      6,
+      4,
       3,
       "goal",
     ],
@@ -572,13 +595,13 @@ describe("unused names", () => {
   });
 
   it.each([
-    ["a state value named like its own type", "state\n  date: date", [["date", 6]]],
+    ["a state value named like its own type", "state\n  date: date", [["date", 4]]],
     [
       "state values named like type words",
       "state\n  text: text\n  due: date",
       [
-        ["text", 6],
-        ["due", 7],
+        ["text", 4],
+        ["due", 5],
       ],
     ],
   ] as const)("warns about %s", (_name, body, names) => {

@@ -1,7 +1,5 @@
 screen "Slider"
 
-uses "./slider.vl"
-
 state
   amount: number
 

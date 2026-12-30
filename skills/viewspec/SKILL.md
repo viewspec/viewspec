@@ -5,7 +5,7 @@ description: Writes, changes, and builds from ViewSpec documents, which describe
 
 # ViewSpec
 
-A screen is two files with the same name: `login.vl` holds what the user sees, `login.vsp` holds what the screen does. They state intent. They never name a platform, a framework, a component library, a color, or a pixel size.
+A screen is two files with the same name: `login.vl` holds what the user sees, `login.vsp` holds what the screen does. Another arrangement of the same screen is one more layout beside them, such as `login.mobile.vl`. They state intent. They never name a platform, a framework, a component library, a color, or a pixel size.
 
 | | `.vl` | `.vsp` |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ A screen is two files with the same name: `login.vl` holds what the user sees, `
 
 To place something, ask: do you need to know a user action, a value, data, or a failure to say it? If so, it goes in the `.vsp`; if not, in the `.vl`. What only the size of the space and the scroll position decide belongs in the `.vl`.
 
-The two files connect only through the screen name and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that the `.vl` does not have is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
+A `.vsp` connects to its layouts only through the file name, the screen name, and visible texts. Writing a text again is a reference, not a copy, and a reference to a text that no layout of the screen has is an error. The target of a `transition` (another screen) and the text of a `message` are not references.
 
 Pick the job, then read only what it needs:
 
@@ -25,7 +25,7 @@ Pick the job, then read only what it needs:
 
 1. List what the user asked for, one line each. Every line must end up in one of the two files. If the files exist already, change only what was asked.
 2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are visible.
-3. Write the `.vsp`: `uses`, then only the parts the screen needs.
+3. Write the `.vsp`: only the parts the screen needs. It goes with the layouts that have its file name; no line names them.
 4. Run the check and fix what it reports, warnings too:
 
    ```bash
@@ -33,7 +33,7 @@ Pick the job, then read only what it needs:
    viewspec check login.vl login.vsp
    ```
 
-   No output means no mistakes. If the command is missing, use `npx --yes @viewspec/cli` in its place.
+   Name every layout of the screen. `check` prints each pair; exit 0 with no error or warning means no mistakes. If the command is missing, use `npx --yes @viewspec/cli` in its place.
 5. Go through the list from step 1 again. `check` finds grammar mistakes, not a forgotten request.
 6. Tell the user what you assumed and what the languages could not express. `viewspec preview login.vl` shows them the wireframe.
 
@@ -57,8 +57,6 @@ View
 
 ```vsp
 screen "Loans"
-
-uses "./loans.vl"
 
 state
   count: number
@@ -105,6 +103,7 @@ action renewLoan
 
 ### Choices that go wrong
 
+- **Another arrangement is another layout, not another `.vsp`.** For a mobile arrangement, write `login.mobile.vl` with the same `screen` name and keep the one `login.vsp`. A button that only one layout has is fine; its `when` goes in that `.vsp`.
 - **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
 - **`show` or `when`.** `show` says while a text is visible; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
 - **`action` is for work that can fail, a form, or steps used twice.** Opening a menu is a step under `when`.
@@ -122,8 +121,8 @@ action renewLoan
 ## Build
 
 1. Take the platform, framework, and component library from the user or from the project. If neither says, ask. Never choose them silently.
-2. Run `viewspec check` on both files. Report what does not match instead of guessing.
-3. Read the `.vl`, then the `.vsp`. Look a word up in the references when its meaning is not certain.
+2. Run `viewspec check` on the `.vsp` and every layout of it. Report what does not match instead of guessing.
+3. Read every `.vl` of the screen, then the `.vsp`. Look a word up in the references when its meaning is not certain.
 4. Use the project's own components. Keep the structure, the texts, and every `when`, `show`, `disable`, `validation`, and `exception`. Add no behavior that is not in the files.
 5. `resource`, `persist`, and `transition` state intent. Map them to what the project already uses for data, storage, and navigation; a password or token belongs in storage made for secrets.
 6. Leave the `.vl` and `.vsp` as they are. When they are wrong or incomplete, say so and ask.

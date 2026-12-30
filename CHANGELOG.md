@@ -4,6 +4,10 @@ This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older t
 
 ## Unreleased
 
+- **Breaking:** Pair a `.vsp` with its layouts by file name, and remove `uses`. `orders.vsp` belongs to `orders.vl` and every `orders.<name>.vl` in the same folder. To update a file, delete its `uses` line, which the editor's quick fix does, and give the layout the file name of the `.vsp`. A `.vsp` with no layout, with a second dot in its name, or with another `screen` name than a layout is an error.
+- Make `viewspec check` print each pair, and each `.vl` that has no `.vsp`.
+- Add `viewspec init <screen>.<name>`, such as `orders.mobile`, which adds another layout to a screen.
+- **Breaking:** In `@viewspec/core`, `validatePair` takes the file name of the spec and all of its layouts, `draftViewSpec` takes only the layout, and `ParseResult.uses` is gone. `findLayouts` and `screenFileName` are new.
 - Set the homepage of the VS Code extension to <https://viewspec.github.io>.
 
 ## 0.1.2
