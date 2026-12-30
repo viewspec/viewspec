@@ -2,7 +2,7 @@
 
 This project uses SemVer. Versions up to `2026.12.2` used CalVer and are older than `0.1.0`. See the [version policy](docs/release/release.md#version-format).
 
-## Unreleased
+## 0.2.0
 
 - **Breaking:** Pair a `.vsp` with its layouts by file name, and remove `uses`. `orders.vsp` belongs to `orders.vl` and every `orders.<name>.vl` in the same folder. To update a file, delete its `uses` line, which the editor's quick fix does, and give the layout the file name of the `.vsp`. A `.vsp` with no layout, with a second dot in its name, or with another `screen` name than a layout is an error.
 - Add `in "area"` to `when` and `disable` lines, such as `when "Cancel" in "Delete order" is pressed`, for a text that stands in several places. The area is an `Overlay`, `Section`, `Tab`, `List`, or `Table`.
