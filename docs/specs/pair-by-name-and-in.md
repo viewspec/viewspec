@@ -28,10 +28,11 @@ when "Cancel" in "Delete order" is pressed
 
 ### `in "영역"` (PR 2)
 
-- `when`과 `disable`에서 문구 바로 뒤에 붙어, 그 이름의 `Overlay`, `Section`, `Tab`, `List`, `Table` 안에 있는 것만 가리킨다.
+- `when`과 `disable`에서 문구 뒤에 붙어, 그 이름의 `Overlay`, `Section`, `Tab`, `List`, `Table` 안에 있는 것만 가리킨다. 문구가 여럿이면(`"Cancel" or "Close" in "Edit order"`) 모두에 적용된다.
 - `in`이 없으면 그 문구가 있는 모든 곳에 적용된다.
-- 한 곳에 `in`이 있는 줄과 없는 줄이 모두 맞으면 `in`이 있는 줄만 적용된다.
-- `in`이 없는 줄의 문구가 한 배치의 서로 다른 `Overlay` 둘 이상에 있으면 오류다.
+- 한 곳에 여러 줄이 맞으면 더 좁게 가리킨 줄이 적용된다. `in`이 있는 줄이 없는 줄보다, 안쪽 영역의 줄이 바깥 영역의 줄보다 좁다. `when`은 같은 조작끼리만 견준다. 똑같이 좁은 `disable` 줄이 여럿이면 지금처럼 하나만 맞아도 비활성이다.
+- `in`이 없는 줄은, 다른 줄이 `in`으로 가리키지 않은 서로 다른 `Overlay` 둘 이상에 그 문구가 있으면 오류다. 같은 문구를 가리키는 같은 종류의 줄(`when`은 같은 조작, `disable`은 `disable`)만 치며, 그런 줄이 가리키지 않은 곳이 하나라도 남은 `Overlay`는 센다. 배치마다 따로 센다. 화면과 `Overlay` 하나에 있는 것은 오류가 아니다.
+- "무엇을 하는지 없다"는 버튼 경고는 어느 줄도 가리키지 않은 곳에 난다.
 - `show`에는 쓰지 않는다. `show goal in "350"`의 `in`은 다른 뜻이다.
 
 ## 완료 조건
@@ -60,8 +61,9 @@ when "Cancel" in "Delete order" is pressed
 - **C5** 위의 폴더에서 `check '*'`는 `orders.vsp`의 두 배치와, `.vsp`가 없는 `orders-old.vl`을 보여 주고 종료 코드는 0이다.
 - **C6** `init orders`는 지금처럼 두 파일을 만들고 `uses`를 쓰지 않는다. `init orders.mobile`은 `orders.mobile.vl`을 만들고, `orders.vsp`가 없을 때만 만들며, 있으면 건드리지 않고 그 `screen` 이름을 새 배치에 쓴다. 어느 쪽도 `orders.mobile.vsp`를 만들지 않는다. `orders.mobile.vl`의 초안 만들기는 `orders.vsp`를 만들고, 이미 있으면 나오지 않는다. `uses`는 자동완성에 없다.
 - **C7** 예시의 전후 SVG가 바이트까지 같다. 새 예시의 `.vsp`는 한 배치에만 있는 요소를 적어도 하나 부른다.
-- **C8** `Overlay "Delete order"`와 `Overlay "Edit order"`에 모두 `Button "Cancel"`이 있으면 `when "Cancel" is pressed`는 오류이고 `in`을 쓰라고 말한다. `when "Cancel" in "Delete order" is pressed`는 통과한다. `in "Delete ordr"`는 "Delete order"를 제안한다. `disable "Cancel" in "Edit order" when isSaving is true`가 통과한다. 화면과 `Overlay` 하나에 있는 문구는 `in` 없이도 통과한다.
-- **C12** 읽기: 파일 목록과 `.vsp`, 두 `.vl`을 주고 어느 배치에 동작이 적용되는지, 한 배치에만 있는 버튼이 실수인지, 배치를 하나 더할 때 무엇을 고치는지 묻는다. 쓰기: 이미 있는 화면에 모바일 배치 더하기, 새 화면 만들기, `uses`가 있는 옛 파일 고치기.
+- **C8** `Overlay "Delete order"`와 `Overlay "Edit order"`에 모두 `Button "Cancel"`이 있으면 `when "Cancel" is pressed`는 오류이고 `in`을 쓰라고 말한다. `when "Cancel" in "Delete order" is pressed`는 통과한다. `in "Delete ordr"`는 "Delete order"를 제안한다. `disable "Cancel" in "Edit order" when isSaving is true`가 통과한다. 화면과 `Overlay` 하나에 있는 문구는 `in` 없이도 통과한다. `when "Cancel" in "Delete order" is pressed`와 `when "Cancel" is pressed`가 함께 있으면 통과하고, 뒤의 줄은 "Edit order"의 것만 가리킨다. `when "Cancel" in "Delete order" is pressed`만 있으면 "Edit order"의 "Cancel"에 버튼 경고가 난다. `Overlay "A"`가 `orders.vl`에, `Overlay "B"`가 `orders.mobile.vl`에만 있으면 오류가 아니다. `when the screen in "A" opens`와 `when isDriving in "A" becomes true`는 오류다.
+- **C9** `when "Cancel" ` 뒤와 `disable "Cancel" ` 뒤의 자동완성에 `in`이 있고, `in ` 뒤에는 그 문구가 있는 영역의 이름만 나온다. `format`을 두 번 적용해도 결과가 같다.
+- **C12** 읽기: 파일 목록과 `.vsp`, 두 `.vl`을 주고 어느 배치에 동작이 적용되는지, 한 배치에만 있는 버튼이 실수인지, 배치를 하나 더할 때 무엇을 고치는지 묻는다. 쓰기: 이미 있는 화면에 모바일 배치 더하기, 새 화면 만들기, `uses`가 있는 옛 파일 고치기. PR 2의 읽기: 두 `Overlay`에 "Cancel"이 있을 때 `in`이 있는 줄과 없는 줄이 각각 무엇에 적용되는지. PR 2의 쓰기: 두 대화상자의 "Cancel"이 다르게 동작하는 화면.
 
 테스트할 지점: `parseViewSpec`, `validatePair`, `formatViewSpec`, CLI `check`/`init`, 언어 서버 프로토콜, 문법 테스트.
 

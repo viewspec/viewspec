@@ -143,7 +143,7 @@ show "Answer every question to submit." when allAnswered is false
 
 - `Button`, `Link`, 입력 요소, `Option`, `Tab`을 텍스트로 가리킵니다. 같은 문구의 `Text`는 영향을 받지 않습니다.
 - 값은 `state`·`shared`의 값이나 `resource`이고, 조건은 `is empty`, `is not empty`, `is true`, `is false`입니다.
-- 그 상태인 동안 요소는 보이지만 쓸 수 없어 보이고, 눌러도 아무 일이 없으며, 그 요소의 `when`도 실행되지 않습니다. 같은 문구에 여러 줄을 쓰면 하나만 맞아도 비활성입니다.
+- 그 상태인 동안 요소는 보이지만 쓸 수 없어 보이고, 눌러도 아무 일이 없으며, 그 요소의 `when`도 실행되지 않습니다. 같은 문구에 여러 줄을 쓰면 하나만 맞아도 비활성이며, [`in`](#어느-것인지-in)으로 더 좁게 가리킨 줄이 있으면 그 줄이 우선합니다.
 - 폼을 제출하는 버튼이 비활성이면 Enter 같은 다른 방법으로도 폼을 제출하지 않습니다.
 - 이미 입력한 값은 그대로 보입니다. focus를 받는지는 구현이 정합니다.
 
@@ -161,7 +161,7 @@ when "Previous" or "Next" is pressed
   update page
 ```
 
-같은 텍스트의 요소가 여러 개면 모두에 적용됩니다. 한 종류만 고르려면 요소 이름을 적습니다. `when Section "Settings" is pressed`는 `Link "Settings"`에 적용되지 않습니다. 사용자는 `Overlay` 안의 요소를 조작하므로 `Overlay`는 가리킬 수 없습니다. 라벨이 여러 개면 `"A" or "B"`, `"A", "B", or "C"`처럼 적습니다.
+같은 텍스트의 요소가 여러 개면 모두에 적용됩니다. 한 종류만 고르려면 요소 이름을 적습니다. `when Section "Settings" is pressed`는 `Link "Settings"`에 적용되지 않습니다. [`in`](#어느-것인지-in)으로 한 영역의 것만 고릅니다. 사용자는 `Overlay` 안의 요소를 조작하므로 `Overlay`는 요소 이름으로 적을 수 없습니다. 라벨이 여러 개면 `"A" or "B"`, `"A", "B", or "C"`처럼 적습니다.
 
 조작은 특정 장치를 전제하지 않습니다.
 
@@ -180,7 +180,7 @@ when "Previous" or "Next" is pressed
 | `is scrolled to the start` | 스크롤해서 첫 항목에 닿는다. |
 | `comes into view` | 스크롤해서 이 요소가 보이게 된다. |
 
-`check`는 어느 `when` 줄에도 나오지 않고 문서의 폼을 제출하지도 않는 버튼과 링크를 경고합니다.
+`check`는 어느 `when` 줄도 가리키지 않는 버튼과 링크를 위치마다 경고합니다. 문서의 폼을 제출하는 문구는 경고하지 않습니다.
 
 `check`는 쓰이지 않는 `action`, `resource`, `state` 값도 경고합니다. action은 form annotation이나 `run`이 부르면 쓰인 것입니다. 값과 resource는 `show`, `disable`, `when … becomes`, `update`(note 포함), `persist`, `invalidate`, `do` 줄, action의 `input`·`output` 항목에 이름이 한 단어로 나오면 쓰인 것입니다. resource는 `state`·`shared` 값의 타입으로 써도 쓰인 것입니다. `shared` 값은 다른 화면이 쓸 수 있으므로 경고하지 않습니다. 이 경고는 문서에 오류가 없을 때만 냅니다. 경고는 `check`를 실패시키지 않습니다.
 
@@ -204,6 +204,27 @@ when isDriving becomes true
 다른 화면에서 돌아온 것도 열림이고, 기기의 뒤로 가기로 떠난 것도 닫힘입니다. 화면 위에 `Overlay`가 열리는 것, 다른 앱으로 가는 것, 화면 표시가 꺼지는 것은 열림도 닫힘도 아닙니다.
 
 `becomes`는 `state`·`shared`의 값이나 `resource` 뒤에 쓰고, `true`, `false`, `empty`, `not empty`를 받습니다. 화면이 열려 있는 동안 그렇게 바뀌는 순간 한 번 실행하며, 화면이 열릴 때 이미 그 상태이면 실행하지 않습니다. `show`와 `disable`의 `is`는 그 상태인 동안을 뜻합니다.
+
+## 어느 것인지: `in`
+
+대화 상자 두 곳의 "Cancel"처럼 한 문구가 여러 곳에 있을 수 있습니다. `when`과 `disable` 줄에서 문구 뒤에 `in`을 적으면, 그 문구를 이름으로 가진 `Overlay`, `Section`, `Tab`, `List`, `Table` 안의 것만 가리킵니다.
+
+```vsp
+when "Cancel" in "Delete order" is pressed
+  close "Delete order"
+
+when "Cancel" in "Edit order" is pressed
+  close "Edit order"
+
+disable "Cancel" in "Edit order" when isSaving is true
+```
+
+- `in`은 마지막 문구 뒤에 한 번 적으며, 그 줄의 모든 문구에 적용됩니다: `"Cancel" or "Close" in "Edit order"`.
+- `in`이 없는 줄은 그 문구가 있는 모든 곳에 적용됩니다.
+- 한 곳에 여러 줄이 맞으면 더 좁게 가리킨 줄이 적용됩니다. `in`이 있는 줄이 없는 줄보다, 안쪽 영역의 줄이 바깥 영역의 줄보다 좁습니다. `when`은 같은 조작끼리만 견줍니다.
+- `in`이 없는 줄은, 한 배치에서 `Overlay` 둘 이상에 그 문구의 곳이 남으면 오류입니다. 다른 줄이 `in`으로 가리킨 곳은 남지 않습니다. `when` 줄에는 같은 조작의 `when` 줄만, `disable` 줄에는 `disable` 줄만 칩니다. 화면과 `Overlay` 하나에 있는 것은 오류가 아닙니다.
+- 영역과 그 안의 문구는 배치 중 적어도 하나에 있어야 합니다.
+- `in`은 `when`과 `disable`에 씁니다. `show goal in "350"`의 `in`은 값이 보이는 곳을 말합니다.
 
 ## 단계
 

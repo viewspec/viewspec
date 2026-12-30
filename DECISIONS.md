@@ -1061,3 +1061,33 @@ A `.vsp` named its one layout with a line such as `uses "./login.vl"`. A screen 
 - Every `.vsp` with a `uses` line fails `check` until the line is removed, and a pair whose files had different names must be renamed.
 - A `.vsp` alone does not say which layouts it has, so a reader needs the list of files and the rule. `check` prints the pairs for that reason. In cold readings by language models, nine of nine answers were right with the file list and the rule, and six of nine with the list alone. With only the `.vsp`, all nine said they could not tell, and none answered wrongly.
 - One layout can no longer serve two `.vsp` files, and the two files of a screen must be in the same folder. Screens with different names could not share a layout with `uses` either, because the `screen` names had to match. Until an element that includes a shared layout exists, a common layout is copied. That element is held back because it would bring behavior from another `.vsp` through the `.vl`. Adding it, or an optional path line, later breaks no file.
+
+## ADR-043: Say which place with `in`
+
+Status: Accepted
+
+### Context
+
+A `.vsp` names an element by its visible text, and a line applies to every element with that text. A screen with two dialogs has two "Cancel" buttons that can do different things, and the language had no word for which one. An agent that builds from such files gives both the same behavior. No example has a text in two `Overlay`s that a `when` line names, so the case is rare, but wrong without a word for it.
+
+### Decision
+
+- `in "area"` after the text of a `when` or `disable` line narrows it to what is inside an `Overlay`, `Section`, `Tab`, `List`, or `Table`, named by its text.
+- Without `in`, a line applies to every place. Where several lines reach one place, the narrower one applies, and `when` lines compete only within one interaction.
+- A line without `in` is an error when two or more `Overlay`s of one layout have a place of its text that no line with `in` covers. Only lines of the same keyword count, and for `when` of the same interaction.
+
+### Alternatives
+
+- Requiring `in` for every text that stands in several places: rejected because a text on the screen and in one `Overlay` is usually the same thing, and every such line gets longer.
+- A block around lines that names the area: rejected because it is a second way to indent `when`.
+- Narrowing by element name only, such as `when Button "Cancel"`: it exists, but two dialogs both have a `Button "Cancel"`.
+- Letting any line with `in` settle an `Overlay`: rejected because a line about another text would hide an ambiguous one.
+
+### Consequences
+
+- A document with a text in two `Overlay`s and a line without `in` was valid and now fails `check`.
+- A drafted `.vsp` writes `in` for a button text in two or more `Overlay`s, so that the draft passes `check`.
+- The unused button warning is about places, so a button can be reported although a line names its text.
+- Two areas with the same title cannot be told apart, and the screen outside every area has no name.
+- `show` cannot be narrowed, because `in` there already says where a value is shown.
+

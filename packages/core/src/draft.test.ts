@@ -126,6 +126,120 @@ action signIn
     expect(text.match(/^action \w+$/gm)).toEqual(["action save", "action save2", "action more"]);
   });
 
+  const overlay = (title: string, element: string) => `  Overlay "${title}"\n    ${element}`;
+  const whens = (text: string) => (text.match(/^when .*$/gm) ?? []).toSorted();
+
+  it("writes a when line with in for each Overlay that has the text", () => {
+    const body = [
+      overlay("Delete order", 'Button "Cancel"'),
+      overlay("Edit order", 'Link "Cancel"'),
+    ].join("\n");
+    const text = draft(body);
+    expect(whens(text)).toEqual([
+      'when "Cancel" in "Delete order" is pressed',
+      'when "Cancel" in "Edit order" is pressed',
+    ]);
+    expect(text).toContain('in "Delete order" is pressed\n  do describe what happens\n');
+    expect(text).toContain('in "Edit order" is pressed\n  transition "Cancel"\n');
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
+  it("adds a plain line when the text of two Overlays is also outside them", () => {
+    const body = [
+      '  Button "Cancel"',
+      overlay("Delete order", 'Button "Cancel"'),
+      overlay("Edit order", 'Button "Cancel"'),
+    ].join("\n");
+    expect(whens(draft(body))).toEqual([
+      'when "Cancel" in "Delete order" is pressed',
+      'when "Cancel" in "Edit order" is pressed',
+      'when "Cancel" is pressed',
+    ]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
+  it("names each element on the plain lines when two other Overlays have the text on another element", () => {
+    const body = [
+      '  Button "Remember"',
+      '  Link "Remember"',
+      overlay("Sign up", 'Button "Remember"'),
+      overlay("Settings", 'Checkbox "Remember"'),
+      overlay("Privacy", 'Checkbox "Remember"'),
+    ].join("\n");
+    expect(whens(draft(body))).toEqual([
+      'when "Remember" in "Sign up" is pressed',
+      'when Button "Remember" is pressed',
+      'when Link "Remember" is pressed',
+    ]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["one Overlay", overlay("Delete order", 'Button "Cancel"')],
+    [
+      "one Overlay and the screen",
+      `  Button "Cancel"\n${overlay("Delete order", 'Button "Cancel"')}`,
+    ],
+  ])("writes one plain line for a text in %s", (_name, body) => {
+    expect(whens(draft(body))).toEqual(['when "Cancel" is pressed']);
+  });
+
+  const save = overlay("A", 'Button "Save"');
+  const saveForm = overlay("B", 'Form\n      Input "Title"\n      Button "Save"');
+
+  it.each([
+    ["after", [save, saveForm]],
+    ["before", [saveForm, save]],
+  ])(
+    "writes no line for a submit button in an Overlay %s another with its text",
+    (_name, parts) => {
+      const body = parts.join("\n");
+      expect(whens(draft(body))).toEqual(['when "Save" in "A" is pressed']);
+      expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+    },
+  );
+
+  it("writes a when line for submit buttons when the screen has their text too", () => {
+    const form = (field: string) => `Form\n      Input "${field}"\n      Button "Save"`;
+    const body = ['  Button "Save"', overlay("A", form("Title")), overlay("B", form("Name"))].join(
+      "\n",
+    );
+    const lines = whens(draft(body));
+    expect(lines.slice(0, 2)).toEqual([
+      'when "Save" in "A" is pressed',
+      'when "Save" in "B" is pressed',
+    ]);
+    expect(lines.slice(2)).toEqual([expect.stringMatching(/^when (Button )?"Save" is pressed$/)]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
+  it("keeps the line of a Link that a submit Button with its text follows in an Overlay", () => {
+    const form = (field: string) => `Form\n      Input "${field}"\n      Button "Save"`;
+    const body = [
+      '  Button "Save"',
+      overlay("A", `Link "Save"\n    ${form("Title")}`),
+      overlay("B", form("Name")),
+      overlay("C", form("Note")),
+    ].join("\n");
+    expect(draft(body)).toContain('when "Save" in "A" is pressed\n  transition "Save"\n');
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
+  it("writes one plain line for a Button and a Link outside the Overlays that have the text", () => {
+    const body = [
+      '  Button "Cancel"',
+      '  Link "Cancel"',
+      overlay("Delete order", 'Button "Cancel"'),
+      overlay("Edit order", 'Button "Cancel"'),
+    ].join("\n");
+    expect(whens(draft(body))).toEqual([
+      'when "Cancel" in "Delete order" is pressed',
+      'when "Cancel" in "Edit order" is pressed',
+      'when "Cancel" is pressed',
+    ]);
+    expect(check(`screen "Sign in"\n\nView\n${body}\n`)).toEqual([]);
+  });
+
   it.each(layouts)("writes a valid spec for %s", (file) => {
     expect(check(readFileSync(resolve(examples, file), "utf8"))).toEqual([]);
   });

@@ -249,6 +249,31 @@ describe.each([
       ).toEqual(expected);
     },
   );
+
+  it.runIf(extension === "vsp")("highlights the lines that are narrowed with in", () => {
+    const text = [
+      'when "Cancel" in "Delete order" is pressed',
+      'when Button "Close" or "Back" in "Edit order" is pressed',
+      'disable "Save" in "Order form" when isSaving is true',
+      "",
+    ].join("\n");
+    const tree = run("parse", writeTemporary(`area.${extension}`, text)).output;
+    expect(tree).not.toMatch(/ERROR|MISSING/);
+
+    const captures = capture(text);
+    const expected = {
+      in: "keyword",
+      '"Delete order"': "string",
+      '"Edit order"': "string",
+      '"Order form"': "string",
+      "is pressed": "keyword",
+      isSaving: "property",
+      true: "constant.builtin",
+    };
+    expect(
+      Object.fromEntries(Object.keys(expected).map((word) => [word, captures.get(word)])),
+    ).toEqual(expected);
+  });
 });
 
 /** Writes a line that uses a keyword, taken from its example. */

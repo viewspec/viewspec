@@ -86,7 +86,9 @@ export interface WhenParts {
   /** The element name before the labels; absent when the line applies to any element. */
   element?: Token;
   labels: Token[];
-  /** The words after the last label, such as `is pressed`. */
+  /** The area after `in`, such as `"Edit order"` in `"Cancel" in "Edit order"`. */
+  area?: Token;
+  /** The words after the last label or the area, such as `is pressed`. */
   event?: Token;
   /** Whether the labels are separated as in `"A", "B", or "C"`. */
   isList: boolean;
@@ -94,10 +96,16 @@ export interface WhenParts {
 
 /** Splits a `when` line into its optional element, its labels, and its interaction. */
 export function readWhen(node: SyntaxNode): WhenParts {
-  const labels = readStrings(node);
+  const strings = readStrings(node);
+  const [previous, last] = strings.slice(-2);
+  const area =
+    previous && last && textBetween(node, endOf(previous), last.column) === " in "
+      ? last
+      : undefined;
+  const labels = area === undefined ? strings : strings.slice(0, -1);
   const first = node.tokens[0];
   const hasElement = first !== undefined && /^[A-Za-z]/.test(first.text) && labels.length > 0;
-  const lastEnd = endOf(labels.at(-1) ?? keywordRange(node));
+  const lastEnd = endOf(strings.at(-1) ?? keywordRange(node));
   const event = sliceLine(node, lastEnd, node.column + node.length);
   const separators = labels
     .slice(1)
@@ -106,6 +114,7 @@ export function readWhen(node: SyntaxNode): WhenParts {
   return {
     ...(hasElement ? { element: first } : {}),
     labels,
+    ...(area === undefined ? {} : { area }),
     ...(event === undefined ? {} : { event }),
     isList:
       textBetween(node, start, labels[0]?.column ?? start).trim() === "" &&
@@ -113,6 +122,15 @@ export function readWhen(node: SyntaxNode): WhenParts {
         index === separators.length - 1 ? /^(?:,? or) $/.test(separator) : separator === ", ",
       ),
   };
+}
+
+/** Whether a `when` line about labels reads as written, ending in an interaction. */
+export function isInteraction({ element, event, isList }: WhenParts): boolean {
+  return (
+    isList &&
+    (element === undefined || interactiveElements.has(element.text)) &&
+    events.some(({ name }) => name === event?.text)
+  );
 }
 
 function isValueName(text: string): boolean {
@@ -179,12 +197,26 @@ export function readShow(node: SyntaxNode): ShowParts | undefined {
   return undefined;
 }
 
-/** Reads the value of a `disable` line, such as `Items` in `disable "Pay" when Items is empty`. */
-export function readDisabledValue(node: SyntaxNode): Token | undefined {
-  const [text, ...others] = readStrings(node);
-  return text === undefined || others.length > 0
-    ? undefined
-    : matchValue(node, text, conditionLine("disable"));
+export interface DisableParts {
+  text: Token;
+  /** The area after `in`. */
+  area?: Token;
+  /** The value of the condition, such as `Items` in `disable "Pay" when Items is empty`. */
+  value: Token;
+}
+
+/** Splits a `disable` line into its text, its optional area, and its value. */
+export function readDisabled(node: SyntaxNode): DisableParts | undefined {
+  const [text, area] = readStrings(node);
+  if (
+    text === undefined ||
+    (area !== undefined && textBetween(node, endOf(text), area.column) !== " in ")
+  ) {
+    return undefined;
+  }
+  const target = area === undefined ? text : { ...text, length: endOf(area) - text.column };
+  const value = matchValue(node, target, conditionLine("disable"));
+  return value === undefined ? undefined : { text, ...(area === undefined ? {} : { area }), value };
 }
 
 /** Matches a line that says a condition of a value about one text. */
@@ -590,7 +622,7 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
     case "show":
       return readShow(node) !== undefined;
     case "disable":
-      return readDisabledValue(node) !== undefined;
+      return readDisabled(node) !== undefined;
     case "words":
       return first !== undefined;
     case "update":
@@ -600,18 +632,14 @@ function acceptsArgument(argument: KeywordArgument, node: SyntaxNode): boolean {
         (second === undefined || second.quoted !== undefined)
       );
     case "when": {
-      const { element, labels, event, isList } = readWhen(node);
-      if (labels.length === 0) {
+      const parts = readWhen(node);
+      if (parts.labels.length === 0) {
         return (
           screenEvents.some(({ name }) => name === node.args) ||
           readChangedValue(node) !== undefined
         );
       }
-      return (
-        isList &&
-        (element === undefined || interactiveElements.has(element.text)) &&
-        events.some(({ name }) => name === event?.text)
-      );
+      return isInteraction(parts);
     }
   }
 }
@@ -652,6 +680,15 @@ function describeArgument(name: string, argument: KeywordArgument, node: SyntaxN
       }
       if (isUnknown) {
         return `when cannot name ${element.text}. Use one of: ${[...interactiveElements].join(", ")}.`;
+      }
+      const hasEarlyIn = labels
+        .slice(1)
+        .some(
+          (label, index) =>
+            textBetween(node, endOf(labels[index] ?? label), label.column) === " in ",
+        );
+      if (hasEarlyIn) {
+        return 'Write in once, after the last text, as in "A" or "B" in "C".';
       }
       return isList
         ? `After the label, write one of: ${events.map((event) => event.name).join(", ")}.`
@@ -700,7 +737,9 @@ function suggestArgument(
 
 /** Fixes the condition of a `disable` line, leaving its text and value as written. */
 function suggestCondition(node: SyntaxNode): Fix | undefined {
-  const [label, when, value, ...rest] = node.tokens;
+  const [label, ...words] = node.tokens;
+  const area = words[0]?.text === "in" && words[1]?.quoted !== undefined ? words[1] : undefined;
+  const [when, value, ...rest] = area === undefined ? words : words.slice(2);
   const [first] = rest;
   const last = rest.at(-1);
   const written = rest.map(({ text }) => text).join(" ");
@@ -710,7 +749,8 @@ function suggestCondition(node: SyntaxNode): Fix | undefined {
     !isValueName(value?.text ?? "") ||
     first === undefined ||
     last === undefined ||
-    node.args !== `${label.text} when ${value?.text} ${written}`
+    node.args !==
+      `${label.text}${area === undefined ? "" : ` in ${area.text}`} when ${value?.text} ${written}`
   ) {
     return undefined;
   }
@@ -765,7 +805,7 @@ function validateReferences(result: ParseResult): void {
       check(name, names, "", "vsp.show.name", "No state or resource is named");
     } else if (node.keyword === "disable" && parent === undefined) {
       check(
-        readDisabledValue(node),
+        readDisabled(node)?.value,
         names,
         "",
         "vsp.disable.name",
@@ -827,7 +867,7 @@ function warnUnusedNames(result: ParseResult): void {
       const show = readShow(node);
       useWords(show?.form === "position" ? "" : (show?.name.text ?? ""));
     } else if (node.keyword === "disable" && parent === undefined) {
-      useWords(readDisabledValue(node)?.text ?? "");
+      useWords(readDisabled(node)?.value.text ?? "");
     } else if (node.keyword === "when" && parent === undefined) {
       useWords(readChangedValue(node)?.text ?? "");
     } else if (isStep && node.keyword === "run") {

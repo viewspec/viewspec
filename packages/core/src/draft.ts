@@ -1,13 +1,17 @@
 import { quote, type ParseResult, type SyntaxNode } from "./document.js";
-import { controlElements } from "./language.js";
+import { controlElements, interactiveElements } from "./language.js";
 import { findSubmit, labelOf, readAttribute, walkOutsideForms } from "./layout.js";
+import { listOpenOverlays, listPlaces, type LayoutPlace, type Narrowing } from "./pair.js";
 
 const passwordPattern = /password|비밀번호/i;
 const emailPattern = /e-?mail|이메일/i;
 
 /**
  * Writes a first spec document for a layout document: a form and its action for
- * every Form, and a `when` line for every button and link that submits none.
+ * every Form, and a `when` line for every button and link that submits none. A
+ * text in two or more Overlays gets a line with `in` for each of them. A submit
+ * button gets one too when the line for the same text outside every Overlay
+ * would otherwise be ambiguous.
  *
  * Names come from the English words of a label, and are numbered when a label
  * has none.
@@ -19,8 +23,11 @@ export function draftViewSpec(layout: ParseResult): string {
   const interactions: string[] = [];
   const actions: string[] = [];
   const handled = new Set<string>();
+  const places = listPlaces(layout);
+  const unsubmitting = new Set<SyntaxNode>();
 
   draftNodes(layout.nodes);
+  unsubmitting.forEach(addInteraction);
 
   return `${[
     `screen ${quote(layout.screen ?? "Screen")}`,
@@ -34,7 +41,7 @@ export function draftViewSpec(layout: ParseResult): string {
       if (node.keyword === "Form") {
         draftForm(node);
       } else if (submit === undefined || labelOf(node) !== submit) {
-        addInteraction(node);
+        unsubmitting.add(node);
       }
     });
   }
@@ -59,12 +66,55 @@ export function draftViewSpec(layout: ParseResult): string {
       return;
     }
     handled.add(label);
+    if (listOpenOverlays(places, label, interactiveElements).length < 2) {
+      addWhen(node.keyword, label, quote(label));
+      return;
+    }
+    const pressable = places.filter(
+      (place) => place.text === label && ["Button", "Link"].includes(place.element),
+    );
+    const drafted = pressable.filter((place) => unsubmitting.has(place.node));
+    const outside = new Set(
+      drafted.flatMap(({ element, overlay }) => (overlay === undefined ? [element] : [])),
+    );
+    let inOverlays = mapOverlays(drafted);
+    const isStillOpen = [...outside].some(
+      (element) =>
+        listOpenOverlays(places, label, new Set([element]), narrow(inOverlays)).length > 1,
+    );
+    if (isStillOpen) {
+      inOverlays = new Map([...mapOverlays(pressable), ...inOverlays]);
+    }
+    for (const [overlay, element] of inOverlays) {
+      addWhen(element, label, `${quote(label)} in ${quote(overlay)}`);
+    }
+    const isNamed =
+      listOpenOverlays(places, label, interactiveElements, narrow(inOverlays)).length > 1;
+    for (const element of isNamed ? outside : [...outside].slice(0, 1)) {
+      addWhen(element, label, `${isNamed ? `${element} ` : ""}${quote(label)}`);
+    }
+  }
+
+  function addWhen(element: string, label: string, target: string): void {
     interactions.push(
-      `when ${quote(label)} is pressed\n  ${
-        node.keyword === "Link" ? `transition ${quote(label)}` : "do describe what happens"
+      `when ${target} is pressed\n  ${
+        element === "Link" ? `transition ${quote(label)}` : "do describe what happens"
       }`,
     );
   }
+}
+
+/** The element to write a line for in each Overlay of these places. */
+function mapOverlays(places: readonly LayoutPlace[]): Map<string, string> {
+  return new Map(
+    places.flatMap(({ element, overlay }) =>
+      overlay === undefined ? [] : [[overlay, element] as const],
+    ),
+  );
+}
+
+function narrow(inOverlays: ReadonlyMap<string, string>): Narrowing[] {
+  return [...inOverlays.keys()].map((area) => ({ area }));
 }
 
 function readFields(form: SyntaxNode): Array<{ name: string; source: string }> {

@@ -267,6 +267,54 @@ describe("ViewSpec vocabulary", () => {
   );
 });
 
+describe("in after the labels", () => {
+  it.each([
+    'when "Cancel" in "Delete order" is pressed\n  close "Delete order"',
+    'when Button "Cancel" in "Delete order" is pressed\n  close "Delete order"',
+    'when "Cancel" or "Close" in "Edit order" is pressed\n  close "Edit order"',
+    'state\n  isSaving: boolean\n\ndisable "Cancel" in "Edit order" when isSaving is true',
+  ])("accepts %s", (body) => {
+    expect(diagnose(body)).toEqual([]);
+  });
+
+  it.each([
+    ["in on a screen line", 'when the screen in "A" opens\n  do stop', "vsp.when.syntax"],
+    [
+      "in on a line about a value",
+      'state\n  isDriving: boolean\n\nwhen isDriving in "A" becomes true\n  do stop',
+      "vsp.when.syntax",
+    ],
+    ["in twice on a when line", 'when "A" in "X" in "Y" is pressed\n  do stop', "vsp.when.syntax"],
+    [
+      "in twice on a disable line",
+      'state\n  v: boolean\n\ndisable "A" in "X" in "Y" when v is true',
+      "vsp.disable.syntax",
+    ],
+  ])("rejects %s", (_name, body, code) => {
+    expect(codesOf(body)).toEqual([code]);
+  });
+
+  it("does not read another word that contains in as in", () => {
+    expect(codesOf('when "A" into "B" is pressed\n  do stop')).toEqual(["vsp.when.syntax"]);
+  });
+
+  it("says that in comes once, after the last text, when a text follows the area", () => {
+    const diagnostics = diagnose('when "A" in "X" or "B" is pressed\n  do stop');
+    expect(diagnostics).toMatchObject([{ code: "vsp.when.syntax" }]);
+    expect(diagnostics[0]?.message).toMatch(/\bonce\b/);
+    expect(diagnostics[0]?.message).toContain("after the last");
+  });
+
+  it("offers the fix of a wrong condition on a disable line with in", () => {
+    const diagnostics = diagnose(
+      'state\n  isSaving: boolean\n\ndisable "Cancel" in "Edit order" when isSaving is tru',
+    );
+    expect(diagnostics.filter(isNotUnused)).toMatchObject([
+      { code: "vsp.disable.syntax", fix: { column: 48, length: 6, text: "is true" } },
+    ]);
+  });
+});
+
 describe("when lines that start without the user", () => {
   const declared = "state\n  isDriving: boolean\n\nresource Trips\n\naction save";
   const subjects = [

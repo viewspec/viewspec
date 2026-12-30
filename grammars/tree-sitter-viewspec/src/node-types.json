@@ -98,6 +98,16 @@
     "type": "disable",
     "named": true,
     "fields": {
+      "area": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
       "condition": {
         "multiple": false,
         "required": true,
@@ -618,6 +628,16 @@
     "type": "when",
     "named": true,
     "fields": {
+      "area": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
       "condition": {
         "multiple": false,
         "required": false,

@@ -1,4 +1,6 @@
 import {
+  areaElements,
+  areaWord,
   attributes,
   conditions,
   controlElements,
@@ -340,12 +342,38 @@ function suggestInteractiveElements(): Suggestion[] {
     }));
 }
 
+/** Whether the cursor is where the area after `in` is written. */
+function isAtArea(before: string): boolean {
+  return /^\s*(?:when|disable)\s.*"\s+in\s+"?$/.test(before);
+}
+
+/** Lists the area names that have every text written on the line, each in one of the layouts. */
+function suggestAreas({ layouts }: DocumentContext, before: string): string[] {
+  const [keyword, element = ""] = before.trim().split(/\s+/);
+  const named = interactiveElements.has(element) ? [element] : interactiveElements;
+  const names = keyword === "disable" ? disableElements : named;
+  const written = before.match(/"(?:[^"\\]|\\.)*"/g) ?? [];
+  const areas = new Set(layouts.flatMap(({ result }) => listTexts(result, areaElements)));
+  return [...areas].filter((area) => {
+    const texts = layouts.flatMap(({ result }) => listTexts(result, names, area).map(quote));
+    return written.every((text) => texts.includes(text));
+  });
+}
+
+/** Offers `in` when there is an area to write after it. */
+function suggestAreaWord(document: DocumentContext, before: string): Suggestion[] {
+  const { name: label, summary: documentation } = areaWord;
+  return suggestAreas(document, before).length === 0
+    ? []
+    : [{ label, documentation, kind: CompletionItemKind.Keyword }];
+}
+
 /** Lists the texts of the layout that the quoted argument of this line can name. */
-function suggestTexts(
-  { layouts }: DocumentContext,
-  before: string,
-  ancestors: Ancestor[],
-): string[] {
+function suggestTexts(document: DocumentContext, before: string, ancestors: Ancestor[]): string[] {
+  if (isAtArea(before)) {
+    return suggestAreas(document, before);
+  }
+  const { layouts } = document;
   const [keyword = "", element = ""] = before.trim().split(/\s+/);
   const listLayoutTexts = (names: Iterable<string>): string[] => [
     ...new Set(layouts.flatMap(({ result }) => listTexts(result, names))),
@@ -513,10 +541,15 @@ function suggestWhen(
   if (!hasText(before)) {
     return suggestWhenSubject(document, before, texts);
   }
-  if (/"\s*(?:,|(?:,\s*)?\bor)\s+$/.test(before)) {
+  if (isAtArea(before) || /"\s*(?:,|(?:,\s*)?\bor)\s+$/.test(before)) {
     return texts();
   }
-  return suggestRest(before.match(/"\s+([^"]*)$/)?.[1] ?? "", events);
+  const written = before.match(/"\s+([^"]*)$/)?.[1] ?? "";
+  const isNarrowed = /"\s+in\s+"/.test(before);
+  return [
+    ...suggestRest(written, events),
+    ...(written === "" && !isNarrowed ? suggestAreaWord(document, before) : []),
+  ];
 }
 
 /** Completes a `when` line before any label: what it is about. */
@@ -584,8 +617,9 @@ function suggestShowOrDisable(
     .trimStart()
     .replaceAll(/"(?:[^"\\]|\\.)*"/g, '""')
     .replaceAll(/\s+/g, " ");
+  const unnarrowed = line.replace(/^disable "" in "" /, 'disable "" ');
   const [, keyword, subject, written = ""] =
-    line.match(/^(show|disable) "" when (""|[^"\s]+) (.*)$/) ?? [];
+    unnarrowed.match(/^(show|disable) "" when (""|[^"\s]+) (.*)$/) ?? [];
   if (subject !== undefined) {
     const scrolls =
       keyword === "show"
@@ -600,7 +634,12 @@ function suggestShowOrDisable(
   const next: Array<[RegExp, () => Suggestion[]]> = [
     [/^show $/, () => [...names, ...words("each item in"), ...texts()]],
     [/^disable $/, texts],
-    [/^(?:show|disable) "" $/, () => words("when")],
+    [/^show "" $/, () => words("when")],
+    [
+      /^disable "" $/,
+      () => [...words("when"), ...(unnarrowed === line ? suggestAreaWord(document, before) : [])],
+    ],
+    [/^disable "" in $/, texts],
     [/^disable "" when $/, () => names],
     [/^show "" when $/, () => [...names, ...texts()]],
     [/^show each item in $/, () => names],
@@ -609,7 +648,7 @@ function suggestShowOrDisable(
     [/^show \S+ in $/, texts],
     [/^show (?!each |"")\S+ $/, () => words("in")],
   ];
-  return next.find(([pattern]) => pattern.test(line))?.[1]() ?? [];
+  return next.find(([pattern]) => pattern.test(unnarrowed))?.[1]() ?? [];
 }
 
 function suggestTypes({ result }: DocumentContext, before: string): Suggestion[] {

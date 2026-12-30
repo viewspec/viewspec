@@ -80,6 +80,8 @@ when "Edit profile" is pressed
   open "Edit profile"
 ```
 
+`in "Area"` after the text narrows a `when` or `disable` line to what is inside that area. Where several lines reach one element, apply the narrowest.
+
 `when the screen opens`, `when the screen closes`, and `when <value> becomes …` start without the user. Coming back to the screen opens it again; a dialog, an app switch, or the display turning off does not. A `becomes` line runs once at the change, not when the value is already so at opening.
 
 ## Step 6: Apply state and behavior

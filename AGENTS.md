@@ -138,6 +138,7 @@ Examples:
 - Resource invalidation belongs in an action's outcome, not inside the resource declaration.
 - `transition` is preferred over platform-specific navigation terminology.
 - `when "Label" is pressed` lists what happens on an interaction outside a form submission. Use only the interactions in `docs/viewspec-spec.md`.
+- `in "Area"` after the text of a `when` or `disable` line narrows it to what is inside an `Overlay`, `Section`, `Tab`, `List`, or `Table`. A line without it is an error when two or more `Overlay`s are left to it.
 - `when the screen opens`, `when the screen closes`, and `when <value> becomes true|false|empty|not empty` list what starts without the user. A `becomes` line runs at the change, not when the value is already so at opening. Closing may not run, so nothing is saved there.
 - A step in free words starts with `do`. Keep it one short sentence. A step that starts with any other unknown word is an error: fix the spelling, or start the line with `do`.
 - Write an `action` only for a form, for work that can fail, or for reuse with `run`.

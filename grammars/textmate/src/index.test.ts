@@ -139,6 +139,37 @@ describe("TextMate grammars", () => {
       "is not empty": keyword,
     });
   });
+
+  it("colors the lines that are narrowed with in", () => {
+    const keyword = "keyword.control.viewspec";
+    const string = "string.quoted.double.viewspec";
+    expect(scopesOf('when "Cancel" in "Delete order" is pressed')).toEqual({
+      when: keyword,
+      '"Cancel"': string,
+      in: keyword,
+      '"Delete order"': string,
+      "is pressed": keyword,
+    });
+    expect(scopesOf('when Button "Close" or "Back" in "Edit order" is pressed')).toEqual({
+      when: keyword,
+      Button: "entity.name.type.viewspec",
+      '"Close"': string,
+      or: keyword,
+      '"Back"': string,
+      in: keyword,
+      '"Edit order"': string,
+      "is pressed": keyword,
+    });
+    expect(scopesOf('disable "Save" in "Order form" when isSaving is true')).toEqual({
+      disable: keyword,
+      '"Save"': string,
+      in: keyword,
+      '"Order form"': string,
+      when: keyword,
+      isSaving: "variable.other.property.viewspec",
+      "is true": keyword,
+    });
+  });
 });
 
 /** Reads the scope of each colored part of a line, the way an editor applies the rules. */

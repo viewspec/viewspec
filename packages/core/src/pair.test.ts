@@ -36,6 +36,10 @@ function diagnose(body: string) {
   return diagnoseAll(body).filter((diagnostic) => diagnostic.severity !== "warning");
 }
 
+function screenLayout(body: string, screen = 'screen "Orders"') {
+  return parseViewLayout(`${screen}\n\nView\n${body}\n`);
+}
+
 describe("pairing a spec with its layout", () => {
   it("accepts names that exist in the layout", () => {
     expect(
@@ -439,10 +443,6 @@ describe("a file name written with composed or decomposed characters", () => {
 });
 
 describe("pairing a spec with several layouts", () => {
-  function screenLayout(body: string, screen = 'screen "Orders"') {
-    return parseViewLayout(`${screen}\n\nView\n${body}\n`);
-  }
-
   function diagnose(body: string, base: string, mobile: string) {
     return validatePair(parseViewSpec(`screen "Orders"\n\n${body}`), "orders.vsp", [
       { fileName: "orders.vl", result: screenLayout(base) },
@@ -605,5 +605,503 @@ action save
         { code: "vsp.name.dot", message: expect.stringContaining("orders.vsp") },
       ]);
     }
+  });
+});
+
+describe("in an area", () => {
+  const areas = screenLayout(`  Button "Archive"
+  Button "Help"
+  Text "Summary"
+  Section "Details"
+    Stack column
+      Button "Cancel"
+  Tabs
+    Tab "History"
+      Button "Cancel"
+  List "Items"
+    Button "Cancel"
+  Table "Invoices"
+    Row
+      Button "Cancel"
+  Overlay "Delete order"
+    Button "Cancel"
+    Button "Archived"
+    Link "Help"
+    Text "Status"`);
+
+  function parse(line: string) {
+    return parseViewSpec(`screen "Orders"\n\n${line}\n`);
+  }
+
+  function diagnose(line: string, layouts = [{ fileName: "orders.vl", result: areas }]) {
+    return validatePair(parse(line), "orders.vsp", layouts).filter(
+      ({ severity }) => severity !== "warning",
+    );
+  }
+
+  const pressed = (labels: string) => `when ${labels} is pressed\n  do stop`;
+  const disabled = (labels: string) =>
+    `state\n  isSaving: boolean\n\ndisable ${labels} when isSaving is true`;
+
+  it.each(["Delete order", "Details", "History", "Items", "Invoices"])(
+    'accepts when and disable lines in "%s"',
+    (area) => {
+      expect(areas.diagnostics).toEqual([]);
+      for (const line of [pressed(`"Cancel" in "${area}"`), disabled(`"Cancel" in "${area}"`)]) {
+        expect([...parse(line).diagnostics, ...diagnose(line)]).toEqual([]);
+      }
+    },
+  );
+
+  it.each([
+    ["a when line", pressed('"Cancel" in "Delete ordr"'), 3, 18],
+    ["a when line with two texts", pressed('"Cancel" or "Help" in "Delete ordr"'), 3, 28],
+    ["a disable line", disabled('"Cancel" in "Delete ordr"'), 6, 21],
+  ])("reports once an area that no layout has on %s", (_name, body, line, column) => {
+    expect(diagnose(body)).toMatchObject([
+      {
+        code: "vsp.area.unmatched",
+        line,
+        column,
+        length: 13,
+        fix: { line, column, length: 13, text: '"Delete order"' },
+      },
+    ]);
+  });
+
+  it.each(["Archive", "Summary"])('does not take "%s", a Button or a Text, as an area', (name) => {
+    expect(diagnose(pressed(`"Cancel" in "${name}"`))).toMatchObject([
+      { code: "vsp.area.unmatched" },
+    ]);
+  });
+
+  it.each([
+    ["when", "vsp.when.unmatchedLabel", pressed('"Archive" in "Delete order"'), 3, 6],
+    ["disable", "vsp.disable.unmatchedText", disabled('"Archive" in "Delete order"'), 6, 9],
+  ])(
+    "reports a %s text that is only outside the area, and suggests one inside it",
+    (_name, code, body, line, column) => {
+      expect(diagnose(body)).toMatchObject([
+        {
+          code,
+          line,
+          column,
+          length: 9,
+          message: expect.stringMatching(/Delete order.*orders\.vl/),
+          fix: { line, column, length: 9, text: '"Archived"' },
+        },
+      ]);
+    },
+  );
+
+  it("does not count the title of the area as inside it", () => {
+    expect(diagnose(pressed('"Details" in "Details"'))).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", column: 6, length: 9 },
+    ]);
+  });
+
+  it("requires the named element inside the area", () => {
+    expect(diagnose(pressed('"Help" in "Delete order"'))).toEqual([]);
+    expect(diagnose('when Button "Help" in "Delete order" is pressed\n  do stop')).toMatchObject([
+      { code: "vsp.when.unmatchedLabel", column: 13, length: 6 },
+    ]);
+  });
+
+  it("requires an element that can be disabled inside the area", () => {
+    expect(diagnose(disabled('"Status" in "Delete order"'))).toMatchObject([
+      { code: "vsp.disable.unmatchedText", column: 9, length: 8 },
+    ]);
+  });
+
+  const twoLayouts = [
+    {
+      fileName: "orders.vl",
+      result: screenLayout('  Button "Close"\n  Overlay "Edit order"\n    Button "Cancel"'),
+    },
+    {
+      fileName: "orders.mobile.vl",
+      result: screenLayout('  Button "Print"\n  Overlay "Edit order"\n    Button "Close"'),
+    },
+  ];
+
+  it("accepts a text that is inside the area in only one layout", () => {
+    const line = pressed('"Cancel" or "Close" in "Edit order"');
+    expect([...parse(line).diagnostics, ...diagnose(line, twoLayouts)]).toEqual([]);
+  });
+
+  it("names every layout when the text is inside the area in none", () => {
+    expect(diagnose(pressed('"Print" in "Edit order"'), twoLayouts)).toMatchObject([
+      {
+        code: "vsp.when.unmatchedLabel",
+        column: 6,
+        length: 7,
+        message: expect.stringMatching(/Edit order.*orders\.vl.*orders\.mobile\.vl/),
+      },
+    ]);
+  });
+});
+
+describe("a text in two or more Overlays", () => {
+  const dialogs = screenLayout(`  Button "Save"
+  Overlay "Delete order"
+    Section "Reason"
+      Button "Cancel"
+    Button "Close"
+    Button "Save"
+    Button "Help"
+    Button "Print"
+    Stack column
+      Button "Print"
+  Overlay "Edit order"
+    Button "Cancel"
+    Button "Close"
+    Link "Help"`);
+
+  function diagnose(body: string, layouts = [{ fileName: "orders.vl", result: dialogs }]) {
+    const spec = parseViewSpec(`screen "Orders"\n\n${body}\n`);
+    expect(spec.diagnostics.filter(({ severity }) => severity !== "warning")).toEqual([]);
+    return validatePair(spec, "orders.vsp", layouts).filter(
+      ({ severity }) => severity !== "warning",
+    );
+  }
+
+  const when = (target: string, interaction = "is pressed") =>
+    `when ${target} ${interaction}\n  do stop`;
+  const disable = (target: string) => `disable ${target} when isSaving is true`;
+  const state = "state\n  isSaving: boolean\n\n";
+
+  it.each([
+    ["when", when('"Cancel"'), 3, 6],
+    ["disable", `${state}${disable('"Cancel"')}`, 6, 9],
+  ])("needs in on a %s line", (_keyword, body, line, column) => {
+    const diagnostics = diagnose(body);
+    expect(diagnostics).toMatchObject([{ code: "vsp.area.required", line, column, length: 8 }]);
+    const message = diagnostics[0]?.message;
+    expect(message).toMatch(/\badd\b.*\bin\b/i);
+    expect(message).toContain('"Delete order"');
+    expect(message).toContain('"Edit order"');
+    expect(message).toContain("orders.vl");
+    expect(diagnostics[0]?.fix).toBeUndefined();
+  });
+
+  it("reports each ambiguous text of a list", () => {
+    expect(diagnose(when('"Cancel" or "Close"'))).toMatchObject([
+      { code: "vsp.area.required", column: 6 },
+      { code: "vsp.area.required", column: 18 },
+    ]);
+  });
+
+  it.each([
+    ["on the screen and in one Overlay", '"Save"'],
+    ["twice in one Overlay", '"Print"'],
+  ])("does not need in for a text %s", (_name, target) => {
+    expect(diagnose(`${state}${disable(target)}\n\n${when(target)}`)).toEqual([]);
+  });
+
+  it("does not need in for a text in two Sections", () => {
+    const sections = screenLayout(
+      '  Section "A"\n    Button "Cancel"\n  Section "B"\n    Button "Cancel"',
+    );
+    expect(diagnose(when('"Cancel"'), [{ fileName: "orders.vl", result: sections }])).toEqual([]);
+  });
+
+  it("counts the Overlays of each layout separately", () => {
+    const overlay = (title: string) => screenLayout(`  Overlay "${title}"\n    Button "Cancel"`);
+    expect(
+      diagnose(when('"Cancel"'), [
+        { fileName: "orders.vl", result: overlay("A") },
+        { fileName: "orders.mobile.vl", result: overlay("B") },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("names the layout that has the two Overlays", () => {
+    const plain = screenLayout('  Button "Cancel"');
+    const [diagnostic, ...rest] = diagnose(when('"Cancel"'), [
+      { fileName: "orders.vl", result: plain },
+      { fileName: "orders.mobile.vl", result: dialogs },
+    ]);
+    expect(rest).toEqual([]);
+    expect(diagnostic?.code).toBe("vsp.area.required");
+    expect(diagnostic?.message).toContain("orders.mobile.vl");
+    expect(diagnostic?.message).not.toContain("orders.vl");
+  });
+
+  it.each([
+    ["when", `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`],
+    [
+      "when, with an area inside the Overlay,",
+      `${when('"Cancel" in "Reason"')}\n\n${when('"Cancel"')}`,
+    ],
+    ["disable", `${state}${disable('"Cancel" in "Delete order"')}\n${disable('"Cancel"')}`],
+    [
+      "when, with a list of texts,",
+      `${when('"Close" or "Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`,
+    ],
+  ])("does not count an Overlay that another %s line names with in", (_name, body) => {
+    expect(diagnose(body)).toEqual([]);
+  });
+
+  const three = screenLayout(
+    ["A", "B", "C"].map((title) => `  Overlay "${title}"\n    Button "Cancel"`).join("\n"),
+  );
+
+  it("still needs in when two Overlays are left unnamed", () => {
+    const body = `${when('"Cancel" in "A"')}\n\n${when('"Cancel"')}`;
+    expect(diagnose(body, [{ fileName: "orders.vl", result: three }])).toMatchObject([
+      { code: "vsp.area.required", line: 6 },
+    ]);
+  });
+
+  it.each([
+    [
+      "an in line of another interaction",
+      `${when('"Cancel" in "Delete order"', "is long-pressed")}\n\n${when('"Cancel"')}`,
+      6,
+    ],
+    [
+      "a when line with in, on a disable line",
+      `${state}${disable('"Cancel"')}\n\n${when('"Cancel" in "Delete order"')}`,
+      6,
+    ],
+    [
+      "a disable line with in, on a when line",
+      `${state}${disable('"Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`,
+      8,
+    ],
+    [
+      "an in line about another text",
+      `${when('"Close" in "Delete order"')}\n\n${when('"Cancel"')}`,
+      6,
+    ],
+    [
+      "a disable line with in about another text",
+      `${state}${disable('"Close" in "Delete order"')}\n${disable('"Cancel"')}`,
+      7,
+    ],
+  ])("is not satisfied by %s", (_name, body, line) => {
+    expect(diagnose(body)).toMatchObject([{ code: "vsp.area.required", line }]);
+  });
+
+  it.each([
+    ["an area without quotes", 'when "Cancel" in A is pressed'],
+    ["an unterminated area", 'when "Cancel" in "A is pressed'],
+    ["a misspelled interaction", 'when "Cancel" is presed'],
+    ["a text after the area", 'when "Cancel" in "A" or "Cancel" is pressed'],
+  ])("does not ask for in on a when line with %s", (_name, line) => {
+    const spec = parseViewSpec(`screen "Orders"\n\n${line}\n  do stop\n`);
+    expect(spec.diagnostics.filter(({ severity }) => severity !== "warning")).not.toEqual([]);
+    const diagnostics = validatePair(spec, "orders.vsp", [
+      { fileName: "orders.vl", result: three },
+    ]);
+    expect(diagnostics.filter(({ code }) => code === "vsp.area.required")).toEqual([]);
+  });
+
+  it("counts only elements that can be disabled for a disable line", () => {
+    const mixed = screenLayout(
+      '  Overlay "A"\n    Button "Reason"\n  Overlay "B"\n    Section "Reason"\n      Text "Why"',
+    );
+    const layouts = [{ fileName: "orders.vl", result: mixed }];
+    expect(diagnose(`${state}${disable('"Reason"')}`, layouts)).toEqual([]);
+  });
+
+  it("leaves to the plain line the elements that a when Button line with in does not name", () => {
+    const mixed = screenLayout(
+      '  Overlay "A"\n    Button "Alerts"\n    Switch "Alerts"\n  Overlay "B"\n    Button "Alerts"',
+    );
+    const body = `${when('Button "Alerts" in "A"')}\n\n${when('"Alerts"')}`;
+    expect(diagnose(body, [{ fileName: "orders.vl", result: mixed }])).toMatchObject([
+      { code: "vsp.area.required", line: 6 },
+    ]);
+  });
+
+  it("does not ask for in on a disable line that has it", () => {
+    const layouts = [{ fileName: "orders.vl", result: three }];
+    expect(diagnose(`${state}${disable('"Cancel" in "A"')}`, layouts)).toEqual([]);
+  });
+
+  it("reports a text once when two layouts have it in two Overlays", () => {
+    const layouts = [
+      { fileName: "orders.vl", result: dialogs },
+      { fileName: "orders.mobile.vl", result: dialogs },
+    ];
+    expect(diagnose(when('"Cancel"'), layouts)).toMatchObject([{ code: "vsp.area.required" }]);
+  });
+
+  it("counts only Buttons for a when Button line", () => {
+    expect(diagnose(when('Button "Help"'))).toEqual([]);
+    expect(diagnose(when('"Help"'))).toMatchObject([{ code: "vsp.area.required" }]);
+  });
+});
+
+describe("buttons and links that no line reaches", () => {
+  const cancel = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Cancel"`;
+
+  function diagnose(body: string, base: string, mobile?: string) {
+    const spec = parseViewSpec(`screen "Orders"\n\n${body}\n`);
+    expect(spec.diagnostics.filter(({ severity }) => severity !== "warning")).toEqual([]);
+    return validatePair(spec, "orders.vsp", [
+      { fileName: "orders.vl", result: screenLayout(base) },
+      ...(mobile === undefined
+        ? []
+        : [{ fileName: "orders.mobile.vl", result: screenLayout(mobile) }]),
+    ]);
+  }
+
+  /** The names the one warning lists, sorted. */
+  function warned(body: string, base: string, mobile?: string): string[] {
+    const diagnostics = diagnose(body, base, mobile);
+    expect(diagnostics).toMatchObject([{ code: "vsp.button.unused", severity: "warning" }]);
+    const list = /^Nothing says what these buttons and links do: (.*)\.$/.exec(
+      diagnostics[0]?.message ?? "",
+    )?.[1];
+    return list?.split(", ").toSorted() ?? [];
+  }
+
+  const when = (target: string) => `when ${target} is pressed\n  do stop`;
+
+  it("names the area of the place that an in line leaves out", () => {
+    expect(warned(when('"Cancel" in "Delete order"'), cancel)).toEqual([
+      '"Cancel" in "Edit order"',
+    ]);
+  });
+
+  it("names the area of each text that an in line with a list leaves out", () => {
+    const both = `  Overlay "Delete order"
+    Button "Close"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Close"
+    Button "Cancel"`;
+    expect(warned(when('"Close" or "Cancel" in "Delete order"'), both)).toEqual([
+      '"Cancel" in "Edit order"',
+      '"Close" in "Edit order"',
+    ]);
+  });
+
+  it.each([
+    [
+      "in lines name every area",
+      `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel" in "Edit order"')}`,
+    ],
+    [
+      "a line without in takes the rest",
+      `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel"')}`,
+    ],
+  ])("does not warn when %s", (_name, body) => {
+    expect(diagnose(body, cancel)).toEqual([]);
+  });
+
+  it("names the innermost area around the place", () => {
+    const nested = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Section "Footer"
+      Button "Cancel"`;
+    expect(warned(when('"Cancel" in "Delete order"'), nested)).toEqual(['"Cancel" in "Footer"']);
+    expect(
+      diagnose(
+        `${when('"Cancel" in "Delete order"')}\n\n${when('"Cancel" in "Edit order"')}`,
+        nested,
+      ),
+    ).toEqual([]);
+  });
+
+  it("skips an area that also holds a place a line already reaches", () => {
+    const footers = ["A", "B"]
+      .map((title) => `  Overlay "${title}"\n    Section "Footer"\n      Button "Cancel"`)
+      .join("\n");
+    expect(warned(when('"Cancel" in "A"'), footers)).toEqual(['"Cancel" in "B"']);
+  });
+
+  it("names the outer area when the line that reaches a place in it is narrower", () => {
+    const nested =
+      '  Overlay "B"\n    Button "Cancel"\n    Section "Footer"\n      Button "Cancel"';
+    expect(warned(when('"Cancel" in "Footer"'), nested)).toEqual(['"Cancel" in "B"']);
+  });
+
+  it("skips an inner area whose line would take over a place another line reaches", () => {
+    const footers = `  Overlay "Delete"
+    Section "Footer"
+      Button "Cancel"
+  Overlay "Edit"
+    Section "Header"
+      Button "Cancel"
+    Section "Footer"
+      Button "Cancel"`;
+    const lines = `${when('"Cancel" in "Delete"')}\n\n${when('"Cancel" in "Header"')}`;
+    expect(warned(lines, footers)).toEqual(['"Cancel" in "Edit"']);
+  });
+
+  it("names only the text when a line in any area of the place would take over another", () => {
+    const footers = `  Section "Footer"
+    Button "Cancel"
+  Overlay "A"
+    Section "Footer"
+      Button "Cancel"`;
+    expect(warned(when('"Cancel" in "A"'), footers)).toEqual(['"Cancel"']);
+  });
+
+  it("names only the text of a place outside every area", () => {
+    const filters = '  Button "Clear"\n  Section "Filters"\n    Button "Clear"';
+    expect(warned(when('"Clear" in "Filters"'), filters)).toEqual(['"Clear"']);
+  });
+
+  it("covers only Buttons with a when Button line", () => {
+    const help = '  Overlay "Guide"\n    Button "Help"\n    Link "Help"';
+    expect(warned(when('Button "Help" in "Guide"'), help)).toEqual(['"Help"']);
+  });
+
+  it("writes once a text that no in line names, though it is in two areas", () => {
+    expect(warned("", cancel)).toEqual(['"Cancel"']);
+  });
+
+  it("writes once two uncovered places of the same name", () => {
+    const twice = `  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Cancel"
+    Link "Cancel"`;
+    expect(warned(when('"Cancel" in "Delete order"'), twice)).toEqual(['"Cancel" in "Edit order"']);
+  });
+
+  it.each([
+    ["the first", cancel, '  Overlay "Delete order"\n    Button "Cancel"'],
+    ["the second", '  Overlay "Delete order"\n    Button "Cancel"', cancel],
+    ["both", cancel, cancel],
+  ])("warns once about a place left out in %s of two layouts", (_name, base, mobile) => {
+    expect(warned(when('"Cancel" in "Delete order"'), base, mobile)).toEqual([
+      '"Cancel" in "Edit order"',
+    ]);
+  });
+
+  it("writes each name once when the layouts leave out different places", () => {
+    expect(
+      warned(
+        when('"Cancel" in "Delete order"'),
+        cancel,
+        '  Button "Cancel"\n  Overlay "Delete order"\n    Button "Cancel"',
+      ),
+    ).toEqual(['"Cancel"', '"Cancel" in "Edit order"']);
+  });
+
+  it.each([
+    [
+      "submits a form",
+      'form F @send\n  field a\n    label "Name"\n\naction send',
+      '  Form\n    Input "Name"\n    Button "Save"\n  Overlay "Edit order"\n    Button "Save"',
+      '"Save" in "Edit order"',
+    ],
+    [
+      "has the name of the action of a form",
+      'form F @cancel\n  field a\n    label "Name"\n\naction cancel',
+      `  Input "Name"\n${cancel}`,
+      '"Cancel" in "Delete order"',
+    ],
+  ])("does not warn about a button that %s", (_name, form, layout, target) => {
+    expect(diagnose(`${form}\n\n${when(target)}`, layout)).toEqual([]);
   });
 });

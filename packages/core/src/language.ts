@@ -567,6 +567,22 @@ export const revealElements: ReadonlyMap<string, readonly string[]> = new Map([
   ["toggle", ["Overlay", "Section"]],
 ]);
 
+/** Elements whose text `in` can name, to mean only what is inside them. */
+export const areaElements: ReadonlySet<string> = new Set([
+  "Overlay",
+  "Section",
+  "Tab",
+  "List",
+  "Table",
+]);
+
+/** The word of a `when` or `disable` line that names an area element. */
+export const areaWord = {
+  name: "in",
+  summary:
+    'Means only what is inside an Overlay, Section, Tab, List, or Table: `"Cancel" in "Delete order"`.',
+};
+
 /** Elements that a `when` line can name. */
 export const interactiveElements: ReadonlySet<string> = new Set(
   elements.flatMap(({ name, text }) => (text === "none" || name === "Overlay" ? [] : [name])),

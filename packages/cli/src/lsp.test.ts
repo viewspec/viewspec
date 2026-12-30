@@ -847,6 +847,149 @@ describe("diagnostics", () => {
   });
 });
 
+describe("completion around in", () => {
+  const desktop = `screen "Orders"
+
+View
+  Button "Cancel"
+  Button "Close"
+  Section "Help"
+    Link "Cancel"
+  Section "Notes"
+    Text "Cancel"
+  Tabs
+    Tab "History"
+      Button "Cancel"
+  List "Recent"
+    Button "Cancel"
+  Table "Past orders"
+    Row
+      Button "Cancel"
+  Overlay "Delete order"
+    Button "Cancel"
+  Overlay "Edit order"
+    Button "Cancel"
+    Button "Close"
+  Overlay "Terms"
+    Text "The terms"
+`;
+  const mobile = `screen "Orders"
+
+View
+  Section "Mobile menu"
+    Button "Cancel"
+  Overlay "Delete order"
+    Button "Cancel"
+`;
+  const start = 'screen "Orders"\n\nstate\n  isSaving: boolean\n\n';
+  const interactive = [
+    "Delete order",
+    "Edit order",
+    "Help",
+    "History",
+    "Mobile menu",
+    "Notes",
+    "Past orders",
+    "Recent",
+  ];
+  const buttons = interactive.filter((area) => area !== "Help" && area !== "Notes");
+  const disabled = interactive.filter((area) => area !== "Notes");
+
+  const labels = (marked: string): Promise<string[]> =>
+    client.labels("areas/orders.vsp", `${start}${marked}`);
+  const sorted = async (marked: string): Promise<string[]> => (await labels(marked)).toSorted();
+  const quoted = (areas: string[]): string[] => areas.map((area) => `"${area}"`);
+
+  beforeAll(() => {
+    client.save("areas/orders.vl", desktop);
+    client.save("areas/orders.mobile.vl", mobile);
+  });
+
+  it.each(['when "Cancel" ', 'when Button "Cancel" ', 'when "Cancel" or "Close" '])(
+    "offers in next to the interactions after %s",
+    async (line) => {
+      expect(await labels(`${line}|`)).toEqual(expect.arrayContaining(["in", "is pressed"]));
+    },
+  );
+
+  it("writes in over its half-typed word", async () => {
+    expect(await client.accept("areas/orders.vsp", `${start}when "Cancel" i|`, "in")).toBe(
+      `${start}when "Cancel" in`,
+    );
+  });
+
+  it("offers in and when after the text of a disable line", async () => {
+    expect(await sorted('disable "Cancel" |')).toEqual(["in", "when"]);
+  });
+
+  it.each([
+    ["a text", 'when "Cancel" in ', interactive],
+    ["the Button with a text", 'when Button "Cancel" in ', buttons],
+    ["every text of a list", 'when "Cancel" or "Close" in ', ["Edit order"]],
+    ["a text that can be disabled", 'disable "Cancel" in ', disabled],
+  ])("offers only the areas that contain %s, from every layout once", async (_, line, areas) => {
+    expect(await sorted(`${line}|`)).toEqual(quoted(areas));
+    expect(await sorted(`${line}"|"`)).toEqual(areas);
+  });
+
+  it("offers an area that has each text of a list in a different layout", async () => {
+    const view = (button: string) =>
+      `screen "Orders"\n\nView\n  Section "Actions"\n    Button "${button}"\n`;
+    client.save("split/orders.vl", view("Save"));
+    client.save("split/orders.mobile.vl", view("Share"));
+    expect(
+      await client.labels("split/orders.vsp", 'screen "Orders"\n\nwhen "Save" or "Share" in |'),
+    ).toEqual(['"Actions"']);
+  });
+
+  it("offers the interactions, without in, after the area of a when line", async () => {
+    const offered = await labels('when "Cancel" in "Delete order" |');
+    expect(offered).toEqual(expect.arrayContaining(["is pressed", "changes"]));
+    expect(offered).not.toContain("in");
+    expect(await labels('when "Cancel" in "Delete order" is |')).toContain("pressed");
+  });
+
+  it("does not offer in once the interaction has begun", async () => {
+    expect(await labels('when "Cancel" is |')).not.toContain("in");
+  });
+
+  it.each(["when", "disable"])(
+    "does not offer in again after the area of a %s line, even when a button has its name",
+    async (keyword) => {
+      client.save(
+        "twice/orders.vl",
+        `screen "Orders"
+
+View
+  Section "Toolbar"
+    Button "Cancel"
+    Button "Delete order"
+  Overlay "Delete order"
+    Button "Cancel"
+`,
+      );
+      expect(
+        await client.labels(
+          "twice/orders.vsp",
+          `screen "Orders"\n\n${keyword} "Cancel" in "Delete order" |`,
+        ),
+      ).not.toContain("in");
+    },
+  );
+
+  it("leads through a disable line after its area", async () => {
+    const line = 'disable "Cancel" in "Delete order" ';
+    expect(await labels(`${line}|`)).toEqual(["when"]);
+    expect(await labels(`${line}when |`)).toEqual(["isSaving"]);
+    expect(await sorted(`${line}when isSaving |`)).toEqual([
+      "is empty",
+      "is false",
+      "is not empty",
+      "is true",
+    ]);
+  });
+});
+
 describe("a spec with several layouts", () => {
   const view = (button: string) => `screen "Orders"\n\nView\n  Button "${button}"\n`;
   const spec = (...buttons: string[]) =>
@@ -907,6 +1050,31 @@ describe("a spec with several layouts", () => {
       "Sort",
       "Filter",
     ]);
+  });
+
+  it("checks in against the areas of every layout and fixes a wrong name", async () => {
+    const dialog = (title: string) => `${view("Sort")}  Overlay "${title}"\n    Button "Cancel"\n`;
+    client.save("narrowed/orders.vl", dialog("Edit order"));
+    client.save("narrowed/orders.mobile.vl", dialog("Delete order"));
+    const text = `screen "Orders"
+
+when "Sort" is pressed
+  do sort the orders
+
+when "Cancel" in "Edit order" is pressed
+  do discard the changes
+
+when "Cancel" in "Delete order" is pressed
+  do keep the order
+`;
+    await client.open("narrowed/orders.vsp", text);
+    expect(await client.diagnose("narrowed/orders.vsp")).toEqual([]);
+
+    const wrong = text.replace('in "Delete order"', 'in "Delete ordr"');
+    const [fix] = await client.fixes("narrowed/orders.vsp", wrong, ["quickfix"]);
+    expect(fix).toMatchObject({ diagnostics: [{ code: "vsp.area.unmatched" }] });
+    const [edit] = fix?.edit?.changes?.[client.uri("narrowed/orders.vsp")] ?? [];
+    expect(edit && applyEdit(wrong, edit)).toBe(text);
   });
 
   it("checks an open spec again when a layout file is created or deleted", async () => {
@@ -1075,6 +1243,32 @@ describe("hover", () => {
     const line = `${spec}\ndis|able "Sign in" when Sessions is empty\n`;
     expect(await hoverText("login.vsp", line)).toContain("cannot be used");
   });
+
+  it.each([
+    ["when", 'when "Help" i|n "Help" is pressed\n  invalidate Sessions'],
+    ["disable", 'disable "Sign in" i|n "Help" when Sessions is empty'],
+  ])("explains in on a %s line", async (_, marked) => {
+    const text = (await hoverText("login.vsp", `${spec}\n${marked}\n`)) ?? "";
+    for (const area of ["Overlay", "Section", "Tab", "List", "Table"]) {
+      expect(text).toMatch(new RegExp(`\\b${area}\\b`));
+    }
+  });
+
+  it.each([
+    ["do", 'when "Help" is pressed\n  do write "Saved" i|n the log'],
+    ["show", 'show "Write to us" i|n "Help"'],
+  ])("says nothing about in on a %s line", async (_, marked) => {
+    expect(await hoverText("login.vsp", `${spec}\n${marked}\n`)).toBeUndefined();
+  });
+
+  it.each(["when in becomes true", 'disable "Sign in" when in is true'])(
+    "says nothing about a value named in, as in %s",
+    async (written) => {
+      const line = written.replace(" in ", " i|n ");
+      const declared = `${spec}\nstate\n  in: boolean\n\n${line}\n`;
+      expect(await hoverText("login.vsp", declared)).toBeUndefined();
+    },
+  );
 
   it("explains elements, attributes, and keywords", async () => {
     const line = (marked: string): Promise<string | undefined> =>
