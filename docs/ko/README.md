@@ -200,6 +200,7 @@ screens/checkout.vl과 screens/checkout.vsp를 SwiftUI로 구현해 줘.
 
 ## 문서
 
+- [ViewSpec을 왜 만들었나](why.md): 풀려는 문제, 지키는 원칙, 쓰지 않아도 되는 때
 - [ViewLayout](viewlayout-spec.md), [ViewSpec](viewspec-spec.md): 두 언어의 모든 단어
 - [에이전트 가이드](agents/agent-guide.md), [해석 가이드](interpretation-guide.md): 파일을 읽는 방법
 - [렌더링 가이드](rendering-guide.md): 와이어프레임을 그리는 방법
