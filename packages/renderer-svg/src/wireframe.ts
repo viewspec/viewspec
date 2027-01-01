@@ -120,7 +120,7 @@ function withoutHiddenText(node: SyntaxNode): SyntaxNode {
       if (token.quoted !== undefined) {
         return [{ ...token, quoted: "" }];
       }
-      return ["label", "size"].includes(readAttribute(token)?.name ?? "") ? [] : [token];
+      return ["label", "size"].includes(readAttribute(token).name) ? [] : [token];
     });
     return [{ ...child, tokens }];
   });
