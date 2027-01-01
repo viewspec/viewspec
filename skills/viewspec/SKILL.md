@@ -106,6 +106,7 @@ action renewLoan
 ### Choices that go wrong
 
 - **Another arrangement is another layout, not another `.vsp`.** For a mobile arrangement, write `login.mobile.vl` with the same `screen` name and keep the one `login.vsp`. A button that only one layout has is fine; its `when` goes in that `.vsp`.
+- **A frame around screens is one screen.** Write a header and tab menu that surround several screens once, as a screen of its own, and say in the `summary` of each of its layouts where the screen inside goes. Every layout of a screen inside it names the frame: `summary "A month of days, shown inside the screen \"Shell\""`. `check` does not verify that name.
 - **Say which one only when it matters.** `when "Cancel" in "Delete order" is pressed` narrows a line to an `Overlay`, `Section`, `Tab`, `List`, or `Table`. For a text in two dialogs, a line without `in` is an error unless other lines with `in` leave it only one.
 - **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
 - **`show` or `when`.** `show` says while a text is there; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
@@ -125,7 +126,7 @@ action renewLoan
 
 1. Take the platform, framework, and component library from the user or from the project. If neither says, ask. Never choose them silently.
 2. Run `viewspec check` on the `.vsp` and every layout of it. Report what does not match instead of guessing.
-3. Read every `.vl` of the screen, then the `.vsp`. Look a word up in the references when its meaning is not certain.
+3. Read every `.vl` of the screen, then the `.vsp`. When a `summary` names a screen that surrounds this one, read that screen's files too, and build the frame once, around the screens inside it. Look a word up in the references when its meaning is not certain.
 4. Use the project's own components. Keep the structure, the texts, and every `when`, `show`, `disable`, `validation`, and `exception`. Add no behavior that is not in the files.
 5. `resource`, `persist`, and `transition` state intent. Map them to what the project already uses for data, storage, and navigation; a password or token belongs in storage made for secrets.
 6. Leave the `.vl` and `.vsp` as they are. When they are wrong or incomplete, say so and ask.

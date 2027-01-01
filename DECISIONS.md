@@ -1035,7 +1035,7 @@ Three AI models read the line five times each. In 14 or 15 of the 15 readings it
 
 ## ADR-042: Pair a spec with its layouts by file name
 
-Status: Accepted
+Status: Accepted; ADR-047 makes the frame around a screen an exception to copying a common layout
 
 ### Context
 
@@ -1170,3 +1170,29 @@ A `.vl` could not hold text that only assistive technology, such as a screen rea
 
 - `show` names a hidden `Text` like any other text. It says when the text is there, not that it is read out; an announcement stays a `do` step.
 - The wireframe leaves a hidden `Text` out, so it shows less than the document holds.
+
+## ADR-047: Name the frame around a screen in `summary`
+
+Status: Accepted
+
+### Context
+
+A header and a tab menu surround many screens. They can be written once, as a screen of their own, but nothing in the other files said that those screens appear inside it, so a person or an agent that read one pair of files did not see the frame (issue #31).
+
+### Decision
+
+- A frame is a screen of its own. The `summary` of each of its layouts says where the screen inside goes.
+- Every layout of a screen shown inside it names the frame's screen in its `summary`, such as `summary "A month of days, shown inside the screen \"Shell\""`.
+- No syntax is added.
+
+### Alternatives
+
+- A line such as `within "Shell"`: held back. It says what the `summary` sentence already says. The frame itself is not what gets copied, so a word would make files easier to find, not shorter. Checking it would need to find another file, which ADR-042 removed together with `uses`, and a second word for the place where the screen goes.
+- A sentence in a README: rejected because a reader of one pair of files misses it.
+- An element that includes the frame: held back, as in ADR-042.
+
+### Consequences
+
+- The frame around a screen is an exception to ADR-042's rule that a common layout is copied: it is written once and named.
+- `check` does not verify the name, so a renamed or missing frame is not reported.
+- The question of a word reopens when a person or an agent misses the frame although the `summary` names it. Such a word would belong in the `.vl`, because saying it needs no action, value, data, or failure (ADR-037).
