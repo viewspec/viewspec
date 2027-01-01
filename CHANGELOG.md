@@ -2,6 +2,11 @@
 
 This project uses SemVer. See the [version policy](docs/release/release.md#version-format). npm has no `0.0.1` or `0.0.2`: they are published there as `2026.12.0` and `2026.12.1`, and `2026.12.2` is the same as `0.1.0`.
 
+## Unreleased
+
+- Add `label=hidden` to `Text`, for text that only assistive technology reads. It needs no `pin` inside an `Input` or `TextArea`, and a `show` line names it like any other text.
+- Leave a `Text` with `label=hidden` out of the wireframe, with its space; as a cell of a `Row` it stays as an empty cell.
+
 ## 0.2.0
 
 - **Breaking:** Pair a `.vsp` with its layouts by file name, and remove `uses`. `orders.vsp` belongs to `orders.vl` and every `orders.<name>.vl` in the same folder. To update a file, delete its `uses` line, which the editor's quick fix does, and give the layout the file name of the `.vsp`. A `.vsp` with no layout, with a second dot in its name, or with another `screen` name than a layout is an error.

@@ -122,7 +122,8 @@ function validateCombinations(
   if (
     (parent?.keyword === "Input" || parent?.keyword === "TextArea") &&
     findElement(parent.keyword)?.children.includes(node.keyword) === true &&
-    !node.tokens.some((token) => readAttribute(token).name === "pin")
+    !node.tokens.some((token) => readAttribute(token).name === "pin") &&
+    !(node.keyword === "Text" && isHidden(node))
   ) {
     report(
       result,
@@ -410,10 +411,12 @@ export function findSubmit(form: SyntaxNode): string | undefined {
     }
   });
   const others = beside.filter((node) => !inside.includes(node));
-  const isHidden = (node: SyntaxNode): boolean =>
-    node.tokens.some((token) => token.text === "label=hidden");
   const submit = others.find((node) => !isHidden(node)) ?? others[0] ?? inside[0];
   return submit === undefined ? undefined : labelOf(submit);
+}
+
+function isHidden(node: SyntaxNode): boolean {
+  return node.tokens.some((token) => token.text === "label=hidden");
 }
 
 function isSubmit(node: SyntaxNode): boolean {

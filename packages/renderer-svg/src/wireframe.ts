@@ -80,13 +80,14 @@ export function renderWireframe(layout: ParseResult): string {
     );
   }
 
-  const first = buildPanels(view, layout.screen ?? "", undefined);
+  const drawn = withoutHiddenText(view);
+  const first = buildPanels(drawn, layout.screen ?? "", undefined);
   const [only, ...others] = first.fields;
   const isAnchored = view.children.some((node) => attribute(node, "width") === "anchor");
   const { panels } =
     !isAnchored || only === undefined || others.length > 0
       ? first
-      : buildPanels(view, layout.screen ?? "", only);
+      : buildPanels(drawn, layout.screen ?? "", only);
 
   const content = column(
     panels,
@@ -104,6 +105,26 @@ export function renderWireframe(layout: ParseResult): string {
     content.draw(margin, margin),
     "</svg>",
   ].join("");
+}
+
+/** Drops every `Text` with `label=hidden`; a cell of a `Row` stays, empty, to keep its column. */
+function withoutHiddenText(node: SyntaxNode): SyntaxNode {
+  const children = node.children.flatMap((child) => {
+    if (child.keyword !== "Text" || !isLabelHidden(child)) {
+      return [withoutHiddenText(child)];
+    }
+    if (node.keyword !== "Row") {
+      return [];
+    }
+    const tokens = child.tokens.flatMap((token) => {
+      if (token.quoted !== undefined) {
+        return [{ ...token, quoted: "" }];
+      }
+      return ["label", "size"].includes(readAttribute(token).name) ? [] : [token];
+    });
+    return [{ ...child, tokens }];
+  });
+  return { ...node, children };
 }
 
 /** Draws the screen and then its hidden panels, noting the width of each field. */

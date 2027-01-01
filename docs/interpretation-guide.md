@@ -16,7 +16,7 @@ Start with the `.vl` file and identify:
 - Grid dimensions,
 - overlapping regions,
 - scrolling regions,
-- visible labels and text.
+- visible labels and text, and text with `label=hidden`.
 
 Do not infer application state or behavior from the `.vl` file alone.
 
@@ -31,6 +31,8 @@ Interpret layout primitives generically:
 - `Layer`: overlapping elements,
 - `Scroll`: scrollable content; what is beside it, or has a `pin` inside it, stays in place,
 - `Overlay`: content above the screen that appears on demand.
+
+Do not draw what `label=hidden` hides; give it to assistive technology. A hidden `Text` takes no space, except as a cell of a `Row`, which stays empty. The hidden name of another element says what it is; when text beside it says the same, you may leave the element out for assistive technology.
 
 Spacing tokens such as `sm`, `md`, and `lg` are relative design intentions. Map them to the selected design system or UI library.
 
@@ -88,7 +90,7 @@ when "Edit profile" is pressed
 
 - `state` belongs to the current screen.
 - `shared` state is accessible across multiple screens.
-- `show` connects a value to a sample text, says when a text is visible, or repeats the samples of a `Table` or `List`.
+- `show` connects a value to a sample text, says when a text is there, or repeats the samples of a `Table` or `List`.
 - While the condition of a `disable` line holds, the element stays visible and looks unusable, and pressing it does nothing. A disabled submit button also keeps the form from being submitted another way, such as with Enter.
 - A `do` step says in free words what happens. Implement what it says. A step that starts with an unknown word is an error; start a description with `do`, or fix the misspelled step.
 - An interaction such as `is pointed at or pressed` names what to use on a device without a pointer.

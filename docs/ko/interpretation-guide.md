@@ -14,7 +14,7 @@
 - Grid structure
 - Layer overlap
 - Scroll region
-- visible label and text
+- visible label and text, `label=hidden`인 text
 
 `.vl`만 보고 애플리케이션 상태나 동작을 추론하지 않습니다.
 
@@ -29,6 +29,8 @@ primitive를 일반적인 의미로 해석합니다.
 - `Layer`: overlapping elements
 - `Scroll`: scrollable content. 옆에 있거나 안에서 `pin`을 쓴 요소는 움직이지 않습니다
 - `Overlay`: 필요할 때 화면 위에 나타나는 내용
+
+`label=hidden`으로 숨긴 것은 그리지 않고 보조 기술에 전합니다. 숨긴 `Text`는 자리를 차지하지 않습니다. 다만 `Row`의 칸이면 빈 칸으로 남습니다. 다른 요소의 숨긴 이름은 그 요소가 무엇인지 말합니다. 옆의 텍스트가 같은 내용을 말하면 보조 기술에서 그 요소를 건너뛸 수 있습니다.
 
 `sm`, `md`, `lg` 같은 spacing token은 상대적인 디자인 의도입니다.
 
@@ -77,7 +79,7 @@ when "Edit profile" is pressed
 
 `when the screen opens`, `when the screen closes`, `when <값> becomes …`는 사용자 없이 시작됩니다. 화면에 돌아온 것도 다시 열림이며, 대화 상자, 앱 전환, 화면 표시 꺼짐은 아닙니다. `becomes` 줄은 바뀌는 순간 한 번 실행하며, 열릴 때 이미 그 상태이면 실행하지 않습니다.
 
-`show`는 값을 예시 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, `Table`과 `List`의 예시 항목을 반복합니다. `disable` 줄의 조건이 맞는 동안 요소는 보이지만 쓸 수 없어 보이고, 눌러도 아무 일이 없습니다. 폼의 제출 버튼이 비활성이면 Enter 같은 다른 방법으로도 제출하지 않습니다. `do` 단계는 일어나는 일을 자유롭게 적은 설명이며, 적힌 대로 구현합니다. 알려진 단계 이름으로 시작하지 않는 줄은 오류입니다. 설명은 `do`로 시작하고, 잘못 쓴 단계 이름은 고칩니다. `is pointed at or pressed` 같은 조작은 포인터가 없는 장치에서 쓸 방법까지 나타냅니다.
+`show`는 값을 예시 텍스트와 잇거나, 텍스트가 있는 조건을 적거나, `Table`과 `List`의 예시 항목을 반복합니다. `disable` 줄의 조건이 맞는 동안 요소는 보이지만 쓸 수 없어 보이고, 눌러도 아무 일이 없습니다. 폼의 제출 버튼이 비활성이면 Enter 같은 다른 방법으로도 제출하지 않습니다. `do` 단계는 일어나는 일을 자유롭게 적은 설명이며, 적힌 대로 구현합니다. 알려진 단계 이름으로 시작하지 않는 줄은 오류입니다. 설명은 `do`로 시작하고, 잘못 쓴 단계 이름은 고칩니다. `is pointed at or pressed` 같은 조작은 포인터가 없는 장치에서 쓸 방법까지 나타냅니다.
 
 `open`, `close`, `toggle`은 `Overlay`나 `Section`을 보이거나 숨기고, `open`은 `Tab`을 전환하기도 합니다. `Overlay`는 무언가가 열기 전까지 숨겨져 있습니다.
 

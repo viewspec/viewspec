@@ -18,7 +18,7 @@ Represent a screen as a neutral wireframe. `@viewspec/renderer-svg` draws it, an
 - Controls look like their neutral shape: an outlined field, a box, a circle, a switch.
 - `Icon` shows its first letter, and `Image` a crossed frame with its text.
 - `Overlay` and every `Tab` after the first are hidden at first, so they are drawn below the screen in a dashed frame that names them.
-- Text marked `label=hidden` is not drawn. It names its element for assistive technology.
+- Text marked `label=hidden` is not drawn. On an element it is the name for assistive technology. A hidden `Text` takes no space either, except as a cell of a `Row`, which stays empty.
 - With `reading=rtl`, rows and alignment are mirrored.
 - `height=full` does not change the drawing, because a wireframe is as tall as its content. A `Scroll` with another height cuts off what does not fit, and with `follow=end` it shows the end.
 - An element with a `pin` has a thick line on the sides it stays at. Inside a `Layer`, `Input`, `TextArea`, or `Scroll` with `peek` it is drawn at its place instead. When a `Scroll` is cut off, only the pins directly inside it are kept in view.

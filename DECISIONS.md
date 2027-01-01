@@ -1146,3 +1146,27 @@ ADR-020 moved community documents under `docs/community/` to keep the root easy 
 
 - The root has two more files.
 - Links to the old paths from outside the repository stop working. The website has two, which change with its own repository.
+
+## ADR-046: Let `Text` be hidden from the screen
+
+Status: Accepted
+
+### Context
+
+A `.vl` could not hold text that only assistive technology, such as a screen reader, reads. `label=hidden` kept the name of an element, but `Text` did not take it. Such a text went into a `do` line of the `.vsp` or was left out, and `check` could not hold it to anything.
+
+### Decision
+
+- `Text` takes `label=hidden`. The text is not drawn and is for assistive technology. No new word is added.
+- A `.vl` still describes what is visible. A hidden `Text` belongs in it all the same: it is content the user gets on every platform, and no user action, value, data, or failure is needed to say it (ADR-037).
+
+### Alternatives
+
+- A `Progress` with no name: rejected because the implementation decides whether assistive technology skips it, and `check` could no longer find a forgotten name.
+- A `decorative` attribute: rejected for the same reason.
+- A `do` line only: rejected because nothing checks the text.
+
+### Consequences
+
+- `show` names a hidden `Text` like any other text. It says when the text is there, not that it is read out; an announcement stays a `do` step.
+- The wireframe leaves a hidden `Text` out, so it shows less than the document holds.

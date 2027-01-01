@@ -32,7 +32,7 @@ Describes only visible UI structure and placement:
 - scrolling,
 - alignment,
 - spacing,
-- visible text.
+- visible text, and text with `label=hidden`.
 
 It must not contain:
 
@@ -132,7 +132,7 @@ Examples:
 - Validation uses nested rules inspired by Zod naming.
 - Use `match`, not `sameAs`.
 - `state` lists the values of the screen; `shared` names values used by several screens. Types are words: `text`, `list of text`, `optional number`.
-- `show` connects a value to a sample text, says when a text is visible, or repeats the samples of a `Table` or `List`.
+- `show` connects a value to a sample text, says when a text is there, or repeats the samples of a `Table` or `List`.
 - `disable "Label" when <value> is true|false|empty|not empty` says when an element is visible but cannot be used: a `Button`, `Link`, input control, `Option`, or `Tab`. A disabled submit button also blocks submitting with Enter.
 - `resource ResourceName` represents external/read-oriented data and remains intentionally minimal.
 - Resource invalidation belongs in an action's outcome, not inside the resource declaration.

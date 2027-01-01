@@ -153,7 +153,7 @@ show each item in Payments like the samples in "Payments"
 ```
 
 - The first form says that the text is the current value. In a longer text only the part that stands for the value changes: `show step in "Step 1 of 3"` becomes "Step 2 of 3".
-- The second form says when a text is visible. The condition is `is empty`, `is not empty`, `is true`, or `is false`.
+- The second form says when a text is there. The condition is `is empty`, `is not empty`, `is true`, or `is false`. A hidden `Text` is named like any other.
 - The third form shows a text by how far a region is scrolled. It names an element of that region and ends in `is at the end`, `is not at the end`, `is at the start`, or `is not at the start`.
 - The fourth form names a `Table` or a `List`. Its rows or items are samples; the real screen has one for each item.
 
@@ -351,7 +351,7 @@ A keyword outside this list, or inside another parent, is an error. So is a name
 | `state` | top level | - | Values used by this screen only. |
 | `shared` | top level | PascalCase name | Values shared with other screens. |
 | `resource` | top level | PascalCase name | External data the screen reads. |
-| `show` | top level | `name in "Text"` | Connects a value to a text of the layout document, says when a text is visible, or repeats the samples of a Table or List. |
+| `show` | top level | `name in "Text"` | Connects a value to a text of the layout document, says when a text is there, or repeats the samples of a Table or List. |
 | `disable` | top level | `"Text" when name is true` | Says when an element of the layout document is visible but cannot be used. |
 | `when` | top level | `"Label" is pressed` | Lists what happens when the user interacts with the elements that have these labels, when the screen opens or closes, or when a value becomes true, false, empty, or not empty. Name the element, as in `when Link`, when different elements share a label. |
 | `action` | top level | camelCase name | Steps with a name: for submitting a form, for work that can fail, or for reuse. |

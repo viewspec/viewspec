@@ -159,7 +159,7 @@ function hasWordsBeforeLabel(node: SyntaxNode, { element, labels: [label] }: Whe
 export interface ShowParts {
   /**
    * Whether the line repeats samples, shows a value, or says when a text is
-   * visible: by a value, or by how far a region is scrolled.
+   * there: by a value, or by how far a region is scrolled.
    */
   form: "each" | "value" | "condition" | "position";
   /** The value; for `position`, the text of an element in the region. */

@@ -25,6 +25,9 @@ describe("ViewLayout vocabulary", () => {
     '  Table "A"\n    Row header pin=top\n      Text "B" pin=left lines=1',
     '  Overlay "Menu" placement=anchor width=anchor',
     '  Text "He said \\"hello\\" twice"',
+    '  Text "3 unread" label=hidden size=sm width=full lines=2 pin=top',
+    '  Input "A"\n    Text "B" label=hidden',
+    '  TextArea "A"\n    Text "B" label=hidden',
   ])("accepts %s", (body) => {
     expect(diagnose(body)).toEqual([]);
   });
@@ -38,9 +41,17 @@ describe("ViewLayout vocabulary", () => {
     ["number above the range", '  Progress "Upload" value=101', "vl.attribute.value"],
     ["number below the range", "  Grid columns=0", "vl.attribute.value"],
     ["malformed ratio", '  Image "Photo" ratio=wide', "vl.attribute.value"],
+    ["label=visible on a text", '  Text "A" label=visible', "vl.attribute.value"],
     ["pin to no side", '  Button "A" pin=middle', "vl.attribute.value"],
     ["pin on hidden content", '  Overlay "A" pin=top', "vl.attribute.unknown"],
     ["button in a field without a pin", '  Input "A"\n    Button "B"', "vl.pin.required"],
+    ["text in a field without a pin", '  Input "A"\n    Text "B"', "vl.pin.required"],
+    ["text in a text area without a pin", '  TextArea "A"\n    Text "B"', "vl.pin.required"],
+    [
+      "button with a hidden label in a field without a pin",
+      '  Input "A"\n    Button "B" label=hidden',
+      "vl.pin.required",
+    ],
     ["field in a field", '  Input "A"\n    Input "B" pin=right', "vl.child.position"],
     ["growing text", '  Text "A" lines=1-3', "vl.attribute.value"],
     ["lines that shrink", '  TextArea "A" lines=6-1', "vl.attribute.value"],
@@ -58,6 +69,7 @@ describe("ViewLayout vocabulary", () => {
     ["overlay inside a stack", '  Stack column\n    Overlay "A"', "vl.child.position"],
     ["text on a container", '  Card "Title"', "vl.text.unexpected"],
     ["missing text", "  Button", "string.quoted"],
+    ["Progress without a name", "  Progress value=40", "string.quoted"],
     ["unterminated text", '  Button "Save', "string.unterminated"],
     ["empty text on a control", '  Button ""', "vl.text.empty"],
     ["indentation with no-break spaces", '\u00a0\u00a0Text "A"', "indent.character"],
