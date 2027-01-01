@@ -1,0 +1,39 @@
+screen "Checkout"
+
+resource CartItems
+
+state
+  total: number
+
+form CheckoutForm @pay
+  field email
+    label "Email"
+    validation
+      required
+      email
+  field cardNumber
+    label "Card number"
+    validation
+      required
+
+show each item in CartItems like the samples in "Order items"
+show "Your cart is empty." when CartItems is empty
+show total in "$40.00"
+
+disable "Pay" when CartItems is empty
+
+when "Continue shopping" is pressed
+  transition "Product Catalog"
+
+action pay
+  input
+    email
+    cardNumber
+  success
+    invalidate CartItems
+    transition "Order Confirmation"
+  exception
+    cardDeclined
+      message "Your card was declined. Try another card."
+    network
+      message "Unable to pay. Check your connection and try again."
