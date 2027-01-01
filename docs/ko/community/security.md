@@ -8,7 +8,7 @@ ViewSpec은 현재 문서화 언어와 도구 프로젝트입니다. 실행 가�
 
 ## 취약점 신고
 
-의심되는 취약점은 공개 이슈로 올리지 마세요. [비공개 신고 양식](https://github.com/viewspec/viewspec/security/advisories/new)을 사용하면 maintainer만 내용을 볼 수 있습니다.
+의심되는 취약점은 공개 이슈나 Discussions에 올리지 마세요. [비공개 신고 양식](https://github.com/viewspec/viewspec/security/advisories/new)을 사용하면 maintainer만 내용을 볼 수 있습니다.
 
 버전, 문제가 드러나는 파일이나 명령, 공격자가 할 수 있는 일을 적어 주세요.
 

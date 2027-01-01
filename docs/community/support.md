@@ -6,7 +6,8 @@ Write in English or Korean.
 
 - A question: [Discussions, Q&A](https://github.com/viewspec/viewspec/discussions/categories/q-a).
 - An idea that is not a concrete proposal yet: [Discussions, Ideas](https://github.com/viewspec/viewspec/discussions/categories/ideas).
-- A bug, a documentation problem, or a concrete proposal: a [GitHub issue](https://github.com/viewspec/viewspec/issues/new/choose).
+- A bug, a documentation problem, a UI that you could not describe, or a concrete proposal: a [GitHub issue](https://github.com/viewspec/viewspec/issues/new/choose).
+- A vulnerability: never in public. Follow the [security policy](security.md).
 
 Before opening an issue:
 

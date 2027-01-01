@@ -149,7 +149,7 @@ git push -u origin fix/table-caption
 
 ## 도움받기
 
-질문, 아이디어, 버그를 어디에 올릴지는 [지원 문서](support.md)를 참고하세요. 취약점은 이슈로 알리지 말고 [보안 정책](security.md)을 따라 주세요.
+질문, 아이디어, 버그를 어디에 올릴지는 [지원 문서](support.md)를 참고하세요. 취약점은 이슈나 Discussions로 알리지 말고 [보안 정책](security.md)을 따라 주세요.
 
 ## 라이선스
 

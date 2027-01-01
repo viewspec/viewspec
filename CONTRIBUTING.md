@@ -149,7 +149,7 @@ Maintainers may close contributions that do not follow the policy.
 
 ## Get help
 
-See [support](docs/community/support.md) for where to ask a question, share an idea, or report a bug. Do not report a vulnerability in an issue: follow the [security policy](docs/community/security.md).
+See [support](docs/community/support.md) for where to ask a question, share an idea, or report a bug. Do not report a vulnerability in an issue or in Discussions: follow the [security policy](docs/community/security.md).
 
 ## License
 

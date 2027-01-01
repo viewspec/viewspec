@@ -4,7 +4,8 @@
 
 - 질문: [Discussions의 Q&A](https://github.com/viewspec/viewspec/discussions/categories/q-a).
 - 아직 구체적인 제안이 아닌 생각: [Discussions의 Ideas](https://github.com/viewspec/viewspec/discussions/categories/ideas).
-- 버그, 문서 문제, 구체적인 제안: [GitHub 이슈](https://github.com/viewspec/viewspec/issues/new/choose).
+- 버그, 문서 문제, 표현하지 못한 UI, 구체적인 제안: [GitHub 이슈](https://github.com/viewspec/viewspec/issues/new/choose).
+- 취약점: 공개된 곳에 올리지 마세요. [보안 정책](security.md)을 따라 주세요.
 
 이슈를 열기 전에:
 
