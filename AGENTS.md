@@ -32,7 +32,7 @@ Describes only visible UI structure and placement:
 - scrolling,
 - alignment,
 - spacing,
-- visible text.
+- visible text, and text with `label=hidden`.
 
 It must not contain:
 
