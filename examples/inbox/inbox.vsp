@@ -1,0 +1,31 @@
+screen "Inbox"
+
+resource Messages
+
+state
+  openMessage: optional Messages
+
+show each item in Messages like the samples in "Messages"
+show "No messages." when Messages is empty
+show "Mina Park" when openMessage is not empty
+show "Hello, the invoice for March is attached." when openMessage is not empty
+show "No message is open." when openMessage is empty
+
+disable "Archive" when openMessage is empty
+
+when "Invoice for March" or "Lunch on Friday?" is pressed
+  update openMessage "the pressed message"
+  do show its sender and its text
+
+when "Archive" is pressed
+  run archive
+
+action archive
+  input
+    openMessage
+  success
+    invalidate Messages
+    update openMessage "empty"
+  exception
+    network
+      message "Unable to archive the message. Try again."

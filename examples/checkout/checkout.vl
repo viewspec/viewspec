@@ -1,0 +1,27 @@
+screen "Checkout"
+
+summary "The order scrolls while the total and the Pay button stay visible"
+
+View
+  Stack row gap=lg padding=lg height=full
+    Scroll vertical width=full height=full
+      Stack column gap=md
+        Text "Your order" size=lg
+        List "Order items" label=hidden
+          Stack row between
+            Text "Canvas tote"
+            Text "$24.00"
+          Stack row between
+            Text "Enamel mug"
+            Text "$16.00"
+        Text "Your cart is empty."
+        Link "Continue shopping"
+    Form width=md
+      Stack column gap=md
+        Input "Email" placeholder="name@example.com"
+        Input "Card number"
+        Divider
+        Stack row between
+          Text "Total"
+          Text "$40.00"
+        Button "Pay" width=full
