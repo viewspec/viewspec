@@ -1,0 +1,20 @@
+screen "Inbox"
+
+summary "A list of messages beside the open one, each scrolling on its own"
+
+View
+  Stack row gap=lg padding=lg height=full
+    Scroll vertical width=sm height=full
+      Stack column gap=md
+        Text "Inbox" size=lg
+        List "Messages" label=hidden
+          Button "Invoice for March"
+          Button "Lunch on Friday?"
+        Text "No messages."
+    Stack column gap=md width=full height=full
+      Stack row between
+        Text "Mina Park" size=lg
+        Button "Archive"
+      Scroll vertical height=full
+        Text "Hello, the invoice for March is attached."
+        Text "No message is open."
