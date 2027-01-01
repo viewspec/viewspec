@@ -200,6 +200,7 @@ The `.vl` and `.vsp` files are the source. Wireframes are only drawn from them.
 
 ## Documentation
 
+- [Why ViewSpec](docs/why.md): the problem, the principles, and when you do not need it
 - [ViewLayout](docs/viewlayout-spec.md) and [ViewSpec](docs/viewspec-spec.md): every word of the two languages
 - [Agent guide](docs/agents/agent-guide.md) and [interpretation guide](docs/interpretation-guide.md): how to read the files
 - [Rendering guide](docs/rendering-guide.md): how wireframes are drawn
