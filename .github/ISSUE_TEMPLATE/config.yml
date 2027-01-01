@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question or idea
+    url: https://github.com/viewspec/viewspec/discussions
+    about: Ask a question in Q&A or share an idea in Ideas, both in Discussions.
   - name: Security vulnerability or conduct report
     url: https://github.com/viewspec/viewspec/security/advisories/new
     about: Report it privately. Only the maintainers can read it.

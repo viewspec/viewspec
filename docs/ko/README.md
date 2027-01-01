@@ -226,7 +226,7 @@ pnpm run check
 
 먼저 [기여 가이드](community/contributing.md)와 [AI 기여 정책](community/ai-contribution-policy.md)을 읽어 주세요. 참여하는 모든 사람은 [행동 강령](community/code-of-conduct.md)을 지킵니다.
 
-- 질문과 버그: [지원](community/support.md)
+- 질문, 아이디어, 버그: [지원](community/support.md)
 - 취약점: [보안 정책](community/security.md)
 - 결정하는 방법: [거버넌스](community/governance.md)
 
