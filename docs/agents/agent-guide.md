@@ -26,6 +26,8 @@ To write the files as well, install the [ViewSpec skill](../../skills/viewspec/S
 7. Apply state, `show` and `disable` lines, validation, resources, actions, exceptions, persistence, invalidation, and transitions.
 8. Generate code only for the target technology selected by the human.
 
+A frame around screens, such as a header and a tab menu, is a screen of its own: when a `summary` says the screen is shown inside another one, such as `shown inside the screen \"Shell\"`, read that screen's files too. `check` does not verify the name.
+
 ## Implementation Rules
 
 - Preserve the visual hierarchy from `.vl` unless the target platform requires a small adaptation.

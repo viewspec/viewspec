@@ -18,6 +18,24 @@
 
 `.vl`만 보고 애플리케이션 상태나 동작을 추론하지 않습니다.
 
+### 화면을 감싸는 틀
+
+헤더와 탭 메뉴처럼 여러 화면을 감싸는 틀은 하나의 화면으로 한 번만 적습니다. 틀의 `summary`는 안쪽 화면이 들어갈 자리를 적습니다.
+
+```vl
+screen "Shell"
+summary "The header and tab menu; the screen inside goes between them"
+```
+
+틀 안에 보이는 화면은 모든 배치의 `summary`에 틀의 화면 이름을 적습니다.
+
+```vl
+screen "Calendar"
+summary "A month of days, shown inside the screen \"Shell\""
+```
+
+`summary`가 틀을 말하면 그 화면의 파일도 함께 읽습니다. `check`는 이 이름을 확인하지 않으므로, 틀의 이름이 바뀌었거나 틀이 없어도 알리지 않습니다.
+
 ## 2. 시각 구조 만들기
 
 primitive를 일반적인 의미로 해석합니다.

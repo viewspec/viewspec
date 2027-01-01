@@ -24,6 +24,8 @@ ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존
 7. state, `show`, `disable`, validation, resource, action, exception, persist, invalidate, transition을 적용합니다.
 8. 사람이 선택한 대상 기술에 대해서만 구현 코드를 생성합니다.
 
+헤더와 탭 메뉴처럼 화면을 감싸는 틀은 하나의 화면입니다. `summary`가 `shown inside the screen \"Shell\"`처럼 다른 화면 안에 보인다고 말하면 그 화면의 파일도 함께 읽습니다. `check`는 이 이름을 확인하지 않습니다.
+
 ## 구현 규칙
 
 - 대상 플랫폼에서 작은 조정이 필요한 경우를 제외하고 `.vl`의 시각 계층을 보존합니다.
