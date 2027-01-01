@@ -5,6 +5,7 @@ This project uses SemVer. See the [version policy](docs/release/release.md#versi
 ## Unreleased
 
 - Add `label=hidden` to `Text`, for text that only assistive technology reads. It needs no `pin` inside an `Input` or `TextArea`, and a `show` line names it like any other text.
+- Leave a `Text` with `label=hidden` out of the wireframe, with its space; as a cell of a `Row` it stays as an empty cell.
 
 ## 0.2.0
 

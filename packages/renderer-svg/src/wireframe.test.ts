@@ -635,3 +635,74 @@ describe("pinned and scrolling content", () => {
     expect(labels(render('  Text "Short" lines=2'))[1]?.text).toBe("Short");
   });
 });
+
+describe("hidden text", () => {
+  const unseen =
+    'Text "Unseen words that only a screen reader reads, long enough to widen their place" label=hidden';
+  const without = (body: string): string =>
+    body
+      .split("\n")
+      .filter((line) => !line.includes('"Unseen'))
+      .join("\n");
+
+  it.each([
+    ["between two texts", `  Stack column\n    Text "First"\n    ${unseen}\n    Text "Second"`],
+    [
+      "with width=full in a row",
+      `  Stack row\n    Text "First"\n    ${unseen} width=full\n    Text "Second"`,
+    ],
+    ["pinned in a Layer", `  Layer\n    Image "Map"\n    ${unseen} pin=top-left`],
+    [
+      "pinned below a Scroll",
+      `  Scroll vertical\n    Text "First"\n    ${unseen} pin=bottom\n    Text "Second"`,
+    ],
+    ["pinned in an Input", `  Input "Amount"\n    ${unseen} pin=left`],
+  ])("leaves no picture, space, or title for one %s", (_name, body) => {
+    expect(render(body)).toBe(render(without(body)));
+  });
+
+  it("draws a Stack that holds only one like an empty Stack", () => {
+    const body = (child: string): string =>
+      `  Stack column\n    Text "First"\n    Stack column padding=md${child}\n    Text "Second"`;
+    expect(render(body(`\n      ${unseen}`))).toBe(render(body("")));
+  });
+
+  const cards = ["One", "Two"]
+    .map((name) => `      Card width=full\n        Text "${name}"`)
+    .join("\n");
+
+  it.each([
+    ["a Button", `  Button "Save"\n    ${unseen}`],
+    ["a Link", `  Link "Help"\n    ${unseen}`],
+    ["an Option of a Select", `  Select "Plan"\n    Option "Monthly"\n      ${unseen}`],
+    ["an Option of a Radio", `  Radio "Plan"\n    Option "Monthly"\n      ${unseen}`],
+    ["a List, without a bullet", `  List\n    Text "First"\n    ${unseen}\n    Text "Second"`],
+    ["an Input", `  Input "Amount"\n    ${unseen}`],
+    ["a TextArea", `  TextArea "Message"\n    ${unseen}`],
+    [
+      "a horizontal Scroll beside the peeked row",
+      `  Scroll horizontal peek\n    Stack row\n${cards}\n    ${unseen}`,
+    ],
+    ["a peeked row", `  Scroll horizontal peek\n    Stack row\n      ${unseen}\n${cards}`],
+  ])("adds nothing to the picture inside %s", (_name, body) => {
+    expect(render(body)).toBe(render(without(body)));
+  });
+
+  it.each(["Row", "Row header"])("leaves an empty cell in a Table %s", (line) => {
+    const body = (second: string): string =>
+      `  Table "T"\n    ${line}\n      Text "First"\n      ${second}\n      Text "Third"`;
+    const picture = (second: string): string =>
+      render(body(second)).replaceAll(/<text [^>]*><\/text>/g, "");
+    expect(picture(unseen)).toBe(picture('Text ""'));
+  });
+
+  it.each([
+    ["an Overlay", `  Button "Open"\n  Overlay "Dialog"\n    Text "Name"\n    ${unseen}`],
+    [
+      "a later Tab",
+      `  Tabs\n    Tab "One"\n      Text "First"\n    Tab "Two"\n      Text "Second"\n      ${unseen}`,
+    ],
+  ])("leaves one out of %s below the screen", (_name, body) => {
+    expect(render(body)).toBe(render(without(body)));
+  });
+});
