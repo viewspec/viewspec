@@ -24,7 +24,7 @@ Pick the job, then read only what it needs:
 ## Write
 
 1. List what the user asked for, one line each. Every line must end up in one of the two files. If the files exist already, change only what was asked.
-2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are there.
+2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are there. Leave out a text that only a `message` shows.
 3. Write the `.vsp`: only the parts the screen needs. It goes with the layouts that have its file name; no line names them.
 4. Run the check and fix what it reports, warnings too:
 
