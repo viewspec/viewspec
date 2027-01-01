@@ -1,0 +1,19 @@
+screen "Booking"
+
+summary "A booking flow with available slots, a form and failures"
+
+View
+  Stack column gap=lg padding=lg
+    Text "Book a table" size=xl
+    List "Available slots" label=hidden
+      Button "Friday 19:00"
+      Button "Friday 20:30"
+      Button "Saturday 18:30"
+    Text "No slots available"
+    Form width=md
+      Stack column gap=sm
+        Input "Name"
+        Input "Email" placeholder="name@example.com"
+        Button "Confirm booking"
+    Text "Your booking is confirmed"
+    Text "Unable to book this slot"

@@ -1,0 +1,44 @@
+screen "Booking"
+
+resource Slots
+
+state
+  selectedSlot: optional Slots
+
+form BookingForm @book
+  field name
+    label "Name"
+  field email
+    label "Email"
+    validation
+      required
+      email
+
+show each item in Slots like the samples in "Available slots"
+show "No slots available" when Slots is empty
+show "Your booking is confirmed" when selectedSlot is not empty
+show "Unable to book this slot" when Slots is empty
+
+action book
+  input
+    name
+    email
+    selectedSlot
+  success
+    invalidate Slots
+    update selectedSlot "empty"
+  exception
+    network
+      message "Unable to book this slot"
+
+when "Friday 19:00" is pressed
+  update selectedSlot "the pressed slot"
+
+when "Friday 20:30" is pressed
+  update selectedSlot "the pressed slot"
+
+when "Saturday 18:30" is pressed
+  update selectedSlot "the pressed slot"
+
+when "Confirm booking" is pressed
+  run book
