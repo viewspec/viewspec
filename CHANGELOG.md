@@ -2,7 +2,7 @@
 
 This project uses SemVer. See the [version policy](docs/release/release.md#version-format). npm has no `0.0.1` or `0.0.2`: they are published there as `2026.12.0` and `2026.12.1`, and `2026.12.2` is the same as `0.1.0`.
 
-## Unreleased
+## 0.2.1
 
 - Add `label=hidden` to `Text`, for text that only assistive technology reads. It needs no `pin` inside an `Input` or `TextArea`, and a `show` line names it like any other text.
 - Leave a `Text` with `label=hidden` out of the wireframe, with its space; as a cell of a `Row` it stays as an empty cell.

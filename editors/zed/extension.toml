@@ -1,6 +1,6 @@
 id = "viewspec"
 name = "ViewSpec"
-version = "0.2.0"
+version = "0.2.1"
 schema_version = 1
 authors = ["ViewSpec contributors"]
 description = "Highlighting, completion, diagnostics, quick fixes, and formatting for ViewLayout and ViewSpec."
