@@ -1,0 +1,53 @@
+screen "File Upload"
+
+resource Uploads
+
+state
+  allUploaded: boolean
+
+show each item in Uploads like the samples in "Uploads"
+show "No files yet." when Uploads is empty
+
+disable "Send files" when Uploads is empty
+disable "Send files" when allUploaded is false
+
+when "Choose files" is pressed
+  do let the user choose files and add them to the list
+  update allUploaded "true when every file is uploaded"
+  do upload each chosen file on its own
+  run uploadFile
+
+when "Try again" is pressed
+  do upload only that file
+  run uploadFile
+
+when "Cancel" or "Remove" is pressed
+  do stop the upload of that file and take it off the list
+  update allUploaded "true when every file left is uploaded"
+
+when "Send files" is pressed
+  run sendFiles
+
+action uploadFile
+  input
+    file
+  success
+    invalidate Uploads
+    update allUploaded "true when every file is uploaded"
+  exception
+    wrongType
+      message "Choose a PDF or an image."
+    tooLarge
+      message "Choose files of up to 10 MB."
+    network
+      message "The upload failed. Try again."
+
+action sendFiles
+  input
+    uploadedFiles
+  success
+    invalidate Uploads
+    transition "Files Sent"
+  exception
+    network
+      message "Unable to send the files. Try again."

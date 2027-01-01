@@ -1,0 +1,29 @@
+screen "File Upload"
+
+summary "Each file shows its own progress, and a failed one can be tried again"
+
+View
+  Stack column gap=md padding=lg
+    Text "Add files" size=lg
+    Text "PDF or image, up to 10 MB each" size=sm
+    Button "Choose files"
+    List "Uploads" label=hidden
+      Card
+        Stack row between
+          Text "report.pdf"
+          Button "Cancel"
+        Progress "Uploading" label=hidden value=64
+      Card
+        Stack row between
+          Text "photo.png"
+          Stack row gap=sm
+            Button "Try again"
+            Button "Remove"
+        Text "Upload failed" size=sm
+      Card
+        Stack row between
+          Text "notes.pdf"
+          Button "Remove"
+        Text "Uploaded" size=sm
+    Text "No files yet."
+    Button "Send files"
