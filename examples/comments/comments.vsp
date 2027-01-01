@@ -1,0 +1,46 @@
+screen "Comments"
+
+resource Comments
+
+state
+  comment: text
+  pendingDelete: optional Comments
+
+form CommentForm @postComment
+  field comment
+    label "Comment"
+
+show each item in Comments like the samples in "Comments"
+show "No comments yet." when Comments is empty
+
+when "Delete" is pressed
+  update pendingDelete "the pressed comment"
+  open "Delete comment?"
+
+when "Cancel" is pressed
+  close "Delete comment?"
+  update pendingDelete "empty"
+
+when "Confirm delete" is pressed
+  close "Delete comment?"
+  run deleteComment
+
+action postComment
+  input
+    comment
+  success
+    invalidate Comments
+    update comment ""
+  exception
+    network
+      message "Unable to post comment"
+
+action deleteComment
+  input
+    pendingDelete
+  success
+    invalidate Comments
+    update pendingDelete "empty"
+  exception
+    network
+      message "Unable to delete comment"
