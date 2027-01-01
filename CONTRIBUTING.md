@@ -131,7 +131,7 @@ Open the pull request against `main` and fill in the template.
 
 ## What happens next
 
-1. CI runs `pnpm run check`. On your first pull request, it may wait until a maintainer starts it.
+1. CI runs `pnpm run check`. On a pull request from an outside contributor, each run waits until a maintainer approves it.
 2. A maintainer reviews the pull request and may ask for changes. Push more commits to the same branch; you do not need to force-push.
 3. A maintainer merges it, and it goes into a later release.
 
