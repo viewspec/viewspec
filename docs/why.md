@@ -10,11 +10,11 @@ In ViewSpec, you write each one as a word or a line, such as `pin=bottom-right` 
 
 ## Principles
 
-- **The two files are the source.** Wireframes and platform code are made from `.vl` and `.vsp`. Changes go into the two files, not into what is made from them. ([ADR-001](../DECISIONS.md#adr-001-keep-vl-and-vsp-as-the-source-of-truth))
+- **The two files are the source.** Wireframes and platform code are made from `.vl` and `.vsp`. To change what a screen shows or does, change the two files first, not only what is made from them. ([ADR-001](../DECISIONS.md#adr-001-keep-vl-and-vsp-as-the-source-of-truth))
 - **What you see is apart from what happens.** `.vl` says what is visible and where. `.vsp` says what changes and why. If saying something needs a user action, a value, data, or a failure, it goes in the `.vsp`. ([ADR-002](../DECISIONS.md#adr-002-split-visual-layout-from-behavior), [ADR-037](../DECISIONS.md#adr-037-let-each-file-say-one-thing-and-check-what-joins-them))
 - **No platform.** The files name no framework or UI library. You choose those when you build, and an agent must not choose a target on its own. ([ADR-003](../DECISIONS.md#adr-003-stay-platform-and-framework-independent))
 - **A document, not a program.** ViewSpec is not a programming language, a UI runtime, a code generator, or a design system. ([What ViewSpec is not](../README.md#what-viewspec-is-not))
-- **Only defined words, and few new ones.** A word outside the language is an error, with a suggestion when a similar name exists. A new element is added only when the existing ones cannot describe its shape. For a step that has no word, start the line with `do` and say it in your own words. ([ADR-026](../DECISIONS.md#adr-026-define-the-vocabulary-once-and-reject-everything-outside-it))
+- **Only defined words, and few new ones.** A word outside the language is an error. A new element is added only when the existing ones cannot describe its shape. In a `.vsp`, a step that has no word starts with `do`, followed by your own words. ([ADR-026](../DECISIONS.md#adr-026-define-the-vocabulary-once-and-reject-everything-outside-it), [ADR-036](../DECISIONS.md#adr-036-reject-steps-that-start-with-an-unknown-word))
 
 ## When to use it
 

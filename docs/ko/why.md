@@ -6,17 +6,17 @@
 
 흔한 화면인데도 AI에게 설명하려면 말이 길어질 때가 있습니다. _"전송 버튼을 입력창 안 오른쪽 아래에 고정해 줘. 입력창은 글을 따라 커지되 여섯 줄까지만 커지고, 그다음부터는 스크롤되게…"_ 무엇이 고정되고, 커지고, 스크롤되고, 실패하는지 말로 하면 길고 잘못 읽히기 쉽습니다.
 
-ViewSpec에서는 `pin=bottom-right`나 `lines=1-6`처럼 한 단어나 한 줄로 적습니다. 적은 것을 검토하고, AI 코딩 에이전트에게 구현을 맡기고, 다시 쓸 수 있습니다.
+ViewSpec에서는 `pin=bottom-right`나 `lines=1-6`처럼 한 단어나 한 줄로 적습니다. 적은 것을 검토하고, AI 코딩 에이전트에게 구현을 맡기고, 다음에도 그대로 활용할 수 있습니다.
 
 ## 지키는 원칙
 
 근거로 링크한 결정 기록(ADR)은 영어입니다.
 
-- **원본은 두 파일입니다.** 와이어프레임과 플랫폼 코드는 `.vl`과 `.vsp`에서 만듭니다. 바꿀 것이 있으면 만들어진 결과물이 아니라 두 파일을 고칩니다. ([ADR-001](../../DECISIONS.md#adr-001-keep-vl-and-vsp-as-the-source-of-truth))
+- **원본은 두 파일입니다.** 와이어프레임과 플랫폼 코드는 `.vl`과 `.vsp`에서 만듭니다. 화면에 보이는 것이나 동작을 바꿀 때는 결과물만 고치지 말고 두 파일부터 고칩니다. ([ADR-001](../../DECISIONS.md#adr-001-keep-vl-and-vsp-as-the-source-of-truth))
 - **보이는 것과 일어나는 일을 나눕니다.** `.vl`에는 무엇이 어디에 보이는지, `.vsp`에는 무엇이 왜 바뀌는지 적습니다. 사용자의 조작, 값, 데이터, 실패를 알아야 말할 수 있는 것은 `.vsp`에 적습니다. ([ADR-002](../../DECISIONS.md#adr-002-split-visual-layout-from-behavior), [ADR-037](../../DECISIONS.md#adr-037-let-each-file-say-one-thing-and-check-what-joins-them))
 - **플랫폼을 정하지 않습니다.** 파일에는 프레임워크나 UI 라이브러리 이름을 적지 않습니다. 그것은 구현할 때 사람이 고르며, 에이전트가 마음대로 대상을 정해서는 안 됩니다. ([ADR-003](../../DECISIONS.md#adr-003-stay-platform-and-framework-independent))
 - **프로그램이 아니라 문서입니다.** ViewSpec은 프로그래밍 언어, UI 런타임, 코드 생성기, 디자인 시스템이 아닙니다. ([ViewSpec이 아닌 것](README.md#viewspec이-아닌-것))
-- **정해 둔 단어만 쓰고, 단어는 좀처럼 늘리지 않습니다.** 언어에 없는 단어는 오류이고, 비슷한 이름이 있으면 알려 줍니다. 요소는 지금 있는 것으로 그 모양을 설명할 수 없을 때만 새로 만듭니다. 마땅한 단어가 없는 단계는 줄을 `do`로 시작해 자유롭게 적습니다. ([ADR-026](../../DECISIONS.md#adr-026-define-the-vocabulary-once-and-reject-everything-outside-it))
+- **정해 둔 단어만 쓰고, 단어는 좀처럼 늘리지 않습니다.** 언어에 없는 단어는 오류입니다. 요소는 지금 있는 것으로 그 모양을 설명할 수 없을 때만 새로 만듭니다. `.vsp`에서 마땅한 단어가 없는 단계는 `do`로 시작해 자유롭게 적습니다. ([ADR-026](../../DECISIONS.md#adr-026-define-the-vocabulary-once-and-reject-everything-outside-it), [ADR-036](../../DECISIONS.md#adr-036-reject-steps-that-start-with-an-unknown-word))
 
 ## 쓰면 좋은 때
 
