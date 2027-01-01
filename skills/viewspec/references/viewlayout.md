@@ -198,7 +198,7 @@ ViewLayout may describe:
 - scroll direction,
 - overlap,
 - content that appears on demand,
-- visible labels and text.
+- visible labels and text, and text with `label=hidden`.
 
 ## Forbidden content
 
