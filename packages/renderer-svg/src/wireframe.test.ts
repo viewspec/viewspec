@@ -677,23 +677,30 @@ describe("hidden text", () => {
     ["an Option of a Select", `  Select "Plan"\n    Option "Monthly"\n      ${unseen}`],
     ["an Option of a Radio", `  Radio "Plan"\n    Option "Monthly"\n      ${unseen}`],
     ["a List, without a bullet", `  List\n    Text "First"\n    ${unseen}\n    Text "Second"`],
-    ["an Input", `  Input "Amount"\n    ${unseen}`],
-    ["a TextArea", `  TextArea "Message"\n    ${unseen}`],
+    ["a TextArea", `  TextArea "Message"\n    ${unseen} pin=bottom-left`],
+    [
+      "a screen drawn again for a width=anchor Overlay",
+      `  Input "Country"\n  ${anchorOverlay}\n  ${unseen}`,
+    ],
     [
       "a horizontal Scroll beside the peeked row",
       `  Scroll horizontal peek\n    Stack row\n${cards}\n    ${unseen}`,
     ],
     ["a peeked row", `  Scroll horizontal peek\n    Stack row\n      ${unseen}\n${cards}`],
-  ])("adds nothing to the picture inside %s", (_name, body) => {
+  ])("adds nothing to the picture for one in %s", (_name, body) => {
     expect(render(body)).toBe(render(without(body)));
   });
 
-  it.each(["Row", "Row header"])("leaves an empty cell in a Table %s", (line) => {
+  it.each([
+    ["like an empty one", "", 'Text ""'],
+    ["that keeps its width", " width=lg", 'Text "" width=lg'],
+    ["whose size changes nothing", " size=xl", 'Text ""'],
+  ])("leaves an empty cell %s in a Table Row", (_name, attributes, empty) => {
     const body = (second: string): string =>
-      `  Table "T"\n    ${line}\n      Text "First"\n      ${second}\n      Text "Third"`;
+      `  Table "T"\n    Row\n      Text "First"\n      ${second}\n      Text "Third"`;
     const picture = (second: string): string =>
       render(body(second)).replaceAll(/<text [^>]*><\/text>/g, "");
-    expect(picture(unseen)).toBe(picture('Text ""'));
+    expect(picture(`${unseen}${attributes}`)).toBe(picture(empty));
   });
 
   it.each([
