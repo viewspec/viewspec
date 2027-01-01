@@ -15,7 +15,7 @@ ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존
 
 ## 읽는 순서
 
-1. `.vl` 파일을 먼저 읽습니다.
+1. `.vl` 파일을 먼저 읽습니다. 헤더와 탭 메뉴처럼 화면을 감싸는 틀은 별도의 화면입니다. `summary`가 `shown inside the screen \"Shell\"`처럼 다른 화면 안에 보인다고 말하면 그 화면의 파일도 함께 읽고, 틀은 한 번만 만들어 안쪽 화면들을 감쌉니다. `check`는 이 이름을 확인하지 않습니다.
 2. indentation을 기준으로 보이는 UI 계층을 구성합니다.
 3. visible text, field, action, grouping, spacing, scrolling을 파악합니다.
 4. 연결된 `.vsp` 파일을 읽습니다.
@@ -23,8 +23,6 @@ ViewSpec은 자연어만으로 UI 구조를 설명하기 어렵기 때문에 존
 6. `form LoginForm @login` 같은 form annotation은 action과, `when "Edit" is pressed`는 그 텍스트의 요소와 연결합니다.
 7. state, `show`, `disable`, validation, resource, action, exception, persist, invalidate, transition을 적용합니다.
 8. 사람이 선택한 대상 기술에 대해서만 구현 코드를 생성합니다.
-
-헤더와 탭 메뉴처럼 화면을 감싸는 틀은 하나의 화면입니다. `summary`가 `shown inside the screen \"Shell\"`처럼 다른 화면 안에 보인다고 말하면 그 화면의 파일도 함께 읽습니다. `check`는 이 이름을 확인하지 않습니다.
 
 ## 구현 규칙
 

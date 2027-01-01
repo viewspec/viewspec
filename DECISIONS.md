@@ -1181,7 +1181,7 @@ A header and a tab menu surround many screens. They can be written once, as a sc
 
 ### Decision
 
-- A frame is a screen of its own. Its `summary` says where the screen inside goes.
+- A frame is a screen of its own. The `summary` of each of its layouts says where the screen inside goes.
 - Every layout of a screen shown inside it names the frame's screen in its `summary`, such as `summary "A month of days, shown inside the screen \"Shell\""`.
 - No syntax is added.
 

@@ -22,7 +22,7 @@ Do not infer application state or behavior from the `.vl` file alone.
 
 ### A frame around screens
 
-A frame that surrounds several screens, such as a header and a tab menu, is written once, as a screen of its own. Its `summary` says where the screen inside goes:
+A frame that surrounds several screens, such as a header and a tab menu, is written once, as a screen of its own. The `summary` of each of its layouts says where the screen inside goes:
 
 ```vl
 screen "Shell"
@@ -36,7 +36,7 @@ screen "Calendar"
 summary "A month of days, shown inside the screen \"Shell\""
 ```
 
-When a `summary` names a frame, read the files of that screen too. `check` does not verify the name, so a renamed or missing frame is not reported.
+When a `summary` names a frame, read the files of that screen too, and build the frame once, around the screens inside it. `check` does not verify the name, so a renamed or missing frame is not reported.
 
 ## Step 2: Build the visual structure
 

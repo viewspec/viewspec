@@ -17,7 +17,7 @@ To write the files as well, install the [ViewSpec skill](../../skills/viewspec/S
 
 ## Reading Order
 
-1. Read the `.vl` file first.
+1. Read the `.vl` file first. A frame around screens, such as a header and a tab menu, is a screen of its own: when a `summary` says the screen is shown inside another one, such as `shown inside the screen \"Shell\"`, read that screen's files too, and build the frame once, around the screens inside it. `check` does not verify the name.
 2. Build the visible hierarchy from indentation.
 3. Identify visible text, fields, actions, grouping, spacing, and scrolling.
 4. Read the paired `.vsp` file.
@@ -25,8 +25,6 @@ To write the files as well, install the [ViewSpec skill](../../skills/viewspec/S
 6. Connect form annotations such as `form LoginForm @login` to their actions, and `when "Edit" is pressed` to the element with that text.
 7. Apply state, `show` and `disable` lines, validation, resources, actions, exceptions, persistence, invalidation, and transitions.
 8. Generate code only for the target technology selected by the human.
-
-A frame around screens, such as a header and a tab menu, is a screen of its own: when a `summary` says the screen is shown inside another one, such as `shown inside the screen \"Shell\"`, read that screen's files too. `check` does not verify the name.
 
 ## Implementation Rules
 
