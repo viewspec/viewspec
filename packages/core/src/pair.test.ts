@@ -257,6 +257,16 @@ when isDriving becomes true
     expect(check('show "Nothing" when Items is empty')).toEqual(["vsp.show.unmatchedText"]);
   });
 
+  it("matches show lines with the text of a hidden Text", () => {
+    const badge = parseViewLayout('screen "L"\n\nView\n  Text "3 unread" label=hidden\n');
+    const check = (line: string) =>
+      pairWith(parseViewSpec(`screen "L"\n\nstate\n  unread: number\n\n${line}\n`), "l", badge).map(
+        (diagnostic) => diagnostic.code,
+      );
+    expect(check('show "3 unread" when unread is not empty')).toEqual([]);
+    expect(check('show "4 unread" when unread is not empty')).toEqual(["vsp.show.unmatchedText"]);
+  });
+
   it("points to the region of a show line that the layout does not have", () => {
     expect(diagnose('show "Edit" when "Details" is not at the end\n')).toEqual([]);
     expect(diagnose('show "Edit" when "Detials" is at the end\n')).toMatchObject([

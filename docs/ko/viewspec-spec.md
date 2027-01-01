@@ -128,7 +128,7 @@ show each item in Payments like the samples in "Payments"
 ```
 
 - 첫 번째 형태: 이 텍스트는 현재 값입니다. 긴 텍스트에서는 값에 해당하는 부분만 바뀝니다. `show step in "Step 1 of 3"`은 "Step 2 of 3"이 됩니다.
-- 두 번째 형태: 텍스트가 보이는 조건입니다. 조건은 `is empty`, `is not empty`, `is true`, `is false`입니다.
+- 두 번째 형태: 텍스트가 있는 조건입니다. 조건은 `is empty`, `is not empty`, `is true`, `is false`입니다. 숨긴 `Text`도 다른 텍스트처럼 가리킵니다.
 - 세 번째 형태: 영역을 어디까지 스크롤했는지에 따라 텍스트를 보여줍니다. 그 영역의 요소를 가리키고 `is at the end`, `is not at the end`, `is at the start`, `is not at the start` 중 하나로 끝납니다.
 - 네 번째 형태: `Table`이나 `List`를 가리킵니다. 적힌 행이나 항목은 예시이고, 실제 화면에는 항목마다 하나씩 나옵니다.
 
@@ -268,7 +268,7 @@ action login
 | `state` | 최상위 | - | 이 화면에서만 쓰는 값. |
 | `shared` | 최상위 | PascalCase 이름 | 다른 화면과 함께 쓰는 값. |
 | `resource` | 최상위 | PascalCase 이름 | 화면이 읽는 외부 데이터. |
-| `show` | 최상위 | `name in "Text"` | 값을 레이아웃의 텍스트와 잇거나, 텍스트가 보이는 조건을 적거나, Table이나 List의 예시 항목을 반복한다. |
+| `show` | 최상위 | `name in "Text"` | 값을 레이아웃의 텍스트와 잇거나, 텍스트가 있는 조건을 적거나, Table이나 List의 예시 항목을 반복한다. |
 | `disable` | 최상위 | `"Text" when name is true` | 레이아웃의 요소가 보이지만 쓸 수 없는 때를 적는다. |
 | `when` | 최상위 | `"Label" is pressed` | 이 라벨의 요소를 조작하거나, 화면이 열리거나 닫히거나, 값이 true, false, empty, not empty가 될 때 일어나는 일을 적는다. 서로 다른 요소의 라벨이 같으면 `when Link`처럼 요소를 적는다. |
 | `action` | 최상위 | camelCase 이름 | 이름을 붙인 단계 묶음. 폼 제출, 실패할 수 있는 작업, 재사용에 쓴다. |

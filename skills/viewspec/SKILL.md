@@ -24,7 +24,7 @@ Pick the job, then read only what it needs:
 ## Write
 
 1. List what the user asked for, one line each. Every line must end up in one of the two files. If the files exist already, change only what was asked.
-2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are visible.
+2. Write the `.vl`: every text, control, and overlay the user can ever see, including empty, loading, and error texts. The `.vsp` says when they are there.
 3. Write the `.vsp`: only the parts the screen needs. It goes with the layouts that have its file name; no line names them.
 4. Run the check and fix what it reports, warnings too:
 
@@ -92,6 +92,7 @@ action renewLoan
 | grows with the text, up to six lines | `lines=1-6` |
 | cut off when too long | `lines=1` on the `Text` |
 | only an icon | `Button "Close" label=hidden` with an `Icon` inside |
+| text only a screen reader reads | `Text "…" label=hidden` |
 | one page or card at a time | `Scroll horizontal snap`; `peek` shows the edge of the next one |
 | stays at the newest message | `Scroll vertical follow=end` |
 | dialog, sheet, menu, tooltip, toast | `Overlay` under `View`, with `placement=center`, `bottom`, `anchor`, or `corner` |
@@ -107,7 +108,7 @@ action renewLoan
 - **Another arrangement is another layout, not another `.vsp`.** For a mobile arrangement, write `login.mobile.vl` with the same `screen` name and keep the one `login.vsp`. A button that only one layout has is fine; its `when` goes in that `.vsp`.
 - **Say which one only when it matters.** `when "Cancel" in "Delete order" is pressed` narrows a line to an `Overlay`, `Section`, `Tab`, `List`, or `Table`. For a text in two dialogs, a line without `in` is an error unless other lines with `in` leave it only one.
 - **Repeat a few samples, not the data.** Two or three rows stand for all of them, with `show each item in … like the samples in …`. One `when` for the button of a sample covers every item.
-- **`show` or `when`.** `show` says while a text is visible; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
+- **`show` or `when`.** `show` says while a text is there; `when` says what happens at one moment: the user acts, the screen opens or closes, or a value `becomes` something. "While the list is empty" is a `show`.
 - **`action` is for work that can fail, a form, or steps used twice.** Opening a menu is a step under `when`.
 - **`invalidate` only loads again.** Archiving, deleting, or sending something is an `action`; `invalidate` follows in its `success`.
 - **`@action` already submits the form.** The button of a form needs no `when`, unless something else happens on that press.

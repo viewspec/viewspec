@@ -78,7 +78,7 @@ These are abstract UI concepts, not framework-specific components. An element ou
 | `Table` | Rows and columns of data; the text is its caption. | required | `Row` | `label`, `width`, `pin` |
 | `Row` | One table row; each direct child is one cell. | - | any element | `header`, `pin` |
 | `Overlay` | Content above the screen that appears on demand: dialog, sheet, menu, tooltip. | required | any element | `placement`, `label`, `width` |
-| `Text` | Visible text. | required | - | `size`, `width`, `lines`, `pin` |
+| `Text` | Text; with `label=hidden` it is not drawn and only assistive technology reads it. | required | - | `label`, `size`, `width`, `lines`, `pin` |
 | `Icon` | A small picture; the text names what it shows. | required | - | `pin` |
 | `Image` | A picture; the text describes it. | required | - | `shape`, `ratio`, `width`, `height`, `pin` |
 | `Badge` | A short label in a small outline: status, count, or keyboard key. | required | - | `pin` |
@@ -121,7 +121,7 @@ An attribute outside this list, on an element that does not take it, or with ano
 | `height` | `sm`, `md`, `lg`, `full` | `full` takes all available height. A Scroll with `sm`, `md`, or `lg` grows to that relative height, and then its content scrolls. |
 | `columns` | 1–12 | Number of equal columns. |
 | `size` | `sm`, `md`, `lg`, `xl` | Text size relative to body text (`md`). |
-| `label` | `hidden` | `hidden` keeps the quoted name for assistive technology without drawing it. |
+| `label` | `hidden` | `hidden` does not draw the quoted text and keeps it for assistive technology. |
 | `placeholder` | double-quoted text | Example text shown while the control is empty. |
 | `slots` | 1–12 | Number of single-character boxes, for one-time codes. |
 | `value` | 0–100 | Filled share in percent; a Progress without it is still working. |
@@ -136,6 +136,17 @@ An attribute outside this list, on an element that does not take it, or with ano
 | `follow` | `end` | `end` keeps new content in view, until the user scrolls away from the end. |
 | `snap` | no value | Scrolling stops at the start of an item, never between two. |
 | `peek` | no value | Shows a part of the next item at the edge. |
+
+## Hidden text
+
+A `Text` with `label=hidden` is not drawn. Assistive technology, such as a screen reader, reads it.
+
+```vl
+Text "3 results" label=hidden
+```
+
+- `label=hidden` on another element keeps its name undrawn, and that name says what the element is. When text beside it says the same, an implementation may leave the element out for assistive technology.
+- A `show` line says when a text is there, not that it is read out. Write an announcement as a `do` step of the `.vsp`.
 
 ## Scrolling and pinning
 
@@ -161,7 +172,7 @@ Scroll vertical height=md follow=end
 - A pinned element stays only while its parent is visible. The title of a group therefore leaves with its group.
 - `pin=top` on a `Row` keeps the row. `pin=left` or `pin=right` on a cell of the header row keeps its whole column.
 - `top` and `bottom` belong to a `Scroll vertical`, `left` and `right` to a `Scroll horizontal`. A table that moves both ways is inside one of each.
-- An element inside an `Input` or `TextArea` needs a `pin`. The text never runs under it.
+- An element inside an `Input` or `TextArea` needs a `pin`, except a hidden `Text`. Typed text never runs under a pinned element.
 
 ```vl
 TextArea "Message" lines=1-6

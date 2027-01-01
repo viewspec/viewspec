@@ -345,6 +345,13 @@ describe("completion in a layout", () => {
     expect(await complete(`${view}  Input "Email" gap=|`)).toEqual([]);
   });
 
+  it("offers label=hidden after a Text", async () => {
+    expect(await complete(`${view}  Text "A" |`)).toContain("label=");
+    expect(await client.accept("draft.vl", `${view}  Text "A" |`, "label=")).toBe(
+      `${view}  Text "A" label=\${1|hidden|}`,
+    );
+  });
+
   it("leaves out attributes that are already there or cannot be combined", async () => {
     const labels = await complete(`${view}  Stack row center gap=md |`);
     expect(labels).not.toContain("gap=");

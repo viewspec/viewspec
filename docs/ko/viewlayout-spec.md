@@ -76,7 +76,7 @@ Stack row gap=md
 | `Table` | 행과 열로 된 데이터. 텍스트는 표 제목이다. | 필수 | `Row` | `label`, `width`, `pin` |
 | `Row` | 표의 한 행. 직접 자식 하나가 칸 하나다. | - | 모든 요소 | `header`, `pin` |
 | `Overlay` | 필요할 때 화면 위에 나타나는 내용: 다이얼로그, 시트, 메뉴, 툴팁. | 필수 | 모든 요소 | `placement`, `label`, `width` |
-| `Text` | 보이는 텍스트. | 필수 | - | `size`, `width`, `lines`, `pin` |
+| `Text` | 텍스트. `label=hidden`이면 그리지 않고 보조 기술에만 전한다. | 필수 | - | `label`, `size`, `width`, `lines`, `pin` |
 | `Icon` | 작은 그림. 텍스트는 무엇을 그렸는지 말한다. | 필수 | - | `pin` |
 | `Image` | 그림. 텍스트는 그림을 설명한다. | 필수 | - | `shape`, `ratio`, `width`, `height`, `pin` |
 | `Badge` | 작은 테두리 안의 짧은 라벨: 상태, 개수, 키보드 키. | 필수 | - | `pin` |
@@ -117,7 +117,7 @@ Stack row gap=md
 | `height` | `sm`, `md`, `lg`, `full` | `full`은 쓸 수 있는 높이를 모두 쓴다. Scroll에 `sm`, `md`, `lg`를 쓰면 그 높이까지 늘어난 뒤 내용이 스크롤된다. |
 | `columns` | 1–12 | 같은 너비인 열의 개수. |
 | `size` | `sm`, `md`, `lg`, `xl` | 본문(`md`)을 기준으로 한 글자 크기. |
-| `label` | `hidden` | `hidden`이면 이름을 화면에 그리지 않고 보조 기술에만 알린다. |
+| `label` | `hidden` | `hidden`이면 따옴표 텍스트를 화면에 그리지 않고 보조 기술에만 전한다. |
 | `placeholder` | 큰따옴표 텍스트 | 컨트롤이 비어 있을 때 보이는 예시 텍스트. |
 | `slots` | 1–12 | 한 글자씩 넣는 칸의 개수. 일회용 코드에 쓴다. |
 | `value` | 0–100 | 채워진 비율(%). Progress에 없으면 진행 중이라는 뜻이다. |
@@ -132,6 +132,17 @@ Stack row gap=md
 | `follow` | `end` | `end`는 사용자가 끝에서 벗어나기 전까지 새 내용을 계속 보여준다. |
 | `snap` | 값 없음 | 스크롤이 항목 사이가 아니라 항목의 시작에서 멈춘다. |
 | `peek` | 값 없음 | 가장자리에 다음 항목의 일부를 보여준다. |
+
+## 숨긴 텍스트
+
+`label=hidden`인 `Text`는 그리지 않고, 화면 낭독기 같은 보조 기술에 전합니다.
+
+```vl
+Text "3 results" label=hidden
+```
+
+- 다른 요소의 `label=hidden`은 이름을 그리지 않고 남깁니다. 그 이름은 그 요소가 무엇인지 말합니다. 옆의 텍스트가 같은 내용을 말하면 구현은 보조 기술에서 그 요소를 건너뛸 수 있습니다.
+- `show`는 텍스트가 있는 때를 말합니다. 읽어 주라는 뜻은 아니므로 알림은 `.vsp`의 `do` 단계로 적습니다.
 
 ## 스크롤과 고정
 
@@ -157,7 +168,7 @@ Scroll vertical height=md follow=end
 - 고정된 요소는 부모가 보이는 동안만 머뭅니다. 그래서 묶음의 제목은 묶음과 함께 사라집니다.
 - `Row`의 `pin=top`은 그 행을 고정합니다. 제목 행의 칸에 쓴 `pin=left`나 `pin=right`는 그 열 전체를 고정합니다.
 - `top`과 `bottom`은 `Scroll vertical`, `left`와 `right`는 `Scroll horizontal`을 기준으로 합니다. 양쪽으로 움직이는 표는 두 `Scroll` 안에 넣습니다.
-- `Input`이나 `TextArea` 안의 요소에는 `pin`이 필요합니다. 입력한 글자는 그 요소와 겹치지 않습니다.
+- `Input`이나 `TextArea` 안의 요소에는 `pin`이 필요합니다. 숨긴 `Text`는 필요 없습니다. 입력한 글자는 `pin`을 쓴 요소와 겹치지 않습니다.
 
 ```vl
 TextArea "Message" lines=1-6

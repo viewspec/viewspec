@@ -142,7 +142,7 @@ export const attributes: readonly AttributeDefinition[] = [
   },
   {
     name: "label",
-    summary: "`hidden` keeps the quoted name for assistive technology without drawing it.",
+    summary: "`hidden` does not draw the quoted text and keeps it for assistive technology.",
     value: { type: "choice", values: ["hidden"] },
   },
   {
@@ -387,10 +387,10 @@ const definitions: readonly ElementDefinition[] = [
   },
   {
     name: "Text",
-    summary: "Visible text.",
+    summary: "Text; with `label=hidden` it is not drawn and only assistive technology reads it.",
     example: 'Text "Welcome back" size=lg',
     text: "required",
-    attributes: ["size", "width", "lines"],
+    attributes: ["label", "size", "width", "lines"],
     children: [],
   },
   {
@@ -713,7 +713,7 @@ export const keywords: readonly KeywordDefinition[] = [
     parents: ["document"],
     repeats: "freely",
     summary:
-      "Connects a value to a text of the layout document, says when a text is visible, or repeats the samples of a Table or List.",
+      "Connects a value to a text of the layout document, says when a text is there, or repeats the samples of a Table or List.",
     example:
       'show goal in "350"\nshow "No results." when Payments is empty\nshow "Latest messages" when "Messages" is not at the end\nshow each item in Payments like the samples in "Payments"',
     argument: { type: "show" },
