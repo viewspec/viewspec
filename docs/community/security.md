@@ -10,7 +10,7 @@ Security fixes target the latest released version.
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a suspected vulnerability. Use the [private report form](https://github.com/viewspec/viewspec/security/advisories/new); only the maintainers can read it.
+Do not open a public issue or discussion for a suspected vulnerability. Use the [private report form](https://github.com/viewspec/viewspec/security/advisories/new); only the maintainers can read it.
 
 Include the version, the file or command that shows the problem, and what an attacker could do with it.
 
