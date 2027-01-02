@@ -1,0 +1,24 @@
+screen "Comments"
+
+summary "A comment list with an empty state, composer, confirmation and failures"
+
+View
+  Stack column gap=lg padding=lg
+    Text "Comments" size=xl
+    List "Comments" label=hidden
+      Stack column gap=sm
+        Text "Mina Park"
+        Text "This is a helpful comment."
+        Button "Delete"
+    Text "No comments yet."
+    Form width=full
+      Stack column gap=sm
+        TextArea "Comment" label=hidden placeholder="Write a comment"
+        Button "Post comment"
+    Text "Unable to post comment"
+    Text "Unable to delete comment"
+  Overlay "Delete comment?" placement=center
+    Text "This cannot be undone."
+    Stack row end gap=sm
+      Button "Cancel"
+      Button "Confirm delete"
