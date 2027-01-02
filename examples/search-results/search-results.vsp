@@ -1,0 +1,29 @@
+screen "Search Results"
+
+resource SearchResults
+
+state
+  query: text
+  type: text
+
+form SearchForm @search
+  field query
+    label "Search"
+  field type
+    label "Type"
+
+show each item in SearchResults like the samples in "Search results"
+show "No results found" when SearchResults is empty
+
+when "Open result" is pressed
+  transition "Result Detail"
+
+action search
+  input
+    query
+    type
+  success
+    invalidate SearchResults
+  exception
+    network
+      message "Unable to search. Try again."

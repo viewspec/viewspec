@@ -1,0 +1,22 @@
+screen "Search Results"
+
+summary "Search results with filters, an empty state and a failed request"
+
+View
+  Stack column gap=lg padding=lg
+    Text "Search" size=xl
+    Form width=full
+      Stack row gap=sm
+        Input "Search" placeholder="Search the catalogue"
+        Select "Type"
+          Option "All"
+          Option "Articles"
+          Option "Books"
+        Button "Search"
+    Text "No results found"
+    List "Search results" label=hidden
+      Stack column gap=sm
+        Text "Designing with tokens"
+        Text "Article · 2026"
+        Button "Open result"
+    Text "Unable to search. Try again."
